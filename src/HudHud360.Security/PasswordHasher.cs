@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using HudHud360.Core.Common;
 
+using HudHud360.Domain.Security;
+
 namespace HudHud360.Security;
 
 /// <summary>PBKDF2-HMAC-SHA256 password hashing with per-password random salt. Format: PBKDF2$SHA256$iter$salt$hash.</summary>

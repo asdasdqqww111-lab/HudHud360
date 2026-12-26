@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>HudHud360.TemplatePackageBuilder</RootNamespace>
+    <AssemblyName>HudHud360.TemplatePackageBuilder</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\HudHud360.Engines\HudHud360.Engines.csproj" />
+  </ItemGroup>
+</Project>

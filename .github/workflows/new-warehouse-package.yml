@@ -1,0 +1,54 @@
+name: Build New Warehouse template package
+
+# Builds the official .hh360 template package for the NewWarehouse template on a Windows
+# runner through the platform's own NewWarehousePackageBuilder (tools/TemplatePackageBuilder),
+# validates the ZIP contents, and uploads it as a workflow artifact. Trigger manually
+# (workflow_dispatch) or on pushes touching the template / guard / builder.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - "arena/**"
+    paths:
+      - "src/HudHud360.Engines/Templates/NewWarehouseTemplate.cs"
+      - "src/HudHud360.Engines/Templates/NewWarehousePackageBuilder.cs"
+      - "src/HudHud360.Engines/Inventory/DerivedStockGuard.cs"
+      - "src/HudHud360.Domain/Platform/DerivedStockDef.cs"
+      - "src/HudHud360.Domain/Platform/SystemDesign.cs"
+      - "tools/TemplatePackageBuilder/**"
+      - ".github/workflows/new-warehouse-package.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: windows-latest template package
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build and validate template package
+        shell: pwsh
+        run: dotnet run --project tools/TemplatePackageBuilder/HudHud360.TemplatePackageBuilder.csproj -c Release -- artifacts/HudHud360-NewWarehouse-1.0.0.hh360
+
+      - name: Upload template package artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HudHud360-NewWarehouse-1.0.0.hh360
+          path: artifacts/HudHud360-NewWarehouse-1.0.0.hh360
+          if-no-files-found: error
+          retention-days: 30

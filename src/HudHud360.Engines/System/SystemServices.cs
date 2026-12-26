@@ -76,6 +76,7 @@ public sealed class SystemServices : IDisposable
         _records.Guards.Add(inventoryGuard);
         _records.ReadScopes.Add(inventoryGuard);
         _records.Guards.Add(new Warehouse.WarehouseGuard(context));
+        _records.Guards.Add(new Inventory.DerivedStockGuard(context));
         _records.RuleActionsRequested+=OnRuleActions;
     }
 

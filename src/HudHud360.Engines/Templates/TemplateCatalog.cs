@@ -87,6 +87,10 @@ public static class TemplateCatalog
         // to the canonical InventoryManagementTemplate (the same builder as the row above) so there is
         // exactly one inventory design to maintain; existing systems keep their copied design untouched.
         new() { Id = "inventory", Name = "إدارة المخزون", Category = "تجارة", Icon = "📦", Color = "#C9A227", Description = "قالب إدارة المخزون الكامل: أصناف وحركات وأرصدة وتقارير (نفس القالب الاحترافي أعلاه).", Build = InventoryManagementTemplate.Build },
+        new() { Id = NewWarehouseTemplate.Id, Name = NewWarehouseTemplate.Name, DefaultSystemName = NewWarehouseTemplate.SystemName,
+            Category = "تجارة", Icon = "📦", Color = "#F5A623",
+            Description = "مخزن جديد: مخزن واحد محلي بالكامل — إدارة أصناف، حركات وارد وصادر، رصيد مشتق من الحركات (لا يُخزّن)، منع رصيد سالب بإعداد حقيقي، تقارير وبطاقة صنف وبحث موحّد وإعدادات. هيكل فقط بلا بيانات تجريبية.",
+            Build = NewWarehouseTemplate.Build },
         // HH-011: this legacy id used to build a fourth, overlapping lightweight warehouse schema.
         // It now delegates to the canonical engine-backed warehouse template so there is exactly one
         // warehouse design to maintain; existing systems keep their own copied design untouched.

@@ -33,6 +33,8 @@ public sealed class SystemDesign
     public InventoryModuleDef? Inventory { get; set; }
     /// <summary>Native «هدهد مخزن» warehouse template (null for other systems). The warehouse engine activates when enabled.</summary>
     public WarehouseModuleDef? Warehouse { get; set; }
+    /// <summary>Derived-balance stock family («مخزن جديد»: balance = SUM of signed movement effects; null elsewhere).</summary>
+    public DerivedStockDef? DerivedStock { get; set; }
     /// <summary>Reusable screen layouts saved from the designer (applied as copies).</summary>
     public List<ScreenDef> SavedLayouts { get; set; } = [];
 

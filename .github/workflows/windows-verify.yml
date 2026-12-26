@@ -208,7 +208,16 @@ jobs:
 
       - name: Office smoke generation (production code paths)
         shell: pwsh
-        run: dotnet run --project tools/OfficeSmoke/HudHud360.OfficeSmoke.csproj -c Release -- artifacts/office-sample
+        run: |
+          $out = dotnet run --project tools/OfficeSmoke/HudHud360.OfficeSmoke.csproj -c Release -- artifacts/office-sample 2>&1
+          $code = $LASTEXITCODE
+          $tail = ($out | Select-Object -Last 30) -join "`n"
+          $tail = $tail -replace '%', '%25' -replace "`r`n|`n|`r", "%0A"
+          if ($code -ne 0) {
+            Write-Host "::error title=OfficeSmoke failed (exit $code)::$tail"
+            exit $code
+          }
+          ($out | Select-Object -Last 5) | ForEach-Object { Write-Host $_ }
 
       - name: Independent Office validation (python-pptx / python-docx / openpyxl)
         shell: pwsh

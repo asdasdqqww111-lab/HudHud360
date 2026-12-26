@@ -238,8 +238,20 @@ jobs:
       - name: Independent Office validation (python-pptx / python-docx / openpyxl)
         shell: pwsh
         run: |
-          python -m pip install --quiet python-pptx python-docx openpyxl
-          python tools/verification/verify_office_files.py artifacts/office-sample
+          $out = python -m pip install --quiet python-pptx python-docx openpyxl 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            $tail = (($out | Select-Object -Last 25) -join "`n") -replace '%', '%25' -replace "`r`n|`n|`r", "%0A"
+            Write-Host "::error title=pip install failed::$tail"
+            exit $LASTEXITCODE
+          }
+          $out = python tools/verification/verify_office_files.py artifacts/office-sample 2>&1
+          $code = $LASTEXITCODE
+          $tail = (($out | Select-Object -Last 40) -join "`n") -replace '%', '%25' -replace "`r`n|`n|`r", "%0A"
+          if ($code -ne 0) {
+            Write-Host "::error title=Office validation failed (exit $code)::$tail"
+            exit $code
+          }
+          ($out | Select-Object -Last 6) | ForEach-Object { Write-Host $_ }
 
       - name: Upload packages and Office samples
         if: always()

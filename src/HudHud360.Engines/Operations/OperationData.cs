@@ -22,8 +22,8 @@ public sealed partial class ComplexOperationsEngine
         if (n.Kind == K.ExportExcel)
         {
             // Exporting a table to Excel reads every visible field: require the Export permission explicitly.
-            var targetTable = run.Sys.Records.Table(n.Reference);
-            run.Session.Demand(targetTable.Id, TablePermission.Export, targetTable.ToString());
+            var exportTable = run.Sys.Records.Table(n.Reference);
+            run.Session.Demand(exportTable.Id, TablePermission.Export, exportTable.ToString());
             return;
         }
         if (n.Kind is K.CreateWord or K.CreatePresentation)
@@ -35,16 +35,16 @@ public sealed partial class ComplexOperationsEngine
         if (n.Kind is not (K.Query or K.Read or K.Rules or K.Create or K.Update or K.Delete)) return;
         if (n.Kind == K.Query && SavedQuery(run, n) != null) return; // QueryService checks every table and field.
         var session = run.Session;
-        var targetTable = run.Sys.Records.Table(n.Reference);
-        if (n.Kind != K.Create) session.Demand(targetTable.Id, TablePermission.View, targetTable.ToString());
-        if (Writes(n.Kind)) session.Demand(targetTable.Id, n.Kind switch
+        var table = run.Sys.Records.Table(n.Reference);
+        if (n.Kind != K.Create) session.Demand(table.Id, TablePermission.View, table.ToString());
+        if (Writes(n.Kind)) session.Demand(table.Id, n.Kind switch
         {
             K.Create => TablePermission.Add, K.Update => TablePermission.Edit, _ => TablePermission.Delete
-        }, targetTable.ToString());
+        }, table.ToString());
         foreach (var key in n.Bindings.Keys)
         {
-            var field = targetTable.Field(key) ?? throw Invalid("الحقل المرتبط غير موجود.");
-            var access = session.FieldAccessFor(targetTable.Id, field.Id);
+            var field = table.Field(key) ?? throw Invalid("الحقل المرتبط غير موجود.");
+            var access = session.FieldAccessFor(table.Id, field.Id);
             if (access == FieldAccess.Hidden || Writes(n.Kind) && access != FieldAccess.Edit)
                 throw session.Deny($"لا تملك الصلاحية المطلوبة للحقل «{field}».");
         }

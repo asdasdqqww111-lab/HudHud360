@@ -139,14 +139,15 @@ public sealed class DerivedStockGuard(System.SystemContext ctx) : IRecordGuard
         {
             var rid = (long)r.rid;
             var typ = r.typ as string ?? Values.Text(r.typ);
+            object rawQty = r.qty;
             decimal qty;
-            switch (r.qty)
+            switch (rawQty)
             {
                 case double dv: qty = (decimal)dv; break;
                 case long lv: qty = lv; break;
                 case decimal dm: qty = dm; break;
                 case int iv: qty = iv; break;
-                default: qty = Values.TryNumber(r.qty, out var parsed) ? parsed : 0m; break;
+                default: qty = Values.TryNumber(rawQty, out var parsed) ? parsed : 0m; break;
             }
             rows.Add(new Row(NormalizeDate(r.dt), string.Equals(typ, def.OutboundValue, StringComparison.Ordinal), qty, rid));
         }

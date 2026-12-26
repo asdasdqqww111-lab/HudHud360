@@ -5,6 +5,8 @@ using HudHud360.Engines.System;
 using K = HudHud360.Domain.Logic.OperationKind;
 using S = HudHud360.Domain.Logic.OperationScope;
 
+using HudHud360.Core.Expressions;
+
 namespace HudHud360.Engines.Operations;
 
 public sealed partial class ComplexOperationsEngine

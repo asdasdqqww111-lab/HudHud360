@@ -12,6 +12,8 @@ public sealed class PlatformAccount
     public string DisplayName { get; set; } = "";
     public string? Email { get; set; }
     public string PasswordHash { get; set; } = "";
+    /// <summary>Previous password hashes (oldest first) refused for reuse when the strength policy keeps a history.</summary>
+    public List<string> PasswordHistory { get; set; } = [];
     public bool IsActive { get; set; } = true;
     /// <summary>Platform administrator. Never granted implicitly; only another platform administrator can set it (with re-authentication).</summary>
     public bool IsPlatformAdmin { get; set; }

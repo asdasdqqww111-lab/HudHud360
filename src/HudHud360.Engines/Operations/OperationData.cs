@@ -8,6 +8,7 @@ using HudHud360.Domain.Security;
 using HudHud360.Engines.Records;
 using HudHud360.Engines.Rules;
 using HudHud360.Engines.Transactions;
+using HudHud360.Security;
 using K = HudHud360.Domain.Logic.OperationKind;
 
 namespace HudHud360.Engines.Operations;
@@ -21,8 +22,8 @@ public sealed partial class ComplexOperationsEngine
         if (n.Kind == K.ExportExcel)
         {
             // Exporting a table to Excel reads every visible field: require the Export permission explicitly.
-            var table = run.Sys.Records.Table(n.Reference);
-            run.Session.Demand(table.Id, TablePermission.Export, table.ToString());
+            var targetTable = run.Sys.Records.Table(n.Reference);
+            run.Session.Demand(targetTable.Id, TablePermission.Export, targetTable.ToString());
             return;
         }
         if (n.Kind is K.CreateWord or K.CreatePresentation)
@@ -34,16 +35,16 @@ public sealed partial class ComplexOperationsEngine
         if (n.Kind is not (K.Query or K.Read or K.Rules or K.Create or K.Update or K.Delete)) return;
         if (n.Kind == K.Query && SavedQuery(run, n) != null) return; // QueryService checks every table and field.
         var session = run.Session;
-        var table = run.Sys.Records.Table(n.Reference);
-        if (n.Kind != K.Create) session.Demand(table.Id, TablePermission.View, table.ToString());
-        if (Writes(n.Kind)) session.Demand(table.Id, n.Kind switch
+        var targetTable = run.Sys.Records.Table(n.Reference);
+        if (n.Kind != K.Create) session.Demand(targetTable.Id, TablePermission.View, targetTable.ToString());
+        if (Writes(n.Kind)) session.Demand(targetTable.Id, n.Kind switch
         {
             K.Create => TablePermission.Add, K.Update => TablePermission.Edit, _ => TablePermission.Delete
-        }, table.ToString());
+        }, targetTable.ToString());
         foreach (var key in n.Bindings.Keys)
         {
-            var field = table.Field(key) ?? throw Invalid("الحقل المرتبط غير موجود.");
-            var access = session.FieldAccessFor(table.Id, field.Id);
+            var field = targetTable.Field(key) ?? throw Invalid("الحقل المرتبط غير موجود.");
+            var access = session.FieldAccessFor(targetTable.Id, field.Id);
             if (access == FieldAccess.Hidden || Writes(n.Kind) && access != FieldAccess.Edit)
                 throw session.Deny($"لا تملك الصلاحية المطلوبة للحقل «{field}».");
         }

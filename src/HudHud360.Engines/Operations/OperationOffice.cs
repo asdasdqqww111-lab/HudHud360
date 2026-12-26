@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using HudHud360.Core.Common;
+using HudHud360.Core.Expressions;
 using HudHud360.Domain.Logic;
 using HudHud360.Domain.Security;
 using HudHud360.Office.Documents;

@@ -46,6 +46,8 @@ public sealed partial class ComplexOperationsEngine(SystemServices sys)
         public UserSession Session { get; } = session;
         public string[] Roles { get; } = session.Roles.Where(r => !r.Disabled).Select(r => r.Name).ToArray();
         public bool Debug { get; } = preview;
+        /// <summary>True for preview/debug executions: side-effecting steps (file writes) are skipped.</summary>
+        public bool IsTest => Debug;
         public Func<OperationFrame, CancellationToken, Task>? Before { get; } = before;
         public List<OperationFrame> Trace { get; } = [];
         public DebugSnapshots Snapshots { get; } = new();

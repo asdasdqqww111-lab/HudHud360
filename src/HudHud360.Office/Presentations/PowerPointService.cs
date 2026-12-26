@@ -144,7 +144,7 @@ public static class PowerPointService
 
     private static XDocument AppProps(int slideCount) => new(new XDeclaration("1.0", "UTF-8", "yes"),
         new XElement("Properties",
-            new XAttribute(XNamespace.Xmlns, "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"),
+            new XAttribute("xmlns", "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"),
             new XAttribute(XNamespace.Xmlns + "vt", "http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"),
             new XElement("Application", "HudHud360"),
             new XElement("Slides", slideCount)));

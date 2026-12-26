@@ -142,7 +142,7 @@ public sealed partial class ComplexOperationsEngine
                 var error = ex as HudHudException;
                 string message = ex is ValidationFailedException ? "تعذر حفظ السجل؛ راجع الحقول الإلزامية وقواعد التحقق والتفرّد." :
                     error?.UserMessage ?? "تعذر التنفيذ. راجع القيم والأنواع والقيود.";
-                throw new HudHudException(error?.Category ?? ErrorCategory.Unexpected, $"العملية «{_op.Name}» / «{node?.ToString() ?? "المدخلات"}»: {message}");
+                throw new HudHudException(error?.Category ?? ErrorCategory.Unexpected, $"العملية «{_op.Name}» / «{node?.ToString() ?? "المدخلات"}»: {message}", ex);
             }
         }
 

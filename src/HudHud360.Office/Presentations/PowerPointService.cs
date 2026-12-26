@@ -142,12 +142,13 @@ public static class PowerPointService
             new XElement(Dc + "title", title),
             new XElement(Cp + "lastModifiedBy", "هدهد ٣٦٠")));
 
+    private static readonly XNamespace Ep = "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties";
+
     private static XDocument AppProps(int slideCount) => new(new XDeclaration("1.0", "UTF-8", "yes"),
-        new XElement("Properties",
-            new XAttribute("xmlns", "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"),
+        new XElement(Ep + "Properties",
             new XAttribute(XNamespace.Xmlns + "vt", "http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"),
-            new XElement("Application", "HudHud360"),
-            new XElement("Slides", slideCount)));
+            new XElement(Ep + "Application", "HudHud360"),
+            new XElement(Ep + "Slides", slideCount)));
 
     private static XDocument Presentation(int slideCount)
     {

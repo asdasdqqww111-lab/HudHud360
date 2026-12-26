@@ -5,6 +5,7 @@ using HudHud360.Domain.Security;
 using HudHud360.Engines.Design;
 using HudHud360.Office.Documents;
 using HudHud360.Office.Formulas;
+using HudHud360.Office.Presentations;
 using HudHud360.Office.Sheets;
 using HudHud360.Security;
 
@@ -396,6 +397,29 @@ public class OfficeServiceAndQueryTests : IDisposable
         noQuery.Permissions.Actions[UserSession.ActionKeys.QueryRun] = false;
         var u4 = User(sys, admin, "noquery", noQuery);
         Assert.Throws<PermissionDeniedException>(() => sys.Queries.Run(u4, new QueryDef { TableId = c.Id, Columns = [new QueryColumn { Field = "Name" }] }));
+    }
+}
+
+[Trait("Category", "EngineTests")]
+public class PowerPointServiceTests : IDisposable
+{
+    private readonly string _dir = Directory.CreateTempSubdirectory("hh360-pptx-").FullName;
+    public void Dispose() => Directory.Delete(_dir, recursive: true);
+
+    [Fact]
+    public void Create_writes_valid_package_and_reads_back_titles_and_bullets()
+    {
+        var path = Path.Combine(_dir, "عرض اختبار.pptx");
+        PowerPointService.Create(path, "عرض العملاء", [
+            new PowerPointService.SlideSpec("الملخص", ["سطر واحد", "سطر ثانٍ"]),
+            new PowerPointService.SlideSpec("التفاصيل", ["أ"]),
+        ]);
+        Assert.True(new FileInfo(path).Length > 0);
+        var slides = PowerPointService.Read(path);
+        Assert.Equal("عرض العملاء", slides[0].Title);
+        Assert.Equal("الملخص", slides[1].Title);
+        Assert.Contains("سطر واحد", slides[1].Bullets);
+        Assert.Equal("التفاصيل", slides[2].Title);
     }
 }
 

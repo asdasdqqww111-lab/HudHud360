@@ -153,6 +153,22 @@ jobs:
               $rel = (Get-ChildItem release -Recurse -File | ForEach-Object { $_.FullName.Replace($PWD.Path + '\', '') }) -join ", "
               Write-Host "::error title=release dir files::release contains: $rel"
             }
+            # publish.ps1 re-runs the test gate into the same TRX path; surface any gate failures by name.
+            $gateTrx = "tests/HudHud360.Tests/TestResults/results.trx"
+            if (Test-Path $gateTrx) {
+              try {
+                $xml = [xml](Get-Content $gateTrx -Raw)
+                $failedNodes = $xml.SelectNodes("//*[local-name()='UnitTestResult' and @outcome='Failed']")
+                foreach ($n in $failedNodes) {
+                  $msgNode = $n.SelectSingleNode(".//*[local-name()='Message']")
+                  $msg = ""
+                  if ($msgNode) { $msg = ($msgNode.InnerText.Trim() -split "`r?`n")[0] }
+                  if ($msg.Length -gt 400) { $msg = $msg.Substring(0, 400) }
+                  $msg = $msg -replace '%', '%25'
+                  Write-Host "::error title=$($n.testName)::$msg"
+                }
+              } catch { }
+            }
             throw
           }
 

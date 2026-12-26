@@ -1,0 +1,95 @@
+name: Windows verification (build / test / smoke / Office / package)
+
+# Real verification on a Windows runner: Restore -> Build (Release) -> Test (TRX) ->
+# WPF smoke -> Office smoke + independent Python validation -> scripts/publish.ps1
+# (portable + installer packages with SHA-256 checksums).
+# Trigger manually (workflow_dispatch) or on push to main / arena/* branches.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - "arena/**"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: windows-latest full verification
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Setup Python (validators + notice generation)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore
+        shell: pwsh
+        run: dotnet restore HudHud360.sln
+
+      - name: Build (Release)
+        shell: pwsh
+        run: dotnet build HudHud360.sln -c Release --no-restore
+
+      - name: Test (Release, TRX)
+        shell: pwsh
+        run: dotnet test tests/HudHud360.Tests/HudHud360.Tests.csproj -c Release --no-build --logger "trx;LogFileName=results.trx"
+
+      - name: Upload test results (TRX)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-trx
+          path: tests/HudHud360.Tests/TestResults/results.trx
+          if-no-files-found: warn
+
+      # WPF smoke needs an interactive desktop; GitHub Windows runners may or may not provide one,
+      # so this step is allowed to fail without masking the build/test/packaging results above.
+      - name: WPF smoke (best effort on hosted runner)
+        continue-on-error: true
+        timeout-minutes: 15
+        shell: pwsh
+        run: dotnet run --project tests/HudHud360.WindowsSmoke/HudHud360.WindowsSmoke.csproj -c Release
+
+      # Full packaging pipeline: tests again (gate), publish App/PluginHost/Agent self-contained
+      # win-x64, Payload/app.zip, C# Installer (HudHud360-Setup.exe), portable zip, SHA-256 checksums.
+      # NOTE: publish.ps1 deletes ./artifacts first, so Office samples are generated after it.
+      - name: "Package (scripts/publish.ps1 - portable + installer)"
+        shell: pwsh
+        run: ./scripts/publish.ps1
+
+      - name: Office smoke generation (production code paths)
+        shell: pwsh
+        run: dotnet run --project tools/OfficeSmoke/HudHud360.OfficeSmoke.csproj -c Release -- artifacts/office-sample
+
+      - name: Independent Office validation (python-pptx / python-docx / openpyxl)
+        shell: pwsh
+        run: |
+          python -m pip install --quiet python-pptx python-docx openpyxl
+          python tools/verification/verify_office_files.py artifacts/office-sample
+
+      - name: Upload packages and Office samples
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-packages
+          path: |
+            release/*.zip
+            release/checksums-*.txt
+            artifacts/office-sample/**
+            results.trx
+          if-no-files-found: warn

@@ -29,11 +29,14 @@ public sealed class PasswordStrength
         if (RequireUppercase && !password.Any(char.IsUpper)) errors.Add("يجب أن تحتوي كلمة المرور على حرف كبير واحد على الأقل.");
         if (RequireLowercase && !password.Any(char.IsLower)) errors.Add("يجب أن تحتوي كلمة المرور على حرف صغير واحد على الأقل.");
         if (RequireDigit && !password.Any(char.IsDigit)) errors.Add("يجب أن تحتوي كلمة المرور على رقم واحد على الأقل.");
-        if (RequireSymbol && !password.Any(c => !char.IsLetterOrDigit(c))) errors.Add("يجب أن تحتوي كلمة المرور على رمز واحد على الأقل (مثل @ أو ! أو #).");
+        if (RequireSymbol && !password.Any(IsSymbol)) errors.Add("يجب أن تحتوي كلمة المرور على رمز واحد على الأقل (مثل @ أو ! أو #).");
         if (!string.IsNullOrEmpty(userName) && string.Equals(password, userName, StringComparison.OrdinalIgnoreCase))
             errors.Add("يجب ألا تطابق كلمة المرور اسم المستخدم.");
         return errors;
     }
+
+    /// <summary>A symbol is a non-alphanumeric, non-whitespace character (a space does not count).</summary>
+    private static bool IsSymbol(char c) => !char.IsLetterOrDigit(c) && !char.IsWhiteSpace(c);
 
     /// <summary>Advisory 0–100 score for strength meters in dialogs. Enforcement always uses <see cref="Check"/>.</summary>
     public int Score(string? password)
@@ -43,7 +46,7 @@ public sealed class PasswordStrength
         if (password.Any(char.IsUpper)) score += 15;
         if (password.Any(char.IsLower)) score += 15;
         if (password.Any(char.IsDigit)) score += 15;
-        if (password.Any(c => !char.IsLetterOrDigit(c))) score += 15;
+        if (password.Any(IsSymbol)) score += 15;
         if (password.All(char.IsDigit)) score -= 30;
         return Math.Clamp(score, 0, 100);
     }

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>HudHud360.OfficeSmoke</RootNamespace>
+    <AssemblyName>HudHud360.OfficeSmoke</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\HudHud360.Office\HudHud360.Office.csproj" />
+  </ItemGroup>
+</Project>

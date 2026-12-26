@@ -386,4 +386,38 @@ public class ComplexOperationsEngineTests : IDisposable
         });
         await Assert.ThrowsAsync<PermissionDeniedException>(() => Engine.RunAsync(noOffice, opWord.OperationId));
     }
+
+    [Fact]
+    public async Task Office_node_failure_writes_no_partial_file()
+    {
+        var badWord = Flow(new() { Kind = K.CreateWord, Target = "docx", Bindings = new() { ["Body"] = "\"{missing_placeholder}\"" } }, Return("\"done\""));
+        badWord.AllowedRoles = "Staff";
+        var titleOnly = Flow(new() { Kind = K.CreatePresentation, Target = "pptx", Bindings = new() { ["Title"] = "\"عرض فارغ\"" } }, Return("\"done\""));
+        titleOnly.AllowedRoles = "Staff";
+        Save(badWord, titleOnly);
+
+        UserSession Grants(ComplexOperation op) => User(p =>
+        {
+            p.Actions[UserSession.ActionKeys.Operation(op.OperationId)] = true;
+            p.Actions[UserSession.ActionKeys.OfficeView] = true;
+        });
+
+        var folder = _sys.Context.Paths.Exports;
+        Directory.CreateDirectory(folder);
+        var docxBefore = Directory.GetFiles(folder, "*.docx").Length;
+        var pptxBefore = Directory.GetFiles(folder, "*.pptx").Length;
+
+        await Assert.ThrowsAsync<HudHudException>(() => Engine.RunAsync(Grants(badWord), badWord.OperationId));
+        Assert.Equal(docxBefore, Directory.GetFiles(folder, "*.docx").Length);
+
+        await Assert.ThrowsAsync<HudHudException>(() => Engine.RunAsync(Grants(titleOnly), titleOnly.OperationId));
+        Assert.Equal(pptxBefore, Directory.GetFiles(folder, "*.pptx").Length);
+    }
+
+    [Fact]
+    public async Task ExportExcel_with_unknown_table_fails_validation_before_writing()
+    {
+        var op = Flow(new() { Kind = K.ExportExcel, Reference = "no_such_table_xyz", Target = "xlsx" }, Return("\"done\""));
+        await Assert.ThrowsAsync<HudHudException>(() => Engine.PreviewAsync(_admin, op, new Dictionary<string, object?>()));
+    }
 }

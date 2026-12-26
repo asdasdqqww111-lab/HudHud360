@@ -65,12 +65,13 @@ public sealed partial class VocabularyTokenizer
     /// <summary>Builds the vocabulary from a corpus: most frequent wordish tokens first, then every character piece (for decomposition).</summary>
     public void Train(IEnumerable<string> corpus, int maxTokens = 32000)
     {
+        var texts = corpus.ToList(); // materialize once: the corpus is segmented in two passes below
         _toId.Clear();
         _toToken.Clear();
         _toToken.AddRange(["<pad>", "<unk>"]);
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
         var chars = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (var text in corpus)
+        foreach (var text in texts)
             foreach (var (token, wordish) in Segment(text))
             {
                 if (!wordish) continue;
@@ -89,7 +90,7 @@ public sealed partial class VocabularyTokenizer
                 Add(i == 0 ? WordStart + token[i] : token[i].ToString());
         foreach (var ch in chars) { Add(WordStart + ch); Add(ch); }
         // Single-character punctuation seen in the corpus stays representable too.
-        foreach (var text in corpus)
+        foreach (var text in texts)
             foreach (var (token, wordish) in Segment(text))
                 if (!wordish && token.Length == 1) Add(token);
     }
@@ -140,6 +141,10 @@ public sealed partial class VocabularyTokenizer
     {
         var file = JsonSerializer.Deserialize<VocabFile>(File.ReadAllText(path))
             ?? throw new InvalidDataException("ملف مفردات غير صالح.");
+        // Structural validation: a malformed file must never silently shift token ids.
+        if (file.Tokens.Count < 2 || file.Tokens[0] != "<pad>" || file.Tokens[1] != "<unk>" ||
+            file.Tokens.Any(string.IsNullOrEmpty) || file.Tokens.Distinct(StringComparer.Ordinal).Count() != file.Tokens.Count)
+            throw new InvalidDataException("ملف مفردات غير صالح: بنية غير متوقعة.");
         var tokenizer = new VocabularyTokenizer();
         tokenizer._toToken.Clear();
         tokenizer._toId.Clear();

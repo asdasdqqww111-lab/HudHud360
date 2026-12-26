@@ -15,7 +15,8 @@ public static class ShellOpenGuard
     {
         ".exe", ".dll", ".com", ".scr", ".pif", ".application",
         ".bat", ".cmd", ".ps1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh",
-        ".msi", ".msp", ".hta", ".jar", ".lnk", ".reg", ".inf", ".cpl", ".scf", ".sct", ".shb", ".gadget"
+        ".msi", ".msp", ".hta", ".jar", ".lnk", ".reg", ".inf", ".cpl", ".scf", ".sct", ".shb", ".gadget",
+        ".msix", ".appx", ".msixbundle", ".appxbundle", ".psm1", ".psd1"
     };
 
     private static readonly HashSet<string> SafeExtensions = new(StringComparer.OrdinalIgnoreCase)

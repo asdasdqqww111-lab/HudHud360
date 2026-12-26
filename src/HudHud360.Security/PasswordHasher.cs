@@ -6,7 +6,8 @@ namespace HudHud360.Security;
 /// <summary>PBKDF2-HMAC-SHA256 password hashing with per-password random salt. Format: PBKDF2$SHA256$iter$salt$hash.</summary>
 public static class PasswordHasher
 {
-    public const int DefaultIterations = 310_000;
+    /// <summary>PBKDF2-HMAC-SHA256 work factor (OWASP 2023+ recommendation for this KDF).</summary>
+    public const int DefaultIterations = 600_000;
     private const int SaltSize = 16, KeySize = 32;
 
     /// <summary>Iterations used for new hashes (tests may lower it to keep runs fast).</summary>

@@ -11,14 +11,6 @@ on:
     branches:
       - main
       - "arena/**"
-    paths:
-      - "src/HudHud360.Engines/Templates/NewWarehouseTemplate.cs"
-      - "src/HudHud360.Engines/Templates/NewWarehousePackageBuilder.cs"
-      - "src/HudHud360.Engines/Inventory/DerivedStockGuard.cs"
-      - "src/HudHud360.Domain/Platform/DerivedStockDef.cs"
-      - "src/HudHud360.Domain/Platform/SystemDesign.cs"
-      - "tools/TemplatePackageBuilder/**"
-      - ".github/workflows/new-warehouse-package.yml"
 
 permissions:
   contents: read

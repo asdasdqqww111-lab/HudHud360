@@ -37,6 +37,30 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: "A · Environment validation (Windows / SDK / commit / workspace)"
+        shell: pwsh
+        run: |
+          $os = [System.Environment]::OSVersion.VersionString
+          $arch = $env:PROCESSOR_ARCHITECTURE
+          $commit = git rev-parse HEAD
+          $sdk = (dotnet --version)
+          $drive = Get-PSDrive -Name $PWD.Drive.Name
+          $freeGB = [math]::Round($drive.Free / 1GB, 1)
+          $lines = @(
+            "## Environment validation",
+            "",
+            "- Windows: $os",
+            "- Architecture: $arch",
+            "- .NET SDK: $sdk",
+            "- Commit: $commit",
+            "- Workspace: $PWD",
+            "- Free space (GB): $freeGB",
+            "- Interactive desktop: $([Environment]::UserInteractive)"
+          )
+          $text = $lines -join "`n"
+          Write-Host $text
+          $text | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
       - name: Restore
         shell: pwsh
         run: dotnet restore HudHud360.sln
@@ -48,6 +72,31 @@ jobs:
       - name: Test (Release, TRX)
         shell: pwsh
         run: dotnet test tests/HudHud360.Tests/HudHud360.Tests.csproj -c Release --no-build --logger "trx;LogFileName=results.trx"
+
+      - name: "Test counts (actual, from TRX) -> job summary"
+        if: always()
+        shell: pwsh
+        run: |
+          $trx = "tests/HudHud360.Tests/TestResults/results.trx"
+          if (Test-Path $trx) {
+            $raw = Get-Content $trx -Raw
+            $tag = ([regex]::Match($raw, '<Counters[^>]*>')).Value
+            $get = { param($n) if ($tag -match "$n=`"([0-9]+)`"") { $Matches[1] } else { "?" } }
+            $md = @(
+              "## Test results (actual counts from TRX)",
+              "",
+              "| Metric | Count |",
+              "|---|---|",
+              "| Total | $(& $get 'total') |",
+              "| Executed | $(& $get 'executed') |",
+              "| Passed | $(& $get 'passed') |",
+              "| Failed | $(& $get 'failed') |",
+              "| Not executed | $(& $get 'notExecuted') |"
+            )
+          } else {
+            $md = @("## Test results", "", "TRX not found at $trx - the test step did not produce results (see build/test logs).")
+          }
+          ($md -join "`n") | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
       - name: Upload test results (TRX)
         if: always()
@@ -72,6 +121,56 @@ jobs:
         shell: pwsh
         run: ./scripts/publish.ps1
 
+      # Inno Setup installer: compile installer/HudHud360.iss against the publish.ps1 output,
+      # then silent-install / silent-uninstall on the runner and verify user data survives.
+      # WPF launch after install still needs an interactive desktop (see WPF smoke note above).
+      - name: "Package · Inno Setup compile (installer/HudHud360.iss)"
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $ver = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            $found = Get-ChildItem "C:\Program Files*\Inno Setup 6\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($found) { $iscc = $found.FullName }
+          }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found after innosetup install" }
+          $pubDir = Join-Path $PWD "artifacts\publish\HudHud360"
+          if (-not (Test-Path $pubDir)) { throw "Publish output not found: $pubDir (publish.ps1 must run first)" }
+          & $iscc "/DAppVersion=$ver" "/DPublishDir=$pubDir" "installer\HudHud360.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed (exit $LASTEXITCODE)" }
+          $exe = Get-ChildItem -Path $PWD -Recurse -Filter "HudHud360-$ver-setup.exe" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notlike "*\release\*" } | Select-Object -First 1
+          if (-not $exe) { throw "Inno Setup output HudHud360-$ver-setup.exe not found" }
+          $dest = Join-Path $PWD "release\$($exe.Name)"
+          Copy-Item $exe.FullName $dest -Force
+          $hash = (Get-FileHash $dest -Algorithm SHA256).Hash
+          "$hash  $($exe.Name)" | Add-Content (Join-Path $PWD "release\checksums-$ver.txt")
+          Write-Host "Inno installer: $($exe.Name) SHA256=$hash"
+
+      - name: "Package · Inno installer silent install / uninstall test"
+        shell: pwsh
+        run: |
+          $ver = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $setup = Join-Path $PWD "release\HudHud360-$ver-setup.exe"
+          if (-not (Test-Path $setup)) { throw "Inno setup exe missing: $setup" }
+          $proc = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "Silent install failed with exit code $($proc.ExitCode)" }
+          $candidates = @("$env:LOCALAPPDATA\Programs\HudHud360\HudHud360.exe", "C:\Program Files\HudHud360\HudHud360.exe")
+          $appExe = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $appExe) { throw "HudHud360.exe not found after silent install (searched: $($candidates -join '; '))" }
+          Write-Host "Installed: $appExe"
+          $dataDir = Join-Path $env:LOCALAPPDATA "HudHud360"
+          New-Item -ItemType Directory -Force $dataDir | Out-Null
+          $sentinel = Join-Path $dataDir "installer-test-sentinel.txt"
+          Set-Content $sentinel "user data must survive uninstall" -Encoding UTF8
+          $unins = Join-Path (Split-Path $appExe) "unins000.exe"
+          if (-not (Test-Path $unins)) { throw "unins000.exe missing next to $appExe" }
+          $uproc = Start-Process -FilePath $unins -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+          if ($uproc.ExitCode -ne 0) { throw "Silent uninstall failed with exit code $($uproc.ExitCode)" }
+          if (Test-Path $appExe) { throw "HudHud360.exe still present after uninstall" }
+          if (-not (Test-Path $sentinel)) { throw "User data sentinel was deleted by uninstall (data-loss defect)" }
+          Write-Host "PASS: silent install, silent uninstall, exe removed, user data preserved."
+
       - name: Office smoke generation (production code paths)
         shell: pwsh
         run: dotnet run --project tools/OfficeSmoke/HudHud360.OfficeSmoke.csproj -c Release -- artifacts/office-sample
@@ -89,7 +188,8 @@ jobs:
           name: release-packages
           path: |
             release/*.zip
+            release/*.exe
             release/checksums-*.txt
             artifacts/office-sample/**
-            results.trx
+            tests/HudHud360.Tests/TestResults/results.trx
           if-no-files-found: warn

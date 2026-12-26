@@ -78,13 +78,17 @@ public sealed class OnnxInferenceEngine : IDisposable
                 var inputName = _session.InputMetadata.Keys.First();
                 var shape = new[] { 1, ids.Length };
                 var tensor = new DenseTensor<long>(ids, shape);
-                using var namedInput = Microsoft.ML.OnnxRuntime.NamedOnnxValue.CreateFromTensor(inputName, tensor);
+                // NamedOnnxValue does not implement IDisposable in ONNX Runtime 1.20.1 (the disposable
+                // variant is DisposableNamedOnnxValue, which has no CreateFromTensor factory), so no using here.
+                var namedInput = Microsoft.ML.OnnxRuntime.NamedOnnxValue.CreateFromTensor(inputName, tensor);
                 using var results = _session.Run(new[] { namedInput });
                 var output = results.First().AsTensor<long>();
                 var text = vocab.Decode(output.ToArray().Take(256));
                 return text.Trim().Length > 0 ? text.Trim() : null;
             }
-            catch (OrtException) { return null; }
+            // ONNX Runtime 1.20.1 managed API surfaces model failures as OnnxRuntimeException;
+            // there is no public OrtException type in that version (verified against upstream v1.20.1 sources).
+            catch (OnnxRuntimeException) { return null; }
         }
     }
 

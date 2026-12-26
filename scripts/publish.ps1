@@ -38,7 +38,7 @@ function Assert-Zip([string]$path, [string[]]$requiredFiles) {
         foreach ($name in $names) {
             if ($name.StartsWith('/') -or (($name -split '/') | Where-Object { $_ -eq '.' -or $_ -eq '..' -or $_ -match ':' })) { throw "Unsafe path in package $path`: $name" }
         }
-        foreach ($file in $requiredFiles) { if ($names -notcontains $file) { throw "Package $path is missing $file" } }
+        foreach ($file in ($requiredFiles | ForEach-Object { $_.Replace('\','/') })) { if ($names -notcontains $file) { throw "Package $path is missing $file" } }
     } finally { $archive.Dispose() }
 }
 Assert-Zip $payload $required

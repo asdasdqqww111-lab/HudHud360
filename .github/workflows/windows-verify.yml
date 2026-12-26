@@ -93,6 +93,21 @@ jobs:
               "| Failed | $(& $get 'failed') |",
               "| Not executed | $(& $get 'notExecuted') |"
             )
+            Write-Host "::notice title=Test counts::total=$( & $get 'total') executed=$( & $get 'executed') passed=$( & $get 'passed') failed=$( & $get 'failed') notExecuted=$( & $get 'notExecuted')"
+            $xml = [xml](Get-Content $trx -Raw)
+            $failedNodes = $xml.SelectNodes("//*[local-name()='UnitTestResult' and @outcome='Failed']")
+            $shown = 0
+            foreach ($n in $failedNodes) {
+              if ($shown -ge 40) { break }
+              $msgNode = $n.SelectSingleNode(".//*[local-name()='Message']")
+              $msg = ""
+              if ($msgNode) { $msg = ($msgNode.InnerText.Trim() -split "`r?`n")[0] }
+              if ($msg.Length -gt 400) { $msg = $msg.Substring(0, 400) }
+              $msg = $msg -replace '%', '%25'
+              Write-Host "::error title=$($n.testName)::$msg"
+              $shown++
+            }
+            if ($failedNodes.Count -gt $shown) { Write-Host "::error title=More failures:: $($failedNodes.Count - $shown) additional failed tests not shown (see TRX artifact)" }
           } else {
             $md = @("## Test results", "", "TRX not found at $trx - the test step did not produce results (see build/test logs).")
           }

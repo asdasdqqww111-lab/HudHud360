@@ -119,14 +119,14 @@ public sealed class OperationParallelTests : IDisposable
         busy.Nodes[1].Alternate = busy.Nodes[2].Id;
         busy.Nodes[1].Next = busy.Nodes[1].Id;
         busy.Variables = [new() { Name = "Items", Type = T.List }];
-        busy.MaxSteps = 1_000_000; // generous: the busy branch burns shared budget while the completing branch waits to be scheduled on a loaded runner
+        busy.MaxSteps = 100_000; // engine cap (1-100000, enforced at compile); the margin comes from the burn rate below, not the budget
         var good = Flow(Return("9"));
         Save(busy, good);
         var join = Parallel(busy, good, "Right");
         var parent = Flow(join, Return("[Right.Result]"));
-        parent.MaxSteps = 1_000_000; // aggregate ceiling for the parallel branches (see busy.MaxSteps note)
+        parent.MaxSteps = 100_000; // aggregate ceiling for the parallel branches (see busy.MaxSteps note)
         parent.Variables = [new() { Name = "Items", Type = T.List }];
-        var args = new Dictionary<string, object?> { ["Items"] = Enumerable.Repeat(1m, 10_000).ToList() }; // each busy-loop iteration costs ~10k additions, so few steps burn before cancellation lands
+        var args = new Dictionary<string, object?> { ["Items"] = Enumerable.Repeat(1m, 50_000).ToList() }; // each busy-loop iteration sums 50k values (~ms), so the 100k shared budget lasts minutes while cancellation normally lands in <1s even on a loaded runner
         var result = await Engine.PreviewAsync(_admin, parent, args).WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(9m, result.Outputs["Result"]);
         Assert.DoesNotContain("Left", result.Trace[^1].Variables.Keys);

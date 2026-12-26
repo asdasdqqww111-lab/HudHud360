@@ -100,10 +100,14 @@ jobs:
             foreach ($n in $failedNodes) {
               if ($shown -ge 40) { break }
               $msgNode = $n.SelectSingleNode(".//*[local-name()='Message']")
-              $msg = ""
-              if ($msgNode) { $msg = ($msgNode.InnerText.Trim() -split "`r?`n")[0] }
-              if ($msg.Length -gt 400) { $msg = $msg.Substring(0, 400) }
+              $stackNode = $n.SelectSingleNode(".//*[local-name()='StackTrace']")
+              $parts = @()
+              if ($msgNode) { $parts += ($msgNode.InnerText.Trim() -split "`r?`n" | Select-Object -First 4) }
+              if ($stackNode) { $parts += ($stackNode.InnerText.Trim() -split "`r?`n" | Select-Object -First 2) }
+              $msg = ($parts -join "`n")
+              if ($msg.Length -gt 1200) { $msg = $msg.Substring(0, 1200) }
               $msg = $msg -replace '%', '%25'
+              $msg = $msg -replace "`r`n|`n|`r", "%0A"
               Write-Host "::error title=$($n.testName)::$msg"
               $shown++
             }

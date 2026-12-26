@@ -627,7 +627,7 @@ public static class NewWarehouseTemplate
         var ret = new OperationNode
         {
             Kind = OperationKind.Return, Name = "الحالة",
-            Expression = "IF([Balance]<0,\"رصيد سالب\",IF([Balance]=0,\"رصيد صفري\",IF([Balance]<=[ReorderPoint],\"وصل إلى حد إعادة الطلب\",IF([Balance]<=[MinStock],\"منخفض\",\"متوفر\"))))"
+            Expression = "IF([Balance]<0,\"رصيد سالب\",IF([Balance]=0,\"رصيد صفري\",IF([Balance]<=[MinStock],\"منخفض\",IF([Balance]<=[ReorderPoint],\"وصل إلى حد إعادة الطلب\",\"متوفر\"))))"
         };
         start.Next = ret.Id;
         x.D.ComplexOperations.Add(new ComplexOperation
@@ -691,8 +691,8 @@ public static class NewWarehouseTemplate
 
         return
         [
-            Role("مدير النظام", "إدارة كل بيانات وإعدادات المخزن والنسخ الاحتياطي والاستعادة داخل هذا النظام فقط؛ ليس مديراً للمنصة.",
-                SystemPermission.Run | SystemPermission.ManageUsers | SystemPermission.Backup | SystemPermission.Restore | SystemPermission.ViewAudit | SystemPermission.ExportAudit | SystemPermission.ManageTasks | SystemPermission.DesignReports | SystemPermission.ManageReports,
+            Role("مدير النظام", "إدارة كل بيانات وإعدادات المخزن والنسخ الاحتياطي داخل هذا النظام فقط (الاستعادة لدى مدير المنصة فقط)؛ ليس مديراً للمنصة.",
+                SystemPermission.Run | SystemPermission.ManageUsers | SystemPermission.Backup | SystemPermission.ViewAudit | SystemPermission.ExportAudit | SystemPermission.ManageTasks | SystemPermission.DesignReports | SystemPermission.ManageReports,
                 admin, "newwarehouse:doc.in", "newwarehouse:doc.out", "newwarehouse:itemcard", "newwarehouse:integrity"),
             Role("أمين المخزن", "إدارة الأصناف وتسجيل وتعديل وحذف كل حركات الوارد والصادر والإعدادات.",
                 SystemPermission.Run | SystemPermission.ManageTasks, keeper, "newwarehouse:doc.in", "newwarehouse:doc.out", "newwarehouse:itemcard"),

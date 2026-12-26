@@ -595,8 +595,8 @@ public static class InventoryManagementTemplate
 
         return
         [
-            Role("مدير النظام", "إدارة كل بيانات وإعدادات المخزون والنسخ الاحتياطي والاستعادة داخل هذا النظام فقط؛ ليس مديراً للمنصة.",
-                SystemPermission.Run | SystemPermission.ManageUsers | SystemPermission.Backup | SystemPermission.Restore | SystemPermission.ViewAudit | SystemPermission.ExportAudit | SystemPermission.ManageTasks | SystemPermission.DesignReports | SystemPermission.ManageReports,
+            Role("مدير النظام", "إدارة كل بيانات وإعدادات المخزون والنسخ الاحتياطي داخل هذا النظام فقط (الاستعادة لدى مدير المنصة فقط)؛ ليس مديراً للمنصة.",
+                SystemPermission.Run | SystemPermission.ManageUsers | SystemPermission.Backup | SystemPermission.ViewAudit | SystemPermission.ExportAudit | SystemPermission.ManageTasks | SystemPermission.DesignReports | SystemPermission.ManageReports,
                 admin, "inventory:doc.in", "inventory:doc.out", "inventory:itemcard", "inventory:rebuild", "inventory:integrity"),
             Role("أمين المخزن", "إدارة الأصناف والتصنيفات وتسجيل كل حركات الوارد والصادر والإعدادات.",
                 SystemPermission.Run | SystemPermission.ManageTasks, keeper, "inventory:doc.in", "inventory:doc.out", "inventory:itemcard"),

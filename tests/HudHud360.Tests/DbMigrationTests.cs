@@ -8,7 +8,17 @@ namespace HudHud360.Tests;
 public sealed class SystemDbMigrationTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("hh360-mig-").FullName;
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose()
+    {
+        // Pooled SQLite connections keep the .db files open on Windows; release them first (product delete/archive paths do the same).
+        SqliteDb.ReleaseAll();
+        for (int i = 0; i < 10; i++)
+        {
+            try { Directory.Delete(_dir, recursive: true); return; }
+            catch (IOException) { SqliteDb.ReleaseAll(); System.Threading.Thread.Sleep(100); }
+        }
+        Directory.Delete(_dir, recursive: true);
+    }
 
     [Fact]
     public void V2_database_upgrades_to_v3_and_keeps_existing_data()

@@ -144,7 +144,7 @@ public sealed class NewWarehouseTemplateTests : IDisposable
         Assert.Contains(NavTargetType.Audit, navTargets);   // «سجل التدقيق»
         Assert.Equal(11, d.Reports.Count);
         Assert.All(d.Reports, r => Assert.NotNull(d.Table(r.TableId)));
-        Assert.Equal(4, d.Queries.Count);
+        Assert.Equal(5, d.Queries.Count);
         Assert.Contains(d.Queries, q => q.Name == "رصيد الصنف");
         Assert.Contains(d.Queries, q => q.Name == "كشف المخزون");
         Assert.Equal(5, d.Rules.Count);
@@ -396,9 +396,12 @@ public sealed class NewWarehouseTemplateTests : IDisposable
         _sys.Records.Delete(_admin, T(Items), free, "حذف صنف بلا حركات");
         Assert.Equal(1, Count(Items));
 
-        // explicit duplicate code violates the unique field
-        Save(Items, new() { ["Code"] = "DUP-1", ["Name"] = "صنف أول", ["Unit"] = "قطعة" });
-        Assert.ThrowsAny<Exception>(() => Save(Items, new() { ["Code"] = "DUP-1", ["Name"] = "صنف مكرر", ["Unit"] = "قطعة" }));
+        // codes are auto-generated on create (explicit values are replaced by the sequence);
+        // the unique field is enforced when a code is edited to collide with an existing one
+        var firstCode = CodeOf(Item("صنف أول"));
+        var secondId = Item("صنف مكرر");
+        var secondRow = Get(Items, secondId); secondRow["Code"] = firstCode;
+        Assert.ThrowsAny<Exception>(() => Save(Items, secondRow, id: secondId));
 
         // similar names are allowed; auto codes are generated and distinct
         var c1 = CodeOf(Item("اسم مشابه"));
@@ -497,7 +500,8 @@ public sealed class NewWarehouseTemplateTests : IDisposable
     {
         var adminRole = _sys.Users.FindRole("مدير النظام")!;
         Assert.True((adminRole.Permissions.System & SystemPermission.Backup) != 0);
-        Assert.True((adminRole.Permissions.System & SystemPermission.Restore) != 0);
+        // Restore is platform-reserved (UserSession.PlatformReserved): system roles can never hold it, by design.
+        Assert.True((adminRole.Permissions.System & SystemPermission.Restore) == 0);
 
         var role = _sys.Users.FindRole("قراءة فقط")!;
         var name = "ro" + Math.Abs("قراءة فقط".GetHashCode()) % 100000;

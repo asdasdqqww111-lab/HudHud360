@@ -397,5 +397,6 @@
   "Enter للفتح • Esc للإغلاق": "Enter to open • Esc to close",
   "لا توجد سجلات لعرضها": "No records to display",
   "تبديل كثافة الصفوف": "Toggle row density",
-  "🔍 بحث في الجدول": "Search table"
+  "🔍 بحث في الجدول": "Search table",
+  "فتح خارجي": "Open externally"
 }

@@ -82,6 +82,6 @@ public class LocalizationTests : IDisposable
         legacy.Settings.SettingsVersion = 0; legacy.Settings.NumberCulture = "ar-SA";
         sys.Context.SaveDesign(legacy, "admin");
         Assert.Equal("", sys.Context.Design.Settings.NumberCulture);
-        Assert.Equal(1, sys.Context.Design.Settings.SettingsVersion);
+        Assert.Equal(2, sys.Context.Design.Settings.SettingsVersion); // v1 neutralises legacy ar-SA; v2 adds the password-strength policy
     }
 }

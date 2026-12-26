@@ -91,7 +91,8 @@ public sealed partial class ComplexOperationsEngine(SystemServices sys)
             {
                 var op = p.Definition;
                 session.DemandAction(UserSession.ActionKeys.Operation(op.OperationId), op.Name);
-                if (!Blank(op.AllowedRoles) && !session.Roles.Any(r => !r.Disabled && Parts(op.AllowedRoles).Any(a => Names.Equals(a, r.Name) || a == r.Id)))
+                // AllowedRoles restricts runtime invocation; preview is design-time execution already gated by the Design permission in PreviewAsync.
+                if (!preview && !Blank(op.AllowedRoles) && !session.Roles.Any(r => !r.Disabled && Parts(op.AllowedRoles).Any(a => Names.Equals(a, r.Name) || a == r.Id)))
                     throw session.Deny("لا يسمح دور المستخدم بتنفيذ هذه العملية.");
                 // Outside SQLite's writer lock: denied-session sinks and the visual query service write their own audits.
                 foreach (var node in p.Nodes.Values) Authorize(run, node);

@@ -138,7 +138,23 @@ jobs:
       # NOTE: publish.ps1 deletes ./artifacts first, so Office samples are generated after it.
       - name: "Package (scripts/publish.ps1 - portable + installer)"
         shell: pwsh
-        run: ./scripts/publish.ps1
+        run: |
+          try {
+            ./scripts/publish.ps1
+            if ($LASTEXITCODE -ne 0) { throw "publish.ps1 exited with code $LASTEXITCODE" }
+          } catch {
+            $msg = $_.Exception.Message -replace '%', '%25' -replace "`r`n|`n|`r", "%0A"
+            Write-Host "::error title=publish.ps1 failed::$msg"
+            if (Test-Path artifacts/publish/HudHud360) {
+              $files = (Get-ChildItem artifacts/publish/HudHud360 -Name | Select-Object -First 40) -join ", "
+              Write-Host "::error title=publish output files::artifacts/publish/HudHud360 contains: $files"
+            }
+            if (Test-Path release) {
+              $rel = (Get-ChildItem release -Recurse -File | ForEach-Object { $_.FullName.Replace($PWD.Path + '\', '') }) -join ", "
+              Write-Host "::error title=release dir files::release contains: $rel"
+            }
+            throw
+          }
 
       # Inno Setup installer: compile installer/HudHud360.iss against the publish.ps1 output,
       # then silent-install / silent-uninstall on the runner and verify user data survives.

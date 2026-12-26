@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>HudHud360.PluginHost</RootNamespace>
+    <AssemblyName>HudHud360.PluginHost</AssemblyName>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- deliberately references ONLY the SDK: the host has no data/engine/security code to call into -->
+    <ProjectReference Include="..\HudHud360.PluginSdk\HudHud360.PluginSdk.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,24 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  HudHud360.Domain -> src/HudHud360.Domain/bin/Release/net10.0/HudHud360.Domain.dll
+  HudHud360.PluginSdk -> src/HudHud360.PluginSdk/bin/Release/net10.0/HudHud360.PluginSdk.dll
+  HudHud360.PluginHost -> src/HudHud360.PluginHost/bin/Release/net10.0/HudHud360.PluginHost.dll
+  HudHud360.TestPlugin -> tests/HudHud360.TestPlugin/bin/Release/net10.0/Contoso.TestPlugin.dll
+  HudHud360.Installer -> src/HudHud360.Installer/bin/Release/net10.0/win-x64/HudHud360-Setup.dll
+  HudHud360.Core -> src/HudHud360.Core/bin/Release/net10.0/HudHud360.Core.dll
+  HudHud360.Office -> src/HudHud360.Office/bin/Release/net10.0/HudHud360.Office.dll
+  HudHud360.Data -> src/HudHud360.Data/bin/Release/net10.0/HudHud360.Data.dll
+  HudHud360.Security -> src/HudHud360.Security/bin/Release/net10.0/HudHud360.Security.dll
+  HudHud360.Engines -> src/HudHud360.Engines/bin/Release/net10.0/HudHud360.Engines.dll
+  HudHud360.Agent -> src/HudHud360.Agent/bin/Release/net10.0/HudHud360.Agent.dll
+  HudHud360.AI -> src/HudHud360.AI/bin/Release/net10.0/HudHud360.AI.dll
+  HudHud360.Reporting -> src/HudHud360.Reporting/bin/Release/net10.0/HudHud360.Reporting.dll
+  HudHud360.Benchmarks -> tests/HudHud360.Benchmarks/bin/Release/net10.0/HudHud360.Benchmarks.dll
+  HudHud360.Tests -> tests/HudHud360.Tests/bin/Release/net10.0/HudHud360.Tests.dll
+  HudHud360.App -> src/HudHud360.App/bin/Release/net10.0-windows/HudHud360.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:21.13

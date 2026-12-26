@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>HudHud360.Engines</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HudHud360.Data\HudHud360.Data.csproj" />
+    <ProjectReference Include="..\HudHud360.Security\HudHud360.Security.csproj" />
+    <ProjectReference Include="..\HudHud360.Office\HudHud360.Office.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="HudHud360.Tests" />
+  </ItemGroup>
+</Project>

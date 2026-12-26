@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/HudHud360.App/HudHud360.App.csproj" />
+    <!-- Ui uses entry-assembly pack URIs for the window icon and the symbol face. -->
+    <Resource Include="../../src/HudHud360.App/Assets/HudHud360.ico" Link="Assets/HudHud360.ico" />
+    <Resource Include="../../src/HudHud360.App/Themes/Symbols/HudHudSymbols.ttf" Link="Themes/Symbols/HudHudSymbols.ttf" />
+  </ItemGroup>
+</Project>

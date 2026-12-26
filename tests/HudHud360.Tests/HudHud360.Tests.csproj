@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <NoWarn>$(NoWarn);xUnit1031;xUnit1030</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\HudHud360.Engines\HudHud360.Engines.csproj" />
+    <ProjectReference Include="..\..\src\HudHud360.AI\HudHud360.AI.csproj" />
+    <ProjectReference Include="..\..\src\HudHud360.Reporting\HudHud360.Reporting.csproj" />
+    <ProjectReference Include="..\..\src\HudHud360.PluginHost\HudHud360.PluginHost.csproj" />
+    <ProjectReference Include="..\HudHud360.TestPlugin\HudHud360.TestPlugin.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="HudHud360.Engines" />
+    <Using Include="HudHud360.Security" />
+  </ItemGroup>
+</Project>

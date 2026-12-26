@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>HudHud360.App</RootNamespace>
+    <AssemblyName>HudHud360</AssemblyName>
+    <AssemblyTitle>هدهد ٣٦٠</AssemblyTitle>
+    <Product>هدهد ٣٦٠</Product>
+    <Description>هدهد ٣٦٠</Description>
+    <ApplicationIcon>Assets\HudHud360.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <SatelliteResourceLanguages>ar;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HudHud360.Engines\HudHud360.Engines.csproj" />
+    <ProjectReference Include="..\HudHud360.AI\HudHud360.AI.csproj" />
+    <ProjectReference Include="..\HudHud360.Reporting\HudHud360.Reporting.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\HudHud360.ico" />
+    <Resource Include="Themes\Symbols\HudHudSymbols.ttf" />
+    <Resource Include="Assets\logo.png" />
+    <Resource Include="Assets\logo-full.png" />
+    <Resource Include="Assets\logo-full-dark.png" />
+    <Resource Include="Assets\mark.png" />
+    <Resource Include="Assets\mark-dark.png" />
+    <!-- One splash, selected after reading the saved theme in App.OnStartup. -->
+    <Resource Include="Assets\splash.png" />
+    <Resource Include="Assets\splash-light.png" />
+  </ItemGroup>
+</Project>

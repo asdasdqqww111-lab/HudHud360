@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>HudHud360.Reporting</RootNamespace>
+    <!-- QuestPDF license tier compiled into the product: Community (default; only for eligible organisations – see docs/Dependencies.md),
+         Professional or Enterprise (after purchase). Override at build time: dotnet publish -p:QuestPdfLicense=Professional -->
+    <QuestPdfLicense Condition="'$(QuestPdfLicense)' == ''">Community</QuestPdfLicense>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="QuestPdfLicense" Value="$(QuestPdfLicense)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HudHud360.Engines\HudHud360.Engines.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="QuestPDF" />
+    <PackageReference Include="ClosedXML" />
+    <PackageReference Include="ZXing.Net" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Bundled OFL-1.1 fonts (Noto Naskh Arabic, Noto Kufi Arabic, Noto Sans): identical shaping on every machine, preview = PDF = print -->
+    <Content Include="Fonts\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="HudHud360.Tests" />
+  </ItemGroup>
+</Project>

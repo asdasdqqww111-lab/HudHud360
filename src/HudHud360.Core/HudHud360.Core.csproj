@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>HudHud360.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HudHud360.Domain\HudHud360.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="HudHud360.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Localization\en.json" LogicalName="HudHud360.Core.Localization.en.json" />
+  </ItemGroup>
+</Project>

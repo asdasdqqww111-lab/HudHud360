@@ -1,0 +1,16 @@
+  HudHud360.Domain -> src/HudHud360.Domain/bin/Release/net10.0/HudHud360.Domain.dll
+  HudHud360.Core -> src/HudHud360.Core/bin/Release/net10.0/HudHud360.Core.dll
+  HudHud360.Office -> src/HudHud360.Office/bin/Release/net10.0/HudHud360.Office.dll
+  HudHud360.Security -> src/HudHud360.Security/bin/Release/net10.0/HudHud360.Security.dll
+  HudHud360.Data -> src/HudHud360.Data/bin/Release/net10.0/HudHud360.Data.dll
+  HudHud360.Engines -> src/HudHud360.Engines/bin/Release/net10.0/HudHud360.Engines.dll
+  HudHud360.Reporting -> src/HudHud360.Reporting/bin/Release/net10.0/HudHud360.Reporting.dll
+  HudHud360.AI -> src/HudHud360.AI/bin/Release/net10.0/HudHud360.AI.dll
+  HudHud360.App -> src/HudHud360.App/bin/Release/net10.0-windows/HudHud360.dll
+  HudHud360.WindowsSmoke -> tests/HudHud360.WindowsSmoke/bin/Release/net10.0-windows/HudHud360.WindowsSmoke.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:01.04

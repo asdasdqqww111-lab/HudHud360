@@ -1,0 +1,6 @@
+Test run for HudHud360/tests/HudHud360.Tests/bin/Release/net10.0/HudHud360.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+Results File: /tmp/opsRC/HudHud360-Operations-RC1.trx
+
+Passed!  - Failed:     0, Passed:   616, Skipped:     0, Total:   616, Duration: 27 s - HudHud360.Tests.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.

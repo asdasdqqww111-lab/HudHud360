@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>HudHud360.Installer</RootNamespace>
+    <AssemblyName>HudHud360-Setup</AssemblyName>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>false</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- the published app payload, zipped at build time and embedded as a resource -->
+     <EmbeddedResource Include="Payload\app.zip" LogicalName="HudHud360.Installer.Payload.app.zip" Condition="Exists('Payload\app.zip')" />
+  </ItemGroup>
+  <Target Name="RequireInstallerPayload" BeforeTargets="Publish" Condition="!Exists('Payload\app.zip')">
+    <Error Text="Installer publish requires src/HudHud360.Installer/Payload/app.zip. Build the package first; ordinary builds do not require the payload." />
+  </Target>
+</Project>

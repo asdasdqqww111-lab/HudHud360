@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Reproducible engine benchmarks (no UI). See docs/Performance-Report.md for the command line. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\HudHud360.Engines\HudHud360.Engines.csproj" />
+    <ProjectReference Include="..\..\src\HudHud360.Reporting\HudHud360.Reporting.csproj" />
+  </ItemGroup>
+</Project>

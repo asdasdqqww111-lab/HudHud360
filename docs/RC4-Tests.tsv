@@ -1,0 +1,670 @@
+﻿Test	Outcome	Duration
+HudHud360.Tests.AcceptanceScenarioTests.Scenario1_create_system_end_to_end	Passed	00:00:00.1265379
+HudHud360.Tests.AcceptanceScenarioTests.Scenario2_runtime_data_persists_after_close_and_reopen	Passed	00:00:00.1638756
+HudHud360.Tests.AcceptanceScenarioTests.Scenario3_second_system_is_fully_isolated	Passed	00:00:00.3427604
+HudHud360.Tests.AcceptanceScenarioTests.Scenario4_backup_and_restore_with_safety_copy	Passed	00:00:00.9482737
+HudHud360.Tests.AcceptanceScenarioTests.Scenario5_package_export_and_import_as_new_system	Passed	00:00:00.5660249
+HudHud360.Tests.ActionEditorTests.Context_fields_and_formulas_are_allowed_but_invalid_conditions_are_not	Passed	00:00:00.0005148
+HudHud360.Tests.ActionEditorTests.Form_defaults_are_evaluated_once_and_do_not_leak(result: "cancel")	Passed	00:00:00.1972220
+HudHud360.Tests.ActionEditorTests.Form_defaults_are_evaluated_once_and_do_not_leak(result: "error")	Passed	00:00:00.1407900
+HudHud360.Tests.ActionEditorTests.Form_defaults_are_evaluated_once_and_do_not_leak(result: "success")	Passed	00:00:00.2130333
+HudHud360.Tests.ActionEditorTests.Invalid_mapping_is_caught_before_save(raw: "[]")	Passed	00:00:00.0000140
+HudHud360.Tests.ActionEditorTests.Invalid_mapping_is_caught_before_save(raw: "{")	Passed	00:00:00.0101914
+HudHud360.Tests.ActionEditorTests.Invalid_mapping_is_caught_before_save(raw: "{\"Name\": 1}")	Passed	00:00:00.0000155
+HudHud360.Tests.ActionEditorTests.Invalid_mapping_is_caught_before_save(raw: "{\"Name\":\"=2*\"}")	Passed	00:00:00.0005156
+HudHud360.Tests.ActionEditorTests.Invalid_mapping_is_caught_before_save(raw: "{\"Name\":\"a\",\"name\":\"b\"}")	Passed	00:00:00.0000153
+HudHud360.Tests.ActionEditorTests.Invalid_mapping_is_caught_before_save(raw: "{\"Unknown\":\"x\"}")	Passed	00:00:00.0000576
+HudHud360.Tests.ActionEditorTests.Picker_labels_are_bindable_and_never_blank	Passed	00:00:00.0016664
+HudHud360.Tests.ActionEditorTests.Picker_state_pairs_reach_AA_contrast(dark: False)	Passed	00:00:00.0057873
+HudHud360.Tests.ActionEditorTests.Picker_state_pairs_reach_AA_contrast(dark: True)	Passed	00:00:00.0003414
+HudHud360.Tests.ActionEditorTests.Table_change_cannot_silently_retarget_form_or_field	Passed	00:00:00.0038195
+HudHud360.Tests.AgentTests.A_failing_job_is_logged_and_does_not_stop_other_jobs	Passed	00:00:00.4648009
+HudHud360.Tests.AgentTests.Agent_does_nothing_without_explicit_consent	Passed	00:00:00.2258833
+HudHud360.Tests.AgentTests.Agent_skips_jobs_held_by_the_desktop_app_and_app_scheduler_skips_jobs_held_by_agent	Passed	00:00:00.2220924
+HudHud360.Tests.AgentTests.Concurrent_contenders_get_exactly_one_lease	Passed	00:00:00.0685661
+HudHud360.Tests.AgentTests.Lease_is_exclusive_until_released_or_expired	Passed	00:00:00.0935382
+HudHud360.Tests.AgentTests.With_consent_agent_backs_up_ticks_workflows_checks_integrity_and_logs_runs	Passed	00:00:00.2878849
+HudHud360.Tests.AiEngineTests.Approval_Gate_Expires	Passed	00:00:00.1014803
+HudHud360.Tests.AiEngineTests.Approval_Gate_Requires_Approval_For_Sensitive	Passed	00:00:00.0003286
+HudHud360.Tests.AiEngineTests.Chat_Answers_From_Knowledge	Passed	00:00:00.0083459
+HudHud360.Tests.AiEngineTests.Chat_Blocks_Injection_And_Responds	Passed	00:00:00.0056298
+HudHud360.Tests.AiEngineTests.DataAnalyst_Produces_Summary	Passed	00:00:00.0086031
+HudHud360.Tests.AiEngineTests.Embedding_Is_Deterministic	Passed	00:00:00.0046030
+HudHud360.Tests.AiEngineTests.Engine_Has_All_25_Components	Passed	00:00:00.0050472
+HudHud360.Tests.AiEngineTests.Engine_Is_LocalOnly_And_Telemetry_Disabled	Passed	00:00:00.0104691
+HudHud360.Tests.AiEngineTests.FirstRunChecks_Pass_With_Heuristic	Passed	00:00:00.0137847
+HudHud360.Tests.AiEngineTests.Heuristic_Detects_DataAnalysis	Passed	00:00:00.0113912
+HudHud360.Tests.AiEngineTests.Heuristic_Detects_SystemDesign_And_Produces_Plan	Passed	00:00:00.0179754
+HudHud360.Tests.AiEngineTests.Heuristic_Handles_Greeting	Passed	00:00:00.0356614
+HudHud360.Tests.AiEngineTests.Memory_Is_Bounded	Passed	00:00:00.0004834
+HudHud360.Tests.AiEngineTests.ModelManifest_License_Check	Passed	00:00:00.0002682
+HudHud360.Tests.AiEngineTests.Model_Swap_Does_Not_Require_Rebuild	Passed	00:00:00.0075573
+HudHud360.Tests.AiEngineTests.Onnx_Load_Fails_Gracefully_Without_Model	Passed	00:00:00.0060717
+HudHud360.Tests.AiEngineTests.PromptGuard_Allows_Clean_Text	Passed	00:00:00.0035351
+HudHud360.Tests.AiEngineTests.PromptGuard_Blocks_Arabic_Injection	Passed	00:00:00.0002489
+HudHud360.Tests.AiEngineTests.PromptGuard_Blocks_Injection_Attempt	Passed	00:00:00.0002399
+HudHud360.Tests.AiEngineTests.PromptGuard_Flags_Suspicious	Passed	00:00:00.0003881
+HudHud360.Tests.AiEngineTests.RAG_Retrieves_Platform_Knowledge	Passed	00:00:00.0057947
+HudHud360.Tests.AiEngineTests.SystemDesign_Parses_Tables_Fields_Relations	Passed	00:00:00.0074033
+HudHud360.Tests.AiEngineTests.Tokenizer_Counts_And_Chunks	Passed	00:00:00.0148431
+HudHud360.Tests.AiEngineTests.ToolRegistry_Has_Standard_Platform_Tools	Passed	00:00:00.0049983
+HudHud360.Tests.AiEngineTests.ToolRegistry_Rejects_Unknown_Tool	Passed	00:00:00.0003913
+HudHud360.Tests.AiEngineTests.VectorStore_Search_Returns_Relevant	Passed	00:00:00.0042138
+HudHud360.Tests.AssistantRegressionTests.Active_session_prevents_restore	Passed	00:00:00.1885612
+HudHud360.Tests.AssistantRegressionTests.Approval_Is_Requested_For_Each_Mutation	Passed	00:00:00.0006340
+HudHud360.Tests.AssistantRegressionTests.CreateRecord_Backend_Result_Is_The_Persisted_ReadBack	Passed	00:00:00.0006152
+HudHud360.Tests.AssistantRegressionTests.Create_record_has_real_effect_and_invalid_input_does_not	Passed	00:00:00.1457110
+HudHud360.Tests.AssistantRegressionTests.Missing_Backend_Fails_Closed_Instead_Of_Simulating_Success	Passed	00:00:00.0006183
+HudHud360.Tests.AssistantRegressionTests.Structured_Request_Produces_A_Real_CreateRecord_ToolCall	Passed	00:00:00.0010078
+HudHud360.Tests.AutomationTests.Action_sequence_runs_in_order_and_stops_on_failure	Passed	00:00:00.2015626
+HudHud360.Tests.AutomationTests.Block_graph_validates_types_and_executes_data_flow	Passed	00:00:00.3966886
+HudHud360.Tests.AutomationTests.Build_blocks_apply_tables_relations_screens_to_design	Passed	00:00:00.1173925
+HudHud360.Tests.AutomationTests.Composite_block_wraps_inner_graph	Passed	00:00:00.1837004
+HudHud360.Tests.AutomationTests.Multi_level_approval_task_flow	Passed	00:00:00.1657557
+HudHud360.Tests.AutomationTests.Rules_hide_require_and_block_save	Passed	00:00:00.1483737
+HudHud360.Tests.AutomationTests.Workflow_approval_step_waits_then_resumes_after_approve	Passed	00:00:00.3308111
+HudHud360.Tests.AutomationTests.Workflow_delay_is_resumed_by_tick	Passed	00:00:00.2564461
+HudHud360.Tests.AutomationTests.Workflow_on_record_created_with_condition_notify_and_set_field	Passed	00:00:00.1855915
+HudHud360.Tests.BrandingTests.B01_Official_name_uses_arabic_indic_digits	Passed	00:00:00.0019488
+HudHud360.Tests.BrandingTests.B02_No_alternate_product_names_in_user_facing_text	Passed	00:00:00.1896706
+HudHud360.Tests.BrandingTests.B03_No_tagline_or_slogan	Passed	00:00:00.1676817
+HudHud360.Tests.BrandingTests.B04_No_marketing_or_filler_phrases	Passed	00:00:00.1999796
+HudHud360.Tests.BrandingTests.B05_English_ui_shows_the_same_official_name	Passed	00:00:00.0001232
+HudHud360.Tests.BrandingTests.B06_Security_and_consent_notices_are_kept	Passed	00:00:00.0059150
+HudHud360.Tests.BrandingTests.B07_Window_titles_and_headers_use_the_central_name	Passed	00:00:00.0009594
+HudHud360.Tests.BrandingTests.B08_App_icon_contains_every_windows_size	Passed	00:00:00.0009512
+HudHud360.Tests.BrandingTests.B09_Logo_assets_come_from_the_approved_master	Passed	00:00:00.0094378
+HudHud360.Tests.BrandingTests.B10_Every_logo_reference_points_to_a_shipped_asset	Passed	00:00:00.0080820
+HudHud360.Tests.BrandingTests.B11_Installer_uses_the_approved_icon_and_wizard_artwork	Passed	00:00:00.0061841
+HudHud360.Tests.BrandingTests.B12_Full_logo_used_complete_with_uniform_no_crop	Passed	00:00:00.0052363
+HudHud360.Tests.ComplexOperationsEngineTests.Concurrent_duplicate_rejected_while_preview_is_paused_after_writing	Passed	00:00:00.2249309
+HudHud360.Tests.ComplexOperationsEngineTests.Dataset_pipeline_filters_orders_maps_groups_and_merges	Passed	00:00:00.1084939
+HudHud360.Tests.ComplexOperationsEngineTests.Debugger_pauses_without_mutating_execution_and_cancels_uncooperative_pause	Passed	00:00:00.1116752
+HudHud360.Tests.ComplexOperationsEngineTests.Errors_timeout_recovery_and_execution_limits	Passed	00:00:00.2202752
+HudHud360.Tests.ComplexOperationsEngineTests.Invalid_designs_rejected_before_running	Passed	00:00:00.1349094
+HudHud360.Tests.ComplexOperationsEngineTests.Multi_table_preview_failure_commit_and_idempotency_replay_have_no_partial_effects	Passed	00:00:00.1942335
+HudHud360.Tests.ComplexOperationsEngineTests.Nested_repeat_foreach_continue_break_if_switch_while_do_while	Passed	00:00:00.1460775
+HudHud360.Tests.ComplexOperationsEngineTests.Nested_writes_share_parent_transaction_even_when_cancelled_after_save	Passed	00:00:00.2110633
+HudHud360.Tests.ComplexOperationsEngineTests.Parallel_snapshot_shared_child_and_group_scope	Passed	00:00:00.2024934
+HudHud360.Tests.ComplexOperationsEngineTests.Published_only_id_role_action_and_reopen	Passed	00:00:00.1472841
+HudHud360.Tests.ComplexOperationsEngineTests.Read_binds_declared_fields_and_omits_hidden_and_secret_values	Passed	00:00:00.2485625
+HudHud360.Tests.ComplexOperationsEngineTests.Saved_query_and_rules_use_real_system_services	Passed	00:00:00.1918069
+HudHud360.Tests.ComplexOperationsEngineTests.Savepoints_undo_only_inner_changes_and_delete_checks_record_and_field_rights	Passed	00:00:00.1350594
+HudHud360.Tests.ComplexOperationsEngineTests.Types_and_nested_json_roundtrip_without_unsafe_coercion	Passed	00:00:00.1517529
+HudHud360.Tests.DesignExperienceTests.Add_and_remove_component_keeps_design_valid	Passed	00:00:00.0007796
+HudHud360.Tests.DesignExperienceTests.Copy_paste_generates_unique_ids_and_names	Passed	00:00:00.0568402
+HudHud360.Tests.DesignExperienceTests.Group_and_ungroup_preserves_ids	Passed	00:00:00.0001881
+HudHud360.Tests.DesignExperienceTests.Lock_prevents_position_change_semantics	Passed	00:00:00.0092815
+HudHud360.Tests.DesignExperienceTests.Select_all_covers_all_top_level_components	Passed	00:00:00.0003876
+HudHud360.Tests.DesignExperienceTests.SmartSnap_does_not_snap_when_far	Passed	00:00:00.0004428
+HudHud360.Tests.DesignExperienceTests.SmartSnap_snaps_left_edge_to_canvas_zero	Passed	00:00:00.0028795
+HudHud360.Tests.DesignExperienceTests.SmartSnap_snaps_right_edge_to_other_right_edge	Passed	00:00:00.0002202
+HudHud360.Tests.DesignExperienceTests.SmartSnap_snaps_to_other_element_edge	Passed	00:00:00.0003553
+HudHud360.Tests.DesignExperienceTests.SmartSnap_snaps_vertical_to_canvas_top	Passed	00:00:00.0001381
+HudHud360.Tests.DesignExperienceTests.Undo_roundtrip_preserves_design_state	Passed	00:00:00.0070513
+HudHud360.Tests.DocumentEngineTests.Direct_pdf_export_renders_document_model	Passed	00:00:00.5121842
+HudHud360.Tests.DocumentEngineTests.Docx_import_reports_footnotes_comments_track_changes_merged_cells_and_macros	Passed	00:00:00.0924160
+HudHud360.Tests.DocumentEngineTests.Docx_round_trip_keeps_image_link_strike_page_setup_header_footer_and_page_numbers	Passed	00:00:00.3158304
+HudHud360.Tests.DocumentEngineTests.Export_reports_warnings_and_returns_compatibility_report_type	Passed	00:00:00.0012687
+HudHud360.Tests.DocumentEngineTests.Footnotes_and_comments_round_trip	Passed	00:00:00.7562350
+HudHud360.Tests.DocumentEngineTests.Image_type_detection_and_size_limit	Passed	00:00:00.0007234
+HudHud360.Tests.DocumentEngineTests.Json_format_1_is_upgraded_and_images_round_trip_through_json	Passed	00:00:00.0492101
+HudHud360.Tests.DocumentEngineTests.Odt_import_reads_headings_paragraphs_lists_and_tables	Passed	00:00:00.0057844
+HudHud360.Tests.DocumentEngineTests.Section_breaks_round_trip_with_distinct_page_setups	Passed	00:00:00.0042999
+HudHud360.Tests.DocumentEngineTests.Shapes_round_trip_through_docx_and_render_to_pdf	Passed	00:00:00.1075267
+HudHud360.Tests.DocumentEngineTests.Spell_check_reports_unknown_words_with_suggestions	Passed	00:00:00.0052883
+HudHud360.Tests.DocumentEngineTests.Table_of_contents_builds_from_headings_and_round_trips	Passed	00:00:00.0075599
+HudHud360.Tests.DocumentEngineTests.Track_changes_round_trip_preserves_insertions_and_deletions	Passed	00:00:00.0060866
+HudHud360.Tests.DocumentModelTests.Docx_round_trip_keeps_structure_formatting_and_rtl	Passed	00:00:00.0753244
+HudHud360.Tests.DocumentModelTests.Json_round_trip_word_count_and_replace	Passed	00:00:00.0024874
+HudHud360.Tests.ExpressionTests.Arithmetic_and_functions(expr: "(1 + 2) * 3", expected: 9)	Passed	00:00:00.0003364
+HudHud360.Tests.ExpressionTests.Arithmetic_and_functions(expr: "1 + 2 * 3", expected: 7)	Passed	00:00:00.0000178
+HudHud360.Tests.ExpressionTests.Arithmetic_and_functions(expr: "10 / 4", expected: 2.5)	Passed	00:00:00.0010905
+HudHud360.Tests.ExpressionTests.Arithmetic_and_functions(expr: "IF(5 > 3, 1, 0)", expected: 1)	Passed	00:00:00.0000381
+HudHud360.Tests.ExpressionTests.Arithmetic_and_functions(expr: "ROUND(2.345, 2)", expected: 2.3500000000000001)	Passed	00:00:00.0000159
+HudHud360.Tests.ExpressionTests.Arithmetic_and_functions(expr: "١٢ + ٣", expected: 15)	Passed	00:00:00.0000223
+HudHud360.Tests.ExpressionTests.Condition_tree_evaluation	Passed	00:00:00.0007755
+HudHud360.Tests.ExpressionTests.Unknown_functions_and_code_are_rejected	Passed	00:00:00.0004164
+HudHud360.Tests.ExpressionTests.Variables_comparisons_and_logic	Passed	00:00:00.0006197
+HudHud360.Tests.FormulaEngineTests.Arithmetic_functions_and_precedence(f: "=(1+2)*3", expected: 9)	Passed	00:00:00.0000150
+HudHud360.Tests.FormulaEngineTests.Arithmetic_functions_and_precedence(f: "=-2^2", expected: 4)	Passed	00:00:00.0001021
+HudHud360.Tests.FormulaEngineTests.Arithmetic_functions_and_precedence(f: "=1+2*3", expected: 7)	Passed	00:00:00.0000206
+HudHud360.Tests.FormulaEngineTests.Arithmetic_functions_and_precedence(f: "=10/4", expected: 2.5)	Passed	00:00:00.0000134
+HudHud360.Tests.FormulaEngineTests.Arithmetic_functions_and_precedence(f: "=2^3^2", expected: 64)	Passed	00:00:00.0000267
+HudHud360.Tests.FormulaEngineTests.Arithmetic_functions_and_precedence(f: "=50%", expected: 0.5)	Passed	00:00:00.0001136
+HudHud360.Tests.FormulaEngineTests.Arithmetic_functions_and_precedence(f: "=DATE(2026,12,2)", expected: 46358)	Passed	00:00:00.0001996
+HudHud360.Tests.FormulaEngineTests.Arithmetic_functions_and_precedence(f: "=IF(1>2,\"a\",5)", expected: 5)	Passed	00:00:00.0000449
+HudHud360.Tests.FormulaEngineTests.Arithmetic_functions_and_precedence(f: "=LEN(\"هدهد\")", expected: 4)	Passed	00:00:00.0000141
+HudHud360.Tests.FormulaEngineTests.Arithmetic_functions_and_precedence(f: "=MOD(-3,2)", expected: 1)	Passed	00:00:00.0000748
+HudHud360.Tests.FormulaEngineTests.Arithmetic_functions_and_precedence(f: "=ROUND(-2.5,0)", expected: -3)	Passed	00:00:00.0000206
+HudHud360.Tests.FormulaEngineTests.Arithmetic_functions_and_precedence(f: "=ROUND(2.345,2)", expected: 2.3500000000000001)	Passed	00:00:00.0001901
+HudHud360.Tests.FormulaEngineTests.Arithmetic_functions_and_precedence(f: "=SUM(1,2;3)", expected: 6)	Passed	00:00:00.0002174
+HudHud360.Tests.FormulaEngineTests.Arithmetic_functions_and_precedence(f: "=SUM(1،2،3)", expected: 6)	Passed	00:00:00.0000185
+HudHud360.Tests.FormulaEngineTests.Arithmetic_functions_and_precedence(f: "=YEAR(46358)", expected: 2026)	Passed	00:00:00.0000832
+HudHud360.Tests.FormulaEngineTests.Errors_are_values_and_propagate	Passed	00:00:00.0008357
+HudHud360.Tests.FormulaEngineTests.Ranges_aggregates_and_lookups	Passed	00:00:00.0043318
+HudHud360.Tests.FormulaEngineTests.Sumproduct_exact	Passed	00:00:00.0010953
+HudHud360.Tests.FormulaEngineTests.Text_and_logic	Passed	00:00:00.0025040
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H01_Template_Registered_System_Empty_And_Design_Valid	Passed	00:00:00.1131529
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H02_Tables_And_Movement_Fields_Are_Exact	Passed	00:00:00.1331491
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H03_Relation_Is_A_Real_Foreign_Key	Passed	00:00:00.1763644
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H04_Inbound_100_Balance_100	Passed	00:00:00.1079007
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H05_Inbound_50_Balance_150	Passed	00:00:00.1696862
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H06_Outbound_40_Balance_110	Passed	00:00:00.0904495
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H07_Outbound_150_Negative_Balance_Allowed	Passed	00:00:00.1346934
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H08_Inbound_60_Balance_20	Passed	00:00:00.1889434
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H09_Edit_Movement_Updates_Balance_And_Keeps_History	Passed	00:00:00.1627518
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H10_Cancel_Reverses_Balance_And_Keeps_History_Not_Delete	Passed	00:00:00.1775932
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H11_Movement_Log_And_Item_Card	Passed	00:00:00.1268057
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H12_Balances_Table_Columns_And_All_Items_Shown	Passed	00:00:00.0955978
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H13_Balances_Export_Has_Exact_Columns_And_Totals	Passed	00:00:00.1832058
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H14_Search_And_Filter_By_All_Fields	Passed	00:00:00.1020610
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H15_Permissions_Enforced_In_The_Engine	Passed	00:00:00.1689427
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H16_Atomic_Save_Invalid_Movement_Leaves_No_Partial_Balance	Passed	00:00:00.2468207
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H17_Concurrent_Saves_Are_Serialized_No_Lost_Update	Passed	00:00:00.1488365
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H18_Stats_And_Dashboard_KPIs_From_Real_Data	Passed	00:00:00.2597548
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H19_Backup_Creates_A_Restorable_Copy	Passed	00:00:00.3694609
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H20_Package_Template_Starts_Empty_With_Zero_Balances	Passed	00:00:00.1830912
+HudHud360.Tests.HudHudWarehouseAcceptanceTests.H21_Package_Is_Valid_Imports_And_Starts_Empty	Passed	00:00:00.2425710
+HudHud360.Tests.IntegrationLifecycleTests.Block_debugger_tracks_real_execution	Passed	00:00:00.1368510
+HudHud360.Tests.IntegrationLifecycleTests.Database_integrity_preserved_after_multiple_saves	Passed	00:00:00.1990107
+HudHud360.Tests.IntegrationLifecycleTests.Full_design_lifecycle_creates_saves_reopens_and_runs	Passed	00:00:00.2513618
+HudHud360.Tests.IntegrationLifecycleTests.Large_design_loads_and_saves_without_corruption	Passed	00:00:00.2403515
+HudHud360.Tests.IntegrationLifecycleTests.Permissions_enforced_at_service_layer_not_just_ui	Passed	00:00:00.1786418
+HudHud360.Tests.IntegrationLifecycleTests.Relations_are_enforced_in_sqlite_on_delete	Passed	00:00:00.1660082
+HudHud360.Tests.IntegrationLifecycleTests.Save_reopen_and_version_restore_preserve_state	Passed	00:00:00.2862160
+HudHud360.Tests.IntegrationLifecycleTests.Table_change_propagates_to_linked_forms_and_no_broken_refs	Passed	00:00:00.1470063
+HudHud360.Tests.IntegrationLifecycleTests.Template_export_import_creates_usable_system	Passed	00:00:00.2237337
+HudHud360.Tests.IntegrationLifecycleTests.Workflow_condition_paths_execute_correctly	Passed	00:00:00.1670847
+HudHud360.Tests.IntegrityTests.Attachments_reject_blocked_types_and_detect_modified_content	Passed	00:00:00.1483348
+HudHud360.Tests.IntegrityTests.Audit_chain_detects_direct_database_tampering	Passed	00:00:00.1458974
+HudHud360.Tests.IntegrityTests.Corrupted_backup_fails_verification	Passed	00:00:00.2492120
+HudHud360.Tests.IntegrityTests.Xlsx_round_trip_export_then_import	Passed	00:00:00.1823068
+HudHud360.Tests.Interface102Tests.Batch_names_match_legacy_for_1000_attachments	Passed	00:00:00.7823679
+HudHud360.Tests.Interface102Tests.Batch_respects_rows_hidden_fields_and_deleted_attachments	Passed	00:00:00.1543553
+HudHud360.Tests.Interface102Tests.Caption_matches_without_altering_source(caption: " إِدَارَةُ الـمبيعات ١٢ ", search: "ادارة المبيعات 12")	Passed	00:00:00.0003251
+HudHud360.Tests.Interface102Tests.Caption_matches_without_altering_source(caption: "Reports", search: "report")	Passed	00:00:00.0000090
+HudHud360.Tests.Interface102Tests.Caption_matches_without_altering_source(caption: "العملاء ۰۷", search: "العملاء 07")	Passed	00:00:00.0001614
+HudHud360.Tests.Interface102Tests.Caption_matches_without_altering_source(caption: "مُسْتَوى", search: "مستوي")	Passed	00:00:00.0000033
+HudHud360.Tests.Interface102Tests.Fields_stay_inside_responsive_grid(width: 1200, expected: 4)	Passed	00:00:00.0000056
+HudHud360.Tests.Interface102Tests.Fields_stay_inside_responsive_grid(width: 320, expected: 1)	Passed	00:00:00.0002753
+HudHud360.Tests.Interface102Tests.Fields_stay_inside_responsive_grid(width: 480, expected: 2)	Passed	00:00:00.0000166
+HudHud360.Tests.Interface102Tests.Fields_stay_inside_responsive_grid(width: 800, expected: 3)	Passed	00:00:00.0022403
+HudHud360.Tests.InventoryManagementTemplateTests.I01_Template_Registered_System_Created_Empty_And_Design_Valid	Passed	00:00:00.1237356
+HudHud360.Tests.InventoryManagementTemplateTests.I02_Tables_Fields_And_Relations_Are_Real_Foreign_Keys	Passed	00:00:00.1860483
+HudHud360.Tests.InventoryManagementTemplateTests.I03_Eight_Screens_Navigation_Reports_Queries_Rules_Roles	Passed	00:00:00.1605190
+HudHud360.Tests.InventoryManagementTemplateTests.I04_Inbound_And_Outbound_Screens_Filter_By_Type	Passed	00:00:00.1410635
+HudHud360.Tests.InventoryManagementTemplateTests.I05_Package_Import_Full_Cycle_Creates_Independent_System	Passed	00:00:00.2862860
+HudHud360.Tests.InventoryManagementTemplateTests.I06_Package_Manifest_Is_Valid_Template_Format	Passed	00:00:00.1626039
+HudHud360.Tests.InventoryManagementTemplateTests.I07_Each_System_Has_Own_Database_And_Second_System_Is_Data_Isolated	Passed	00:00:00.3419580
+HudHud360.Tests.InventoryManagementTemplateTests.I08_Template_Rebuild_Is_Stable_And_Does_Not_Alter_Existing_System	Passed	00:00:00.2056181
+HudHud360.Tests.InventoryManagementTemplateTests.I10_Inbound_Adds_Outbound_Subtracts_And_BalanceEffect_Is_Rule_Computed	Passed	00:00:00.2051223
+HudHud360.Tests.InventoryManagementTemplateTests.I11_Balance_Via_Movement_History_Query_Joins_Item_Name	Passed	00:00:00.1660412
+HudHud360.Tests.InventoryManagementTemplateTests.I12_Quantity_Rule_Blocks_Non_Positive_And_Type_Required	Passed	00:00:00.1934851
+HudHud360.Tests.InventoryManagementTemplateTests.I13_Balance_Is_Unit_Safe_And_Not_Editable	Passed	00:00:00.2597962
+HudHud360.Tests.InventoryManagementTemplateTests.I14_Reports_Render_To_Pdf_Xlsx_Csv	Passed	00:00:00.2999244
+HudHud360.Tests.InventoryManagementTemplateTests.I15_Balance_Report_Aggregates_Per_Item	Passed	00:00:00.2013636
+HudHud360.Tests.InventoryManagementTemplateTests.I16_Unified_Search_Finds_Items_And_Movements	Passed	00:00:00.3008996
+HudHud360.Tests.InventoryManagementTemplateTests.I17_Settings_Single_Record_With_Defaults	Passed	00:00:00.1422295
+HudHud360.Tests.InventoryManagementTemplateTests.I18_Backup_Restore_Buttons_And_Design_Version_Backup	Passed	00:00:00.1793482
+HudHud360.Tests.InventoryManagementTemplateTests.I19_Movement_Operations_Are_Audited	Passed	00:00:00.1997187
+HudHud360.Tests.InventoryManagementTemplateTests.I20_Data_Persists_Across_System_Reopen	Passed	00:00:00.2229395
+HudHud360.Tests.InventoryManagementTemplateTests.I21_Roles_Enforce_Permissions_Read_Only_Cannot_Edit	Passed	00:00:00.2302695
+HudHud360.Tests.LayoutTests.Corrupt_file_and_backup_fall_back_to_defaults_without_throwing	Passed	00:00:00.0023234
+HudHud360.Tests.LayoutTests.Corrupt_file_falls_back_to_the_backup_and_keeps_a_copy_of_the_bad_file	Passed	00:00:00.0045388
+HudHud360.Tests.LayoutTests.Export_import_validates_and_never_overwrites	Passed	00:00:00.0015532
+HudHud360.Tests.LayoutTests.Global_defaults_apply_under_system_layouts	Passed	00:00:00.0007178
+HudHud360.Tests.LayoutTests.Named_layouts_save_switch_copy_rename_delete	Passed	00:00:00.0065784
+HudHud360.Tests.LayoutTests.Panel_states_and_values_round_trip_through_disk	Passed	00:00:00.0116287
+HudHud360.Tests.LayoutTests.Reset_of_one_screen_keeps_other_screens_and_named_layouts	Passed	00:00:00.0024977
+HudHud360.Tests.LayoutTests.Sanitize_repairs_sizes_offscreen_windows_and_double_maximise	Passed	00:00:00.0032588
+HudHud360.Tests.LayoutTests.Scope_names_cannot_escape_the_layouts_folder	Passed	00:00:00.0004054
+HudHud360.Tests.LayoutTests.Unversioned_files_are_migrated	Passed	00:00:00.0006199
+HudHud360.Tests.LayoutTests.Writes_are_atomic_and_keep_the_previous_file_as_backup	Passed	00:00:00.0054951
+HudHud360.Tests.LicenseConfigTests.QuestPdf_license_tier_comes_from_the_build_property_and_defaults_to_community	Passed	00:00:00.0027829
+HudHud360.Tests.LocalizationTests.Display_options_apply_date_format_and_number_culture_with_safe_fallbacks	Passed	00:00:00.0345896
+HudHud360.Tests.LocalizationTests.Every_static_runtime_string_has_an_english_translation	Passed	00:00:00.0314405
+HudHud360.Tests.LocalizationTests.System_settings_drive_report_formatting_and_legacy_number_culture_is_neutralised	Passed	00:00:00.2072956
+HudHud360.Tests.LocalizationTests.Translation_falls_back_to_arabic_and_keeps_decorations	Passed	00:00:00.0285199
+HudHud360.Tests.NewStudiosEngineTests.BlockDebugController_produces_trace_for_a_valid_graph	Passed	00:00:00.2032603
+HudHud360.Tests.NewStudiosEngineTests.BlockDebugController_traces_a_failing_graph	Passed	00:00:00.0990243
+HudHud360.Tests.NewStudiosEngineTests.DesignDependencyService_reports_broken_references	Passed	00:00:00.1890247
+HudHud360.Tests.NewStudiosEngineTests.DesignExplorerModel_summarises_all_component_counts	Passed	00:00:00.1466401
+HudHud360.Tests.NewStudiosEngineTests.ErdLayout_places_all_tables_without_overlap	Passed	00:00:00.1076233
+HudHud360.Tests.NewStudiosEngineTests.RelationValidator_flags_many_to_many_without_junction	Passed	00:00:00.1516885
+HudHud360.Tests.NewStudiosEngineTests.RelationValidator_flags_missing_fk_and_orphan_references	Passed	00:00:00.1325100
+HudHud360.Tests.OfficeServiceAndQueryTests.Join_query_groups_and_respects_table_record_and_field_security	Passed	00:00:00.2935505
+HudHud360.Tests.OfficeServiceAndQueryTests.Office_files_enforce_permissions_audit_and_survive_backup_restore	Passed	00:00:00.3802439
+HudHud360.Tests.OperationExpressionTests.Catalog_exposes_all_new_categories_with_help	Passed	00:00:00.0075453
+HudHud360.Tests.OperationExpressionTests.Date_functions_cover_leap_days_iso_weeks_weekends_and_partial_days	Passed	00:00:00.0014561
+HudHud360.Tests.OperationExpressionTests.Decimal_arithmetic_and_configurable_financial_rules(expression: "2^3^2 - 2 * -2^2", expected: "520")	Passed	00:00:00.0002085
+HudHud360.Tests.OperationExpressionTests.Decimal_arithmetic_and_configurable_financial_rules(expression: "COMPOUNDINTEREST(1000, 5, 2)", expected: "102.5")	Passed	00:00:00.0001477
+HudHud360.Tests.OperationExpressionTests.Decimal_arithmetic_and_configurable_financial_rules(expression: "DEPRECIATION(1000, 100, 3)", expected: "300")	Passed	00:00:00.0001615
+HudHud360.Tests.OperationExpressionTests.Decimal_arithmetic_and_configurable_financial_rules(expression: "INSTALLMENT(1200, 12)", expected: "100")	Passed	00:00:00.0000206
+HudHud360.Tests.OperationExpressionTests.Decimal_arithmetic_and_configurable_financial_rules(expression: "INVOICE(100, 10, 15)", expected: "103.5")	Passed	00:00:00.0002041
+HudHud360.Tests.OperationExpressionTests.Decimal_arithmetic_and_configurable_financial_rules(expression: "ROUND(2.341, 2, 'up')", expected: "2.35")	Passed	00:00:00.0000321
+HudHud360.Tests.OperationExpressionTests.Decimal_arithmetic_and_configurable_financial_rules(expression: "ROUND(2.345, 2)", expected: "2.35")	Passed	00:00:00.0000526
+HudHud360.Tests.OperationExpressionTests.Decimal_arithmetic_and_configurable_financial_rules(expression: "ROUND(2.345, 2, 'even')", expected: "2.34")	Passed	00:00:00.0000271
+HudHud360.Tests.OperationExpressionTests.Decimal_arithmetic_and_configurable_financial_rules(expression: "ROUND(INSTALLMENT(1000, 12, 1), 2)", expected: "88.85")	Passed	00:00:00.0000894
+HudHud360.Tests.OperationExpressionTests.Decimal_arithmetic_and_configurable_financial_rules(expression: "SIMPLEINTEREST(1000, 5, 2)", expected: "100")	Passed	00:00:00.0001681
+HudHud360.Tests.OperationExpressionTests.Decimal_arithmetic_and_configurable_financial_rules(expression: "TAX(0.1 + 0.2, 15)", expected: "0.045")	Passed	00:00:00.0029776
+HudHud360.Tests.OperationExpressionTests.Decimal_arithmetic_and_configurable_financial_rules(expression: "١٫٢٥ * ٢", expected: "2.50")	Passed	00:00:00.0004214
+HudHud360.Tests.OperationExpressionTests.Dictionary_keys_and_bounded_projections_are_case_insensitive_and_allow_nulls	Passed	00:00:00.0065135
+HudHud360.Tests.OperationExpressionTests.Documented_equations_share_the_existing_ast_and_evaluator	Passed	00:00:00.0016753
+HudHud360.Tests.OperationExpressionTests.Invalid_runtime_values_have_expression_errors(expression: "1 / 0")	Passed	00:00:00.0000474
+HudHud360.Tests.OperationExpressionTests.Invalid_runtime_values_have_expression_errors(expression: "2^10001")	Passed	00:00:00.0004515
+HudHud360.Tests.OperationExpressionTests.Invalid_runtime_values_have_expression_errors(expression: "COMPOUNDINTEREST(123, 12, 2.5)")	Passed	00:00:00.0003377
+HudHud360.Tests.OperationExpressionTests.Invalid_runtime_values_have_expression_errors(expression: "FORMAT(1, 'F999999999')")	Passed	00:00:00.0005065
+HudHud360.Tests.OperationExpressionTests.Invalid_runtime_values_have_expression_errors(expression: "INSTALLMENT(100, 0)")	Passed	00:00:00.0005030
+HudHud360.Tests.OperationExpressionTests.Invalid_runtime_values_have_expression_errors(expression: "REGEXMATCH('x', '(?=x)')")	Passed	00:00:00.0083926
+HudHud360.Tests.OperationExpressionTests.Invalid_runtime_values_have_expression_errors(expression: "REGEXMATCH('x', '[')")	Passed	00:00:00.0002298
+HudHud360.Tests.OperationExpressionTests.Invalid_runtime_values_have_expression_errors(expression: "ROUND(1,2,'invalid')")	Passed	00:00:00.0007416
+HudHud360.Tests.OperationExpressionTests.Limits_prevent_excessive_depth_projection_text_growth_and_member_access	Passed	00:00:00.0094104
+HudHud360.Tests.OperationExpressionTests.Logical_control_flow_is_lazy_and_uses_the_supplied_context	Passed	00:00:00.0057534
+HudHud360.Tests.OperationExpressionTests.Malformed_or_unsafe_programs_fail_before_execution(expression: "'abc' * 2")	Passed	00:00:00.0000589
+HudHud360.Tests.OperationExpressionTests.Malformed_or_unsafe_programs_fail_before_execution(expression: "Eval('x')")	Passed	00:00:00.0001530
+HudHud360.Tests.OperationExpressionTests.Malformed_or_unsafe_programs_fail_before_execution(expression: "IF(1, 2, 3)")	Passed	00:00:00.0237958
+HudHud360.Tests.OperationExpressionTests.Malformed_or_unsafe_programs_fail_before_execution(expression: "IF(true, 1, ROUND())")	Passed	00:00:00.0000295
+HudHud360.Tests.OperationExpressionTests.Malformed_or_unsafe_programs_fail_before_execution(expression: "SWITCH(1, 2, 3, 4, 5)")	Passed	00:00:00.0000321
+HudHud360.Tests.OperationExpressionTests.Malformed_or_unsafe_programs_fail_before_execution(expression: "System.IO.File.Delete('x')")	Passed	00:00:00.0000162
+HudHud360.Tests.OperationExpressionTests.Malformed_or_unsafe_programs_fail_before_execution(expression: "[Items..Amount]")	Passed	00:00:00.0002386
+HudHud360.Tests.OperationExpressionTests.Malformed_or_unsafe_programs_fail_before_execution(expression: "[Order].GetType()")	Passed	00:00:00.0000176
+HudHud360.Tests.OperationExpressionTests.Malformed_or_unsafe_programs_fail_before_execution(expression: "[SUM](1)")	Passed	00:00:00.0000123
+HudHud360.Tests.OperationExpressionTests.Static_check_is_schema_aware_and_does_not_evaluate_data	Passed	00:00:00.0006712
+HudHud360.Tests.OperationExpressionTests.Statistics_consume_lists_and_scalars_and_use_population_variance	Passed	00:00:00.0211560
+HudHud360.Tests.OperationExpressionTests.Text_conversions_validation_and_safe_regex_are_functional	Passed	00:00:00.0545356
+HudHud360.Tests.OperationIntegrationTests.Action_maps_parameters_and_carries_outputs_without_exposing_protected_fields	Passed	00:00:00.1837665
+HudHud360.Tests.OperationIntegrationTests.Library_executes_every_template_on_an_isolated_system	Passed	00:00:00.2127728
+HudHud360.Tests.OperationIntegrationTests.Workflow_carries_results_and_retains_actor_rights_and_design_health	Passed	00:00:00.2125818
+HudHud360.Tests.OperationParallelTests.All_children_require_action_and_role_even_when_not_awaited	Passed	00:00:00.1298835
+HudHud360.Tests.OperationParallelTests.Child_limits_and_aggregate_step_budget_apply_also_inside_regular_calls	Passed	00:00:00.2262420
+HudHud360.Tests.OperationParallelTests.Compiler_rejects_unknown_unpublished_impure_malformed_and_missing_inputs_even_if_unselected	Passed	00:00:00.1318560
+HudHud360.Tests.OperationParallelTests.Malformed_joins_fail_before_dispatch_and_legacy_bindings_remain_compatible	Passed	00:00:00.1169100
+HudHud360.Tests.OperationParallelTests.Published_wait_all_maps_inputs_fields_and_defaults_and_exposes_named_outputs	Passed	00:00:00.1375878
+HudHud360.Tests.OperationParallelTests.Repeated_child_isolated_from_sibling_caller_shared_state_transaction_and_debugger	Passed	00:00:00.1377435
+HudHud360.Tests.OperationParallelTests.Selected_failure_propagates_other_fault_is_observed_and_wait_all_publishes_atomically	Passed	00:00:00.1086547
+HudHud360.Tests.OperationParallelTests.Selected_join_cancels_busy_peer_and_wait_all_honors_node_and_caller_cancellation	Passed	00:00:00.2468561
+HudHud360.Tests.OperationProjectionTests.Denies_every_effectful_node_before_compilation_and_rejects_retries	Passed	00:00:00.3926867
+HudHud360.Tests.OperationProjectionTests.Enforces_budgets_strict_boolean_and_revocation	Passed	00:00:00.4378716
+HudHud360.Tests.OperationProjectionTests.No_hidden_secret_unselected_or_unpublished_input_even_with_empty_data	Passed	00:00:00.1458164
+HudHud360.Tests.OperationProjectionTests.Persisted_report_layout_query_and_dashboard_use_the_named_output	Passed	00:00:00.1876917
+HudHud360.Tests.OperationProjectionTests.Report_totals_query_calculation_filter_before_limit_and_scoped_Kpi	Passed	00:00:00.2347669
+HudHud360.Tests.OperationProjectionTests.Save_denies_missing_run_action_role_and_edit_without_calling_denied_sink	Passed	00:00:00.1804407
+HudHud360.Tests.OperationProjectionTests.Save_normalizes_calculations_validates_updates_and_rolls_back_transaction	Passed	00:00:00.3890058
+HudHud360.Tests.OperationProjectionTests.Validate_only_flow_blocks_invalid_records_and_lookup_is_not_available	Passed	00:00:00.1909325
+HudHud360.Tests.PermissionTests.Login_lockout_after_failed_attempts	Passed	00:00:00.1378195
+HudHud360.Tests.PermissionTests.Record_scope_own_limits_visible_rows	Passed	00:00:00.1593272
+HudHud360.Tests.PermissionTests.Table_and_field_permissions_are_enforced_in_the_service_layer	Passed	00:00:00.1555348
+HudHud360.Tests.PlatformManagementTests.All_templates_build_valid_designs_without_demo_data	Passed	00:00:02.7454422
+HudHud360.Tests.PlatformManagementTests.Copy_rename_favorite_and_delete_with_confirmation	Passed	00:00:00.2025572
+HudHud360.Tests.PlatformManagementTests.Global_search_is_permission_aware	Passed	00:00:00.1019651
+HudHud360.Tests.PlatformManagementTests.Platform_auto_backup_runs_when_due	Passed	00:00:00.2278330
+HudHud360.Tests.PlatformManagementTests.Versioning_snapshots_and_restores_design_only	Passed	00:00:00.1248647
+HudHud360.Tests.PluginIsolationTests.Action_step_runs_plugin_function_and_respects_action_permissions	Passed	00:00:00.3036224
+HudHud360.Tests.PluginIsolationTests.Code_is_blocked_until_admin_allows_it_and_tampering_is_detected	Passed	00:00:00.2936333
+HudHud360.Tests.PluginIsolationTests.Hang_is_killed_at_timeout_and_crash_or_throw_does_not_affect_the_app	Passed	00:00:03.2982011
+HudHud360.Tests.PluginIsolationTests.Oversized_response_is_rejected_and_host_killed	Passed	00:00:00.2863979
+HudHud360.Tests.PluginIsolationTests.Plugin_runs_in_a_different_process_with_clean_environment_and_empty_working_folder	Passed	00:00:00.1420365
+HudHud360.Tests.RbacTests.T01_User_cannot_create_copy_import_or_delete_systems_and_attempts_are_logged	Passed	00:00:00.2296876
+HudHud360.Tests.RbacTests.T02_User_cannot_open_template_block_or_plugin_libraries	Passed	00:00:00.1871330
+HudHud360.Tests.RbacTests.T03_User_cannot_read_audit_settings_users_or_security_policy	Passed	00:00:00.1259651
+HudHud360.Tests.RbacTests.T04_User_cannot_change_the_design_even_with_a_role_that_claims_design_or_administrator	Passed	00:00:00.2188286
+HudHud360.Tests.RbacTests.T05_Direct_service_calls_need_a_live_platform_session	Passed	00:00:00.1538202
+HudHud360.Tests.RbacTests.T06_Studio_entry_point_is_refused_for_users_even_when_called_directly	Passed	00:00:00.1990534
+HudHud360.Tests.RbacTests.T07_Unassigned_system_is_invisible_and_cannot_be_opened	Passed	00:00:00.2219829
+HudHud360.Tests.RbacTests.T08_Tampered_system_ids_are_resolved_and_refused	Passed	00:00:00.3486136
+HudHud360.Tests.RbacTests.T09_Export_and_print_need_their_rights	Passed	00:00:00.2466678
+HudHud360.Tests.RbacTests.T10_Hidden_and_secret_fields_are_removed_before_results_are_returned	Passed	00:00:00.1836936
+HudHud360.Tests.RbacTests.T11_Search_never_matches_inside_hidden_fields_and_needs_the_search_right	Passed	00:00:00.3461123
+HudHud360.Tests.RbacTests.T12_User_filters_need_the_filter_right_and_cannot_probe_hidden_fields	Passed	00:00:00.3824659
+HudHud360.Tests.RbacTests.T13_Attachments_follow_the_attach_right_and_the_record_scope	Passed	00:00:00.3400671
+HudHud360.Tests.RbacTests.T14_Saving_an_attachment_copy_needs_the_export_right	Passed	00:00:00.2722163
+HudHud360.Tests.RbacTests.T15_Operational_manager_cannot_grant_a_role_above_his_own_rights	Passed	00:00:00.2262542
+HudHud360.Tests.RbacTests.T16_Nobody_can_raise_their_own_rights_or_touch_a_platform_administrator	Passed	00:00:00.2201671
+HudHud360.Tests.RbacTests.T17_Local_user_accounts_inside_a_system_cannot_be_used_to_escalate	Passed	00:00:00.2989906
+HudHud360.Tests.RbacTests.T18_Disabling_an_account_ends_its_sessions_immediately_and_keeps_its_history	Passed	00:00:00.2038812
+HudHud360.Tests.RbacTests.T19_Withdrawn_or_not_yet_valid_assignments_close_access_at_once	Passed	00:00:00.3138638
+HudHud360.Tests.RbacTests.T20_Ending_sessions_or_resetting_a_password_signs_the_account_out_everywhere	Passed	00:00:00.1871380
+HudHud360.Tests.RbacTests.T21_Actions_reports_and_queries_cannot_bypass_table_rights	Passed	00:00:00.3968226
+HudHud360.Tests.RbacTests.T22_Files_of_other_systems_cannot_be_reached_through_backup_restore_or_packages	Passed	00:00:00.3937968
+HudHud360.Tests.RbacTests.T23_Security_log_is_append_only_and_tampering_is_detected	Passed	00:00:00.3225005
+HudHud360.Tests.RbacTests.T24_User_home_receives_only_assigned_systems_and_their_notifications	Passed	00:00:00.2875159
+HudHud360.Tests.RbacTests.T25_Platform_administrator_can_do_everything_without_a_system_assignment	Passed	00:00:00.4962925
+HudHud360.Tests.RbacTests.T26_Operational_manager_is_confined_to_his_own_system	Passed	00:00:00.2998273
+HudHud360.Tests.RbacTests.T27_First_run_setup_happens_once_and_there_is_no_default_account	Passed	00:00:00.0956142
+HudHud360.Tests.RbacTests.T28_Lockout_generic_errors_and_reauthentication_for_sensitive_operations	Passed	00:00:00.2703489
+HudHud360.Tests.RbacTests.T29_Last_platform_administrator_cannot_be_removed_or_disabled	Passed	00:00:00.0779243
+HudHud360.Tests.RbacTests.T30_Legacy_roles_keep_their_behaviour_after_upgrade	Passed	00:00:00.0722491
+HudHud360.Tests.RbacTests.T31_Disabled_role_grants_nothing_and_applies_to_open_sessions_at_once	Passed	00:00:00.1653453
+HudHud360.Tests.RbacTests.T32_Built_in_administrator_role_cannot_be_disabled_or_downgraded	Passed	00:00:00.1893434
+HudHud360.Tests.RbacTests.T33_Editing_a_role_re_issues_open_sessions_with_the_new_rights	Passed	00:00:00.2438824
+HudHud360.Tests.RbacTests.T34_Exported_and_printed_data_obey_the_filter_right_and_hidden_fields	Passed	00:00:00.3446553
+HudHud360.Tests.RbacTests.T35_New_systems_have_no_local_password_accounts_and_are_reached_only_through_the_platform	Passed	00:00:00.1647372
+HudHud360.Tests.ReleaseRegressionTests.Backup_cannot_verify_with_missing_or_same_size_corrupt_attachment(missing: False)	Passed	00:00:00.2946707
+HudHud360.Tests.ReleaseRegressionTests.Backup_cannot_verify_with_missing_or_same_size_corrupt_attachment(missing: True)	Passed	00:00:00.4207434
+HudHud360.Tests.ReleaseRegressionTests.Classic_report_checks_print_and_export_independently(exporting: False)	Passed	00:00:00.2150605
+HudHud360.Tests.ReleaseRegressionTests.Classic_report_checks_print_and_export_independently(exporting: True)	Passed	00:00:00.1735130
+HudHud360.Tests.ReleaseRegressionTests.Concurrent_updates_to_one_movement_keep_the_stored_balance_consistent	Passed	00:00:00.5952216
+HudHud360.Tests.ReleaseRegressionTests.Csv_table_export_includes_all_100001_data_rows	Passed	00:00:01.3798630
+HudHud360.Tests.ReleaseRegressionTests.DateReached_processes_501_due_records_once_under_ar_SA	Passed	00:00:01.7903983
+HudHud360.Tests.ReleaseRegressionTests.Design_write_fault_rolls_back_schema_and_design_together	Passed	00:00:00.1278920
+HudHud360.Tests.ReleaseRegressionTests.Each_suppression_flag_independently_prevents_workflow_events(draft: False, skip: True)	Passed	00:00:00.1475513
+HudHud360.Tests.ReleaseRegressionTests.Each_suppression_flag_independently_prevents_workflow_events(draft: True, skip: False)	Passed	00:00:00.1987796
+HudHud360.Tests.ReleaseRegressionTests.Moving_portable_root_reopens_existing_system_at_new_location	Passed	00:00:00.2837437
+HudHud360.Tests.ReleaseRegressionTests.RollbackTo_discards_nested_operations_and_their_events	Passed	00:00:00.2487045
+HudHud360.Tests.ReleaseRegressionTests.Subscriber_failure_after_commit_never_reports_rollback(useAsync: False)	Passed	00:00:01.2103432
+HudHud360.Tests.ReleaseRegressionTests.Subscriber_failure_after_commit_never_reports_rollback(useAsync: True)	Passed	00:00:00.0763168
+HudHud360.Tests.ReleaseRegressionTests.Transaction_restore_publishes_restored_not_archived	Passed	00:00:00.1748865
+HudHud360.Tests.ReportEngineTests.R01_All_15_templates_build_validate_lay_out_and_render_to_pdf	Passed	00:00:00.8686862
+HudHud360.Tests.ReportEngineTests.R02_Design_is_saved_reopened_versioned_restored_and_soft_deleted	Passed	00:00:00.4087112
+HudHud360.Tests.ReportEngineTests.R03_Designer_move_resize_align_group_zorder_copy_paste_and_undo_redo	Passed	00:00:00.1493790
+HudHud360.Tests.ReportEngineTests.R04_Long_table_repeats_its_header_never_clips_or_loses_rows_and_numbers_pages	Passed	00:00:00.3254691
+HudHud360.Tests.ReportEngineTests.R05_Page_total_stays_correct_when_fonts_or_margins_change	Passed	00:00:00.3835348
+HudHud360.Tests.ReportEngineTests.R06_Pagination_formats_start_number_hide_on_first_page_and_english	Passed	00:00:00.3017172
+HudHud360.Tests.ReportEngineTests.R07_Paper_size_orientation_margins_and_first_page_variant_reach_the_output	Passed	00:00:00.2788440
+HudHud360.Tests.ReportEngineTests.R08_Print_date_created_date_and_data_date_are_distinct_and_formatted	Passed	00:00:00.0332029
+HudHud360.Tests.ReportEngineTests.R09_Rtl_and_ltr_text_and_bundled_arabic_fonts_render	Passed	00:00:00.2672780
+HudHud360.Tests.ReportEngineTests.R10_Group_header_footer_subtotals_and_keep_together_signatures_on_last_page	Passed	00:00:00.3901933
+HudHud360.Tests.ReportEngineTests.R11_Images_logo_watermark_barcode_qr_chart_and_shapes_produce_primitives	Passed	00:00:00.3081828
+HudHud360.Tests.ReportEngineTests.R12_Overflow_out_of_area_and_overlap_are_reported_not_hidden	Passed	00:00:00.1412331
+HudHud360.Tests.ReportEngineTests.R13_Preview_equals_output_pdf_and_raster_have_the_same_pages_as_the_layout	Passed	00:00:00.5430781
+HudHud360.Tests.ReportEngineTests.R14_Pdf_export_writes_atomically_with_custom_file_name	Passed	00:00:00.1722851
+HudHud360.Tests.ReportEngineTests.R15_Xlsx_export_keeps_data_types_headers_totals_and_page_setup	Passed	00:00:00.2868256
+HudHud360.Tests.ReportEngineTests.R16_Csv_export_uses_explicit_encoding_and_delimiter_and_neutralises_formulas(encoding: "utf-16", delimiter: '\t')	Passed	00:00:00.1737983
+HudHud360.Tests.ReportEngineTests.R16_Csv_export_uses_explicit_encoding_and_delimiter_and_neutralises_formulas(encoding: "utf-8", delimiter: ';')	Passed	00:00:00.1296748
+HudHud360.Tests.ReportEngineTests.R16_Csv_export_uses_explicit_encoding_and_delimiter_and_neutralises_formulas(encoding: "utf-8-bom", delimiter: ',')	Passed	00:00:00.1803340
+HudHud360.Tests.ReportEngineTests.R16_Csv_export_uses_explicit_encoding_and_delimiter_and_neutralises_formulas(encoding: "windows-1256", delimiter: '|')	Passed	00:00:00.1927997
+HudHud360.Tests.ReportEngineTests.R17_Export_errors_leave_no_partial_files_and_cancellation_stops_generation	Passed	00:00:00.1688591
+HudHud360.Tests.ReportEngineTests.R18_Legacy_report_is_backed_up_before_conversion_and_stays_untouched	Passed	00:00:00.1810791
+HudHud360.Tests.ReportEngineTests.R19_Design_package_round_trips_with_images_and_rejects_tampering	Passed	00:00:00.1690964
+HudHud360.Tests.ReportEngineTests.R20_Admin_controls_template_visibility_and_saved_print_preferences_are_per_user_and_report	Passed	00:00:00.1886933
+HudHud360.Tests.ReportEngineTests.R21_Conditional_rules_and_visibility_conditions_are_validated_and_applied	Passed	00:00:00.1594392
+HudHud360.Tests.ReportEngineTests.R22_Big_data_streams_with_progress_within_a_time_budget	Passed	00:00:06.4166826
+HudHud360.Tests.ReportEngineTests.R23_Print_ranges_are_validated_and_print_rasters_match_the_selected_pages	Passed	00:00:00.6086619
+HudHud360.Tests.ReportEngineTests.R24_Pdf_of_selected_pages_comes_from_the_same_layout_and_designer_reset_clears_history	Passed	00:00:00.4614861
+HudHud360.Tests.ReportSecurityTests.P01_Hidden_and_secret_fields_never_reach_any_output	Passed	00:00:01.8425821
+HudHud360.Tests.ReportSecurityTests.P02_Record_scope_limits_rows_before_generation	Passed	00:00:00.3830198
+HudHud360.Tests.ReportSecurityTests.P03_Export_is_blocked_before_generation_while_preview_and_print_follow_their_rights	Passed	00:00:00.5960394
+HudHud360.Tests.ReportSecurityTests.P04_Personal_designs_are_private_and_editing_a_system_design_makes_a_personal_copy	Passed	00:00:00.3162530
+HudHud360.Tests.ReportSecurityTests.P05_Users_without_report_design_rights_cannot_create_designs_and_managers_can_publish_system_designs	Passed	00:00:00.4671214
+HudHud360.Tests.ReportSecurityTests.P06_Global_templates_are_managed_by_the_platform_admin_data_neutral_and_shared_explicitly	Passed	00:00:00.3674857
+HudHud360.Tests.ReportSecurityTests.P07_Personal_design_filters_are_user_filters_and_cannot_use_hidden_fields	Passed	00:00:00.2914942
+HudHud360.Tests.ReportSecurityTests.P08_Revoked_session_and_report_run_denial_stop_generation	Passed	00:00:00.2582550
+HudHud360.Tests.ReportSecurityTests.P09_Print_preferences_are_private_to_each_user	Passed	00:00:00.4047426
+HudHud360.Tests.ReportingTests.Csv_escaping_quotes_separators_and_formula_prefixes	Passed	00:00:00.0313812
+HudHud360.Tests.ReportingTests.Csv_import_with_automap_preview_validation_and_undo	Passed	00:00:00.2403116
+HudHud360.Tests.ReportingTests.Report_groups_and_totals_and_hides_secret_fields	Passed	00:00:00.3168809
+HudHud360.Tests.ReportingTests.Table_export_produces_valid_files(format: "csv")	Passed	00:00:00.2159219
+HudHud360.Tests.ReportingTests.Table_export_produces_valid_files(format: "pdf")	Passed	00:00:00.1778289
+HudHud360.Tests.ReportingTests.Table_export_produces_valid_files(format: "xlsx")	Passed	00:00:00.1940204
+HudHud360.Tests.SchemaAndRecordTests.Archive_restore_duplicate_and_bulk_update	Passed	00:00:00.1597072
+HudHud360.Tests.SchemaAndRecordTests.Creating_a_table_creates_a_real_sqlite_table_with_columns	Passed	00:00:00.1480735
+HudHud360.Tests.SchemaAndRecordTests.Crud_with_validation_audit_and_secret_encryption	Passed	00:00:00.1460704
+HudHud360.Tests.SchemaAndRecordTests.Many_to_many_creates_junction_table_with_unique_pair	Passed	00:00:00.1851335
+HudHud360.Tests.SchemaAndRecordTests.Relations_enforce_restrict_and_cascade	Passed	00:00:00.1445622
+HudHud360.Tests.SchemaAndRecordTests.Removing_a_field_retires_the_column_instead_of_dropping_data	Passed	00:00:00.1349046
+HudHud360.Tests.SchemaAndRecordTests.Renaming_a_field_and_changing_its_type_preserves_data	Passed	00:00:00.1589085
+HudHud360.Tests.SchemaAndRecordTests.Secret_fields_only_allow_emptiness_filters	Passed	00:00:00.1538277
+HudHud360.Tests.SchemaAndRecordTests.Sql_injection_in_values_and_search_is_harmless	Passed	00:00:00.1451253
+HudHud360.Tests.SchemaAndRecordTests.Unique_field_rejects_duplicates_and_autonumber_increments	Passed	00:00:00.1355416
+HudHud360.Tests.ScreenRc4Tests.All_card_types_and_tools_round_trip_through_stored_system	Passed	00:00:00.2735935
+HudHud360.Tests.ScreenRc4Tests.Arabic_and_technical_search(search: "shape star", id: "ShapeStar")	Passed	00:00:00.0001464
+HudHud360.Tests.ScreenRc4Tests.Arabic_and_technical_search(search: "اسـهم", id: null)	Passed	00:00:00.0106845
+HudHud360.Tests.ScreenRc4Tests.Arabic_and_technical_search(search: "الشكل الخماسي", id: null)	Passed	00:00:00.0005007
+HudHud360.Tests.ScreenRc4Tests.Arabic_and_technical_search(search: "بحث قائمة", id: "SearchableComboBox")	Passed	00:00:00.0007982
+HudHud360.Tests.ScreenRc4Tests.Arabic_and_technical_search(search: "بطاقة استعلام", id: "CardQuery")	Passed	00:00:00.0003127
+HudHud360.Tests.ScreenRc4Tests.Arabic_and_technical_search(search: "ضريبة", id: "CalcTax")	Passed	00:00:00.0001662
+HudHud360.Tests.ScreenRc4Tests.Arabic_and_technical_search(search: "نَجْمَة", id: "ShapeStar")	Passed	00:00:00.0002627
+HudHud360.Tests.ScreenRc4Tests.Arithmetic(mode: "Difference", x: 200, y: 10, expected: 190)	Passed	00:00:00.0023122
+HudHud360.Tests.ScreenRc4Tests.Arithmetic(mode: "Discount", x: 200, y: 15, expected: 170)	Passed	00:00:00.0000041
+HudHud360.Tests.ScreenRc4Tests.Arithmetic(mode: "Divide", x: 200, y: 10, expected: 20)	Passed	00:00:00.0003964
+HudHud360.Tests.ScreenRc4Tests.Arithmetic(mode: "Percent", x: 200, y: 15, expected: 30)	Passed	00:00:00.0000122
+HudHud360.Tests.ScreenRc4Tests.Arithmetic(mode: "Product", x: 200, y: 10, expected: 2000)	Passed	00:00:00.0000063
+HudHud360.Tests.ScreenRc4Tests.Arithmetic(mode: "Sum", x: 200, y: 10, expected: 210)	Passed	00:00:00.0000029
+HudHud360.Tests.ScreenRc4Tests.Arithmetic(mode: "Tax", x: 200, y: 15, expected: 230)	Passed	00:00:00.0000048
+HudHud360.Tests.ScreenRc4Tests.Catalog_has_unique_ids_and_every_native_type	Passed	00:00:00.0090857
+HudHud360.Tests.ScreenRc4Tests.Dates_and_duration_do_not_wrap_after_one_day	Passed	00:00:00.0003590
+HudHud360.Tests.ScreenRc4Tests.Goal_card_uses_scoped_Kpi_and_denies_hidden_amount	Passed	00:00:00.1615413
+HudHud360.Tests.ScreenRc4Tests.Invalid_arithmetic_returns_no_value	Passed	00:00:00.0004902
+HudHud360.Tests.ScreenRc4Tests.Meter_and_slider_guard_nonfinite_and_out_of_range_inputs	Passed	00:00:00.0036265
+HudHud360.Tests.ScreenRc4Tests.Pasted_progress_card_links_to_its_own_slider	Passed	00:00:00.0015050
+HudHud360.Tests.ScreenRc4Tests.Recent_order_and_favorite_preferences_survive_layout_reload	Passed	00:00:00.1015807
+HudHud360.Tests.ScreenRc4Tests.Rejected_templates_never_leave_a_partial_card	Passed	00:00:00.0032931
+HudHud360.Tests.ScreenRc4Tests.Shape_presets_are_distinct_and_persist_orientation_and_style	Passed	00:00:00.0033785
+HudHud360.Tests.SecurityBypassTests.Action_engine_cannot_be_used_to_exceed_table_permissions	Passed	00:00:00.1735238
+HudHud360.Tests.SecurityBypassTests.Deactivated_or_deleted_user_session_is_rejected_on_refresh	Passed	00:00:00.1384418
+HudHud360.Tests.SecurityBypassTests.Denied_action_type_cannot_run_even_with_table_permission_and_is_audited	Passed	00:00:00.1682576
+HudHud360.Tests.SecurityBypassTests.Denied_button_key_blocks_the_whole_sequence	Passed	00:00:00.1891374
+HudHud360.Tests.SecurityBypassTests.Lockout_expires_after_LockoutMinutes_and_blocks_correct_password_meanwhile	Passed	00:00:00.1756958
+HudHud360.Tests.SecurityBypassTests.Non_admin_cannot_manage_users_or_roles_directly	Passed	00:00:00.1505170
+HudHud360.Tests.SecurityBypassTests.Read_only_and_hidden_fields_cannot_be_written_or_read_directly	Passed	00:00:00.1388508
+HudHud360.Tests.SecurityBypassTests.Record_scope_cannot_be_bypassed_by_guessing_ids	Passed	00:00:00.1534868
+HudHud360.Tests.SecurityBypassTests.Role_merge_denies_only_when_every_role_denies	Passed	00:00:00.0594806
+HudHud360.Tests.SecurityBypassTests.Weak_passwords_are_rejected_by_the_service_layer	Passed	00:00:00.1194612
+HudHud360.Tests.SecurityBypassTests.Workflow_and_block_graph_permissions_are_enforced_in_engines	Passed	00:00:00.1506169
+HudHud360.Tests.SecurityPrimitivesTests.Aead_password_roundtrip_and_tamper_detection	Passed	00:00:00.2086854
+HudHud360.Tests.SecurityPrimitivesTests.Field_type_catalog_has_30_types_with_arabic_names	Passed	00:00:00.0018912
+HudHud360.Tests.SecurityPrimitivesTests.Identifiers_are_validated_and_quoted	Passed	00:00:00.0001809
+HudHud360.Tests.SecurityPrimitivesTests.Password_hash_is_salted_and_verifiable	Passed	00:00:00.0010584
+HudHud360.Tests.SessionGuardTests.Idle_session_is_logged_out_after_the_configured_minutes_and_activity_resets_the_timer	Passed	00:00:00.1633103
+HudHud360.Tests.SessionGuardTests.Open_session_picks_up_role_changes_and_ends_when_account_is_deactivated	Passed	00:00:00.0959785
+HudHud360.Tests.SmartBuilderTests.Apply_creates_real_tables_after_approval_and_reuses_existing_tables	Passed	00:00:00.2208727
+HudHud360.Tests.SmartBuilderTests.Empty_or_unknown_text_produces_no_changes	Passed	00:00:00.0458557
+HudHud360.Tests.SmartBuilderTests.Parses_tables_fields_types_and_relations	Passed	00:00:00.0508181
+HudHud360.Tests.SpreadsheetFeatureTests.Chart_data_reads_categories_series_and_skips_hidden_rows	Passed	00:00:00.0039553
+HudHud360.Tests.SpreadsheetFeatureTests.Conditional_formatting_overrides_style_and_updates_with_values	Passed	00:00:00.0040243
+HudHud360.Tests.SpreadsheetFeatureTests.Data_validation_rejects_invalid_input_and_reports_existing	Passed	00:00:00.0311685
+HudHud360.Tests.SpreadsheetFeatureTests.Deleting_referenced_rows_gives_REF_and_shrinks_ranges	Passed	00:00:00.0005560
+HudHud360.Tests.SpreadsheetFeatureTests.Filter_hides_rows_by_values_and_operators	Passed	00:00:00.0027341
+HudHud360.Tests.SpreadsheetFeatureTests.Find_and_replace_respect_options_and_formulas	Passed	00:00:00.0039566
+HudHud360.Tests.SpreadsheetFeatureTests.Insert_rows_and_columns_adjust_references_everywhere	Passed	00:00:00.0085076
+HudHud360.Tests.SpreadsheetFeatureTests.Json_format1_files_still_load	Passed	00:00:00.0024236
+HudHud360.Tests.SpreadsheetFeatureTests.Json_format2_round_trips_all_features	Passed	00:00:00.1098026
+HudHud360.Tests.SpreadsheetFeatureTests.Merge_warns_before_losing_data	Passed	00:00:00.0023327
+HudHud360.Tests.SpreadsheetFeatureTests.Multi_criteria_and_lookup_functions(formula: "=AVERAGEIFS(C1:C5,A1:A5,\"صنعاء\")", expected: 43.333333333333336)	Passed	00:00:00.0001569
+HudHud360.Tests.SpreadsheetFeatureTests.Multi_criteria_and_lookup_functions(formula: "=COUNTIFS(A1:A5,\"صنعاء\",C1:C5,\">10\")", expected: 2)	Passed	00:00:00.0008167
+HudHud360.Tests.SpreadsheetFeatureTests.Multi_criteria_and_lookup_functions(formula: "=LOOKUP(100,E1:E4,F1:F4)", expected: 40)	Passed	00:00:00.0000567
+HudHud360.Tests.SpreadsheetFeatureTests.Multi_criteria_and_lookup_functions(formula: "=LOOKUP(2,E1:F4)", expected: 20)	Passed	00:00:00.0007437
+HudHud360.Tests.SpreadsheetFeatureTests.Multi_criteria_and_lookup_functions(formula: "=LOOKUP(3,E1:E4,F1:F4)", expected: 20)	Passed	00:00:00.0000478
+HudHud360.Tests.SpreadsheetFeatureTests.Multi_criteria_and_lookup_functions(formula: "=MAXIFS(C1:C5,A1:A5,\"تعز\")", expected: 0)	Passed	00:00:00.0001025
+HudHud360.Tests.SpreadsheetFeatureTests.Multi_criteria_and_lookup_functions(formula: "=MAXIFS(C1:C5,B1:B5,\"آجل\")", expected: 50)	Passed	00:00:00.0002244
+HudHud360.Tests.SpreadsheetFeatureTests.Multi_criteria_and_lookup_functions(formula: "=MINIFS(C1:C5,A1:A5,\"صنعاء\")", expected: 5)	Passed	00:00:00.0003736
+HudHud360.Tests.SpreadsheetFeatureTests.Multi_criteria_and_lookup_functions(formula: "=SUMIFS(C1:C5,A1:A5,\"صنعاء\",B1:B5,\"نقد\")", expected: 105)	Passed	00:00:00.0000579
+HudHud360.Tests.SpreadsheetFeatureTests.Multi_criteria_errors	Passed	00:00:00.0003306
+HudHud360.Tests.SpreadsheetFeatureTests.Notes_hide_freeze_and_borders	Passed	00:00:00.0088873
+HudHud360.Tests.SpreadsheetFeatureTests.Pivot_groups_aggregates_and_refreshes	Passed	00:00:00.0055174
+HudHud360.Tests.SpreadsheetFeatureTests.Print_layout_paginates_with_repeat_rows_hidden_rows_and_fit_to_width	Passed	00:00:00.0125719
+HudHud360.Tests.SpreadsheetFeatureTests.Protection_blocks_locked_cells_and_needs_the_password	Passed	00:00:00.0722130
+HudHud360.Tests.SpreadsheetFeatureTests.Sort_is_stable_typed_and_keeps_blanks_last	Passed	00:00:00.0056830
+HudHud360.Tests.SpreadsheetFeatureTests.Structure_edits_move_merges_hidden_rows_and_rules	Passed	00:00:00.0007243
+HudHud360.Tests.StudioRc3Tests.Block_validation_warns_for_unreachable_flow_and_rejects_duplicate_ids	Passed	00:00:00.1382393
+HudHud360.Tests.StudioRc3Tests.Copy_card_preserves_internal_targets_without_reusing_ids	Passed	00:00:00.0007347
+HudHud360.Tests.StudioRc3Tests.Copy_schema_remaps_indexes_and_retains_original_data	Passed	00:00:00.1720180
+HudHud360.Tests.StudioRc3Tests.Diagnostics_detect_missing_query_widget_and_navigation_targets	Passed	00:00:00.0040940
+HudHud360.Tests.StudioRc3Tests.Dry_run_identifies_errors_even_in_skipped_rule_branches	Passed	00:00:00.1853053
+HudHud360.Tests.StudioRc3Tests.Form_sync_is_idempotent_and_skips_secret_fields	Passed	00:00:00.0017971
+HudHud360.Tests.StudioRc3Tests.Having_uses_independent_bounds_and_rejects_ambiguous_output	Passed	00:00:00.1619838
+HudHud360.Tests.StudioRc3Tests.Joined_report_checks_each_output_permission(export: False)	Passed	00:00:00.2770415
+HudHud360.Tests.StudioRc3Tests.Joined_report_checks_each_output_permission(export: True)	Passed	00:00:00.3801561
+HudHud360.Tests.StudioRc3Tests.Manual_position_reserves_auto_layout_cell	Passed	00:00:00.0014957
+HudHud360.Tests.StudioRc3Tests.Query_grid_report_navigation_and_rows_survive_real_reopen	Passed	00:00:00.2460206
+HudHud360.Tests.StudioRc3Tests.Query_pages_obey_limit_and_never_repeat_ties	Passed	00:00:00.1629635
+HudHud360.Tests.StudioRc3Tests.Report_refuses_partial_data_or_unapplied_filters	Passed	00:00:00.1606023
+HudHud360.Tests.StudioRc3Tests.Screen_layers_round_trip_without_drift_and_reject_locked_children	Passed	00:00:00.0019709
+HudHud360.Tests.StudioRc3Tests.Workflow_dry_run_rejects_bad_links_and_stops_before_unmatched_trigger	Passed	00:00:00.1884965
+HudHud360.Tests.TransactionEngineTests.AfterDelete_Rule_Fires_Notification_Post_Commit	Passed	00:00:00.2807794
+HudHud360.Tests.TransactionEngineTests.Audit_Chain_Is_Intact_After_Write_Operations	Passed	00:00:00.1322994
+HudHud360.Tests.TransactionEngineTests.BeforeDelete_Rule_Blocks_Deletion	Passed	00:00:00.1908544
+HudHud360.Tests.TransactionEngineTests.BulkSave_Commits_All_Records_Atomic	Passed	00:00:00.0686113
+HudHud360.Tests.TransactionEngineTests.BulkSave_Rolls_Back_Whole_Batch_On_Failure	Passed	00:00:00.1157035
+HudHud360.Tests.TransactionEngineTests.BulkUpdate_Commits_All_Records_Atomic	Passed	00:00:00.0499919
+HudHud360.Tests.TransactionEngineTests.BulkUpdate_Rolls_Back_Whole_Batch_On_Failure	Passed	00:00:00.1343541
+HudHud360.Tests.TransactionEngineTests.Concurrency_No_ExpectedVersion_Update_Still_Works	Passed	00:00:00.0911355
+HudHud360.Tests.TransactionEngineTests.Concurrency_Stale_ExpectedVersion_Raises_Conflict	Passed	00:00:00.0617243
+HudHud360.Tests.TransactionEngineTests.Concurrency_Version_Column_Exists_And_Increments	Passed	00:00:00.1627678
+HudHud360.Tests.TransactionEngineTests.Import_Commits_All_Valid_Rows_In_One_Transaction	Passed	00:00:00.3219732
+HudHud360.Tests.TransactionEngineTests.Import_Rolls_Back_Whole_Batch_When_A_Row_Fails_At_Save	Passed	00:00:00.0762871
+HudHud360.Tests.TransactionEngineTests.Lookup_Engine_AutoFills_Calculated_Field_From_Related_Record	Passed	00:00:00.1510631
+HudHud360.Tests.TransactionEngineTests.Lookup_Engine_Returns_Null_When_Relation_Empty	Passed	00:00:00.1268815
+HudHud360.Tests.TransactionEngineTests.Query_CountDistinct_Counts_Unique_Values	Passed	00:00:00.0786435
+HudHud360.Tests.TransactionEngineTests.Query_Distinct_Returns_Unique_Rows	Passed	00:00:00.0791428
+HudHud360.Tests.TransactionEngineTests.Query_Having_Filters_Aggregated_Groups	Passed	00:00:00.1235500
+HudHud360.Tests.TransactionEngineTests.RelationChange_Rule_Fires_When_Relation_Field_Changes	Passed	00:00:00.1819812
+HudHud360.Tests.TransactionEngineTests.TransactionCompletion_Rule_Fires_After_Commit	Passed	00:00:00.0954917
+HudHud360.Tests.TransactionEngineTests.Tx_Commit_Persists_All_Operations	Passed	00:00:00.6081753
+HudHud360.Tests.TransactionEngineTests.Tx_Delete_And_Update_Are_Atomic	Passed	00:00:00.0881385
+HudHud360.Tests.TransactionEngineTests.Tx_Rollback_Does_Not_Fire_AfterSave_SideEffects	Passed	00:00:00.0648247
+HudHud360.Tests.TransactionEngineTests.Tx_Rollback_First_Step_Leaves_No_Data	Passed	00:00:00.1577412
+HudHud360.Tests.TransactionEngineTests.Tx_Rollback_Last_Step_Leaves_No_Data	Passed	00:00:00.1629798
+HudHud360.Tests.TransactionEngineTests.Tx_Rollback_Middle_Step_Leaves_No_Data	Passed	00:00:00.1037635
+HudHud360.Tests.TransactionEngineTests.Tx_Rollback_On_Delete_Keeps_Record	Passed	00:00:00.1658324
+HudHud360.Tests.TransactionEngineTests.Tx_Savepoint_Partial_Rollback_Keeps_Earlier_Work	Passed	00:00:00.1904227
+HudHud360.Tests.TransactionEngineTests.Txn_Run_Block_Commits_Inner_Data_Create	Passed	00:00:00.0820637
+HudHud360.Tests.TransactionEngineTests.Txn_Run_Block_Rolls_Back_Inner_On_Failure	Passed	00:00:00.1072487
+HudHud360.Tests.TransactionEngineTests.UserAction_Rule_Fires_On_Explicit_Trigger	Passed	00:00:00.1237529
+HudHud360.Tests.TransactionEngineTests.WorkflowEvent_Rule_Fires_On_Run_Completion	Passed	00:00:00.1126005
+HudHud360.Tests.UiThemeTests.Any_user_theme_is_corrected_to_readable_colours(primary: "#111111", bg: "#111111", surface: "#111111", text: "#111111", muted: "#111111", dark: True)	Passed	00:00:00.0005719
+HudHud360.Tests.UiThemeTests.Any_user_theme_is_corrected_to_readable_colours(primary: "#EEEEEE", bg: "#F5F5F5", surface: "#DDDDDD", text: "#E0E0E0", muted: "#FAFAFA", dark: False)	Passed	00:00:00.0052289
+HudHud360.Tests.UiThemeTests.Any_user_theme_is_corrected_to_readable_colours(primary: "#FFFF00", bg: "#00FFFF", surface: "#FF00FF", text: "#FFFFFF", muted: "#000000", dark: False)	Passed	00:00:00.0002101
+HudHud360.Tests.UiThemeTests.Any_user_theme_is_corrected_to_readable_colours(primary: "#FFFFFF", bg: "#FFFFFF", surface: "#FFFFFF", text: "#FFFFFF", muted: "#FFFFFF", dark: True)	Passed	00:00:00.0002058
+HudHud360.Tests.UiThemeTests.Any_user_theme_is_corrected_to_readable_colours(primary: "not-a-colour", bg: "", surface: "#12", text: "#GGGGGG", muted: "#00000000", dark: True)	Passed	00:00:00.0000674
+HudHud360.Tests.UiThemeTests.Drawing_text_helpers_clamp_to_the_minimum_font_size	Passed	00:00:00.0760580
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "Button")	Passed	00:00:00.0023486
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "Calendar")	Passed	00:00:00.0023084
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "CheckBox")	Passed	00:00:00.0027582
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "ComboBox")	Passed	00:00:00.0023758
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "ComboBoxItem")	Passed	00:00:00.0023957
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "ContextMenu")	Passed	00:00:00.0023800
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "DataGrid")	Passed	00:00:00.0024746
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "DataGridCell")	Passed	00:00:00.0023937
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "DataGridColumnHeader")	Passed	00:00:00.0025887
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "DataGridRow")	Passed	00:00:00.0023888
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "DatePicker")	Passed	00:00:00.0023603
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "DatePickerTextBox")	Passed	00:00:00.0023751
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "Expander")	Passed	00:00:00.0023226
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "GridSplitter")	Passed	00:00:00.0024437
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "GroupBox")	Passed	00:00:00.0025192
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "Label")	Passed	00:00:00.0023263
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "ListBox")	Passed	00:00:00.0024109
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "ListBoxItem")	Passed	00:00:00.0029730
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "ListView")	Passed	00:00:00.0022519
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "ListViewItem")	Passed	00:00:00.0024699
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "Menu")	Passed	00:00:00.0024920
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "MenuItem")	Passed	00:00:00.0027547
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "PasswordBox")	Passed	00:00:00.0024142
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "ProgressBar")	Passed	00:00:00.0495899
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "RadioButton")	Passed	00:00:00.0027374
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "RichTextBox")	Passed	00:00:00.0508021
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "ScrollBar")	Passed	00:00:00.0023743
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "Slider")	Passed	00:00:00.0023234
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "TabControl")	Passed	00:00:00.0023567
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "TabItem")	Passed	00:00:00.0043132
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "TextBox")	Passed	00:00:00.0022571
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "ToggleButton")	Passed	00:00:00.0024453
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "ToolTip")	Passed	00:00:00.0022878
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "TreeView")	Passed	00:00:00.0024540
+HudHud360.Tests.UiThemeTests.Every_standard_control_has_a_themed_implicit_style(type: "TreeViewItem")	Passed	00:00:00.0023642
+HudHud360.Tests.UiThemeTests.Every_theme_resource_key_used_in_the_ui_exists	Passed	00:00:00.0173824
+HudHud360.Tests.UiThemeTests.Identity_palette_uses_the_exact_specified_colours_and_needs_no_correction	Passed	00:00:00.0005331
+HudHud360.Tests.UiThemeTests.Interactive_controls_define_a_readable_disabled_state_without_opacity(type: "Button")	Passed	00:00:00.0030239
+HudHud360.Tests.UiThemeTests.Interactive_controls_define_a_readable_disabled_state_without_opacity(type: "CheckBox")	Passed	00:00:00.0023116
+HudHud360.Tests.UiThemeTests.Interactive_controls_define_a_readable_disabled_state_without_opacity(type: "ComboBox")	Passed	00:00:00.0022563
+HudHud360.Tests.UiThemeTests.Interactive_controls_define_a_readable_disabled_state_without_opacity(type: "ComboBoxItem")	Passed	00:00:00.0024478
+HudHud360.Tests.UiThemeTests.Interactive_controls_define_a_readable_disabled_state_without_opacity(type: "DataGridRow")	Passed	00:00:00.0038546
+HudHud360.Tests.UiThemeTests.Interactive_controls_define_a_readable_disabled_state_without_opacity(type: "DatePicker")	Passed	00:00:00.0023410
+HudHud360.Tests.UiThemeTests.Interactive_controls_define_a_readable_disabled_state_without_opacity(type: "ListBoxItem")	Passed	00:00:00.0026016
+HudHud360.Tests.UiThemeTests.Interactive_controls_define_a_readable_disabled_state_without_opacity(type: "ListViewItem")	Passed	00:00:00.0022962
+HudHud360.Tests.UiThemeTests.Interactive_controls_define_a_readable_disabled_state_without_opacity(type: "MenuItem")	Passed	00:00:00.0023567
+HudHud360.Tests.UiThemeTests.Interactive_controls_define_a_readable_disabled_state_without_opacity(type: "PasswordBox")	Passed	00:00:00.0022802
+HudHud360.Tests.UiThemeTests.Interactive_controls_define_a_readable_disabled_state_without_opacity(type: "RadioButton")	Passed	00:00:00.0023111
+HudHud360.Tests.UiThemeTests.Interactive_controls_define_a_readable_disabled_state_without_opacity(type: "TabItem")	Passed	00:00:00.0022801
+HudHud360.Tests.UiThemeTests.Interactive_controls_define_a_readable_disabled_state_without_opacity(type: "TextBox")	Passed	00:00:00.0023773
+HudHud360.Tests.UiThemeTests.Interactive_controls_define_a_readable_disabled_state_without_opacity(type: "ToggleButton")	Passed	00:00:00.0023747
+HudHud360.Tests.UiThemeTests.Interactive_controls_define_a_readable_disabled_state_without_opacity(type: "TreeViewItem")	Passed	00:00:00.0022543
+HudHud360.Tests.UiThemeTests.Legacy_v1_default_theme_is_shown_with_the_new_identity	Passed	00:00:00.0034110
+HudHud360.Tests.UiThemeTests.No_screen_text_is_smaller_than_12px	Passed	00:00:00.0092847
+HudHud360.Tests.UiThemeTests.Platform_light_theme_passes_every_pair	Passed	00:00:00.0001889
+HudHud360.Tests.UiThemeTests.Platform_xaml_contains_no_scattered_colour_literals	Passed	00:00:00.0039072
+HudHud360.Tests.UiThemeTests.Platform_xaml_fallback_brushes_equal_the_identity_palette	Passed	00:00:00.0085400
+HudHud360.Tests.UiThemeTests.Platform_xaml_has_no_duplicate_keys_and_static_resources_are_defined_before_use	Passed	00:00:00.0046318
+HudHud360.Tests.UiThemeTests.Text_is_never_dimmed_with_opacity	Passed	00:00:00.0673152
+HudHud360.Tests.UiThemeTests.Two_hundred_random_themes_all_pass_after_correction	Passed	00:00:00.0797133
+HudHud360.Tests.UiThemeTests.Wcag_ratio_matches_reference_values	Passed	00:00:00.0012807
+HudHud360.Tests.WarehouseAuditTests.A01_Concurrent_AdjustFromCount_Creates_One_Adjustment_Only	Passed	00:00:00.3105945
+HudHud360.Tests.WarehouseAuditTests.A02_Concurrent_Post_Of_The_Same_Document_Posts_Once	Passed	00:00:00.3687604
+HudHud360.Tests.WarehouseAuditTests.A03_Concurrent_Outbound_With_Negative_Blocked_Never_Overdraws	Passed	00:00:00.4869410
+HudHud360.Tests.WarehouseAuditTests.A04_Retry_After_Failure_Is_Safe_And_Posts_Exactly_Once	Passed	00:00:00.2502861
+HudHud360.Tests.WarehouseAuditTests.A05_Warehouse_Scope_Is_Enforced_By_The_Engine_Not_Only_By_Lists	Passed	00:00:00.5600391
+HudHud360.Tests.WarehouseAuditTests.A06_Disabled_Local_Account_Cannot_Keep_Using_An_Open_Session	Passed	00:00:00.2980996
+HudHud360.Tests.WarehouseAuditTests.A07_Withdrawn_Permission_Takes_Effect_On_An_Open_Local_Session	Passed	00:00:00.3074843
+HudHud360.Tests.WarehouseAuditTests.A08_Platform_Account_Disabled_Or_Role_Changed_Stops_Engine_Operations	Passed	00:00:00.4480878
+HudHud360.Tests.WarehouseAuditTests.A09_A_Session_From_Another_System_Is_Rejected	Passed	00:00:00.4232772
+HudHud360.Tests.WarehouseAuditTests.A10_Hidden_Movement_Fields_Do_Not_Leak_Through_The_Item_Card	Passed	00:00:00.3477890
+HudHud360.Tests.WarehouseAuditTests.A11_Category_Hierarchy_Cannot_Form_A_Cycle	Passed	00:00:00.1894092
+HudHud360.Tests.WarehouseAuditTests.A12_Physical_Count_Cannot_Be_Negative	Passed	00:00:00.3064314
+HudHud360.Tests.WarehouseAuditTests.A13_Two_Counts_Cannot_Adjust_The_Same_Stock_Twice	Passed	00:00:00.4996141
+HudHud360.Tests.WarehouseAuditTests.A14_Integrity_Check_Detects_Tampered_Transfer_Legs_And_Effects	Passed	00:00:00.4536123
+HudHud360.Tests.WarehouseAuditTests.A15_Same_Item_Repeated_With_Several_Units_In_One_Document	Passed	00:00:00.3435390
+HudHud360.Tests.WarehouseAuditTests.A16_Transfer_In_Another_Unit_And_Its_Reversal_Keep_Both_Legs_Equal	Passed	00:00:00.3438385
+HudHud360.Tests.WarehouseAuditTests.A17_Count_With_Positive_And_Negative_Differences	Passed	00:00:00.4419073
+HudHud360.Tests.WarehouseAuditTests.A18_Decimal_Precision_And_Rounding_Policy	Passed	00:00:00.6624863
+HudHud360.Tests.WarehouseAuditTests.A19_All_Read_Paths_Agree_With_The_Central_Engine	Passed	00:00:01.9712935
+HudHud360.Tests.WarehouseAuditTests.A20_Backup_And_Restore_As_New_System_Preserves_Stock_And_Integrity	Passed	00:00:00.8888766
+HudHud360.Tests.WarehouseAuditTests.A21_Rejected_Count_Can_Be_Corrected_And_Resubmitted_And_Ordinary_Movements_Do_Not_Block	Passed	00:00:00.5042394
+HudHud360.Tests.WarehouseTemplateTests.W01_Template_Registered_And_System_Created_Empty_With_Default_Name	Passed	00:00:00.1922675
+HudHud360.Tests.WarehouseTemplateTests.W02_Required_Tables_Fields_And_No_EAV	Passed	00:00:00.0988175
+HudHud360.Tests.WarehouseTemplateTests.W03_Relations_Are_Real_Foreign_Keys	Passed	00:00:00.0938291
+HudHud360.Tests.WarehouseTemplateTests.W04_Each_System_Has_Own_Database_And_Template_Is_Untouched	Passed	00:00:00.1813520
+HudHud360.Tests.WarehouseTemplateTests.W05_Unlimited_Warehouses	Passed	00:00:00.0921809
+HudHud360.Tests.WarehouseTemplateTests.W06_Invalid_Factors_Are_Refused	Passed	00:00:00.2957994
+HudHud360.Tests.WarehouseTemplateTests.W07_Unit_Not_Defined_For_Item_Is_Refused	Passed	00:00:00.3242791
+HudHud360.Tests.WarehouseTemplateTests.W08_Conversion_To_Base_Quantity_On_Entry	Passed	00:00:00.3185849
+HudHud360.Tests.WarehouseTemplateTests.W09_Balances_Start_At_Zero_Inbound_Adds_Outbound_Subtracts	Passed	00:00:00.1512239
+HudHud360.Tests.WarehouseTemplateTests.W10_Negative_Quantity_Inverts_Effect	Passed	00:00:00.2028663
+HudHud360.Tests.WarehouseTemplateTests.W11_Zero_Quantity_Has_No_Effect	Passed	00:00:00.1204205
+HudHud360.Tests.WarehouseTemplateTests.W12_Negative_Balance_Allowed_By_Default	Passed	00:00:00.1329266
+HudHud360.Tests.WarehouseTemplateTests.W13_Negative_Balance_Blocked_When_Setting_Disabled	Passed	00:00:00.1369614
+HudHud360.Tests.WarehouseTemplateTests.W14_Only_Posted_Documents_Count	Passed	00:00:00.1277642
+HudHud360.Tests.WarehouseTemplateTests.W15_Central_Rounding_From_Settings	Passed	00:00:00.1562881
+HudHud360.Tests.WarehouseTemplateTests.W16_Only_Valid_Transitions	Passed	00:00:00.1958631
+HudHud360.Tests.WarehouseTemplateTests.W17_No_Double_Posting	Passed	00:00:00.1353703
+HudHud360.Tests.WarehouseTemplateTests.W18_Posted_Documents_And_Movements_Are_Immutable	Passed	00:00:00.2222325
+HudHud360.Tests.WarehouseTemplateTests.W19_Engine_Only_Tables_Refuse_Manual_Writes	Passed	00:00:00.2838634
+HudHud360.Tests.WarehouseTemplateTests.W20_Reversal_Restores_Balance_And_Is_Once_Only	Passed	00:00:00.1376651
+HudHud360.Tests.WarehouseTemplateTests.W21_Document_Type_Is_Immutable_And_Numbers_Are_Independent	Passed	00:00:00.1307724
+HudHud360.Tests.WarehouseTemplateTests.W22_Transfer_Requires_Different_Warehouses_And_Positive_Quantity	Passed	00:00:00.1102017
+HudHud360.Tests.WarehouseTemplateTests.W23_Transfer_Moves_Stock_And_Is_Excluded_From_Inbound_Outbound_Stats	Passed	00:00:00.1413190
+HudHud360.Tests.WarehouseTemplateTests.W24_Transfer_Is_Atomic	Passed	00:00:00.3375163
+HudHud360.Tests.WarehouseTemplateTests.W25_Count_Approval_Does_Not_Change_Balance_Only_Posted_Adjustment_Does	Passed	00:00:00.3244877
+HudHud360.Tests.WarehouseTemplateTests.W26_Submitted_Count_Is_Locked	Passed	00:00:00.1304432
+HudHud360.Tests.WarehouseTemplateTests.W27_Item_Card_Running_Balance_Order_And_Opening	Passed	00:00:00.2455933
+HudHud360.Tests.WarehouseTemplateTests.W28_Item_Card_Export_Csv_Xlsx_Pdf_Audited	Passed	00:00:00.1439245
+HudHud360.Tests.WarehouseTemplateTests.W29_Rebuild_Compare_And_Integrity	Passed	00:00:00.1354438
+HudHud360.Tests.WarehouseTemplateTests.W30_Used_Item_Cannot_Be_Deleted_Only_Deactivated_And_Historical_Factor_Kept	Passed	00:00:00.1334099
+HudHud360.Tests.WarehouseTemplateTests.W31_Reorder_And_Negative_Alerts_From_Real_Balances	Passed	00:00:00.3083187
+HudHud360.Tests.WarehouseTemplateTests.W32_Seven_Roles_And_Operational_Admin_Is_Not_Platform_Admin	Passed	00:00:00.1891328
+HudHud360.Tests.WarehouseTemplateTests.W33_Inbound_Officer_And_Reviewer_Separation	Passed	00:00:00.3525105
+HudHud360.Tests.WarehouseTemplateTests.W34_Read_Only_And_Outbound_Officer_Limits	Passed	00:00:00.4306096
+HudHud360.Tests.WarehouseTemplateTests.W35_Audit_Trail_Design_Safety_And_Native_Wiring	Passed	00:00:00.1465378
+HudHud360.Tests.WarehouseTemplateTests.W36_Template_Buttons_Run_Through_ActionEngine	Passed	00:00:00.1285737
+HudHud360.Tests.WorkbookTests.Cross_sheet_references_and_sheet_add_remove	Passed	00:00:00.0008292
+HudHud360.Tests.WorkbookTests.Cycles_are_detected_and_recover_when_broken	Passed	00:00:00.0012263
+HudHud360.Tests.WorkbookTests.Dependents_recalculate_incrementally_and_only_affected_cells_run	Passed	00:00:00.0066286
+HudHud360.Tests.WorkbookTests.Fill_shifts_relative_references_only(input: "='My Sheet'!A1+Sheet2!B2", dr: 1, dc: 1, expected: "='My Sheet'!B2+Sheet2!C3")	Passed	00:00:00.0003111
+HudHud360.Tests.WorkbookTests.Fill_shifts_relative_references_only(input: "=A1", dr: -1, dc: 0, expected: "=#REF!")	Passed	00:00:00.0009453
+HudHud360.Tests.WorkbookTests.Fill_shifts_relative_references_only(input: "=A1+$B$2+B$3+$C4", dr: 2, dc: 1, expected: "=B3+$B$2+C$3+$C6")	Passed	00:00:00.0004760
+HudHud360.Tests.WorkbookTests.Fill_shifts_relative_references_only(input: "=LOG10(A1)", dr: 1, dc: 0, expected: "=LOG10(A2)")	Passed	00:00:00.0000119
+HudHud360.Tests.WorkbookTests.Fill_shifts_relative_references_only(input: "=SUM(A1:A10)*\"A1\"", dr: 1, dc: 0, expected: "=SUM(A2:A11)*\"A1\"")	Passed	00:00:00.0000119
+HudHud360.Tests.WorkbookTests.Json_round_trip_preserves_inputs_styles_and_values	Passed	00:00:00.0031529
+HudHud360.Tests.WorkbookTests.Renaming_a_sheet_rewrites_dependent_formulas	Passed	00:00:00.0060200
+HudHud360.Tests.WorkbookTests.Xlsx_export_import_round_trip_keeps_formulas	Passed	00:00:00.0490183
+HudHud360.Tests.XlsxCompatibilityTests.Excel_number_formats_convert(excel: "#,##0.00;[Red]-#,##0.00", id: 0, expected: "#,##0.00")	Passed	00:00:00.0002022
+HudHud360.Tests.XlsxCompatibilityTests.Excel_number_formats_convert(excel: "General", id: 0, expected: null)	Passed	00:00:00.0000332
+HudHud360.Tests.XlsxCompatibilityTests.Excel_number_formats_convert(excel: "General", id: 9, expected: "0%")	Passed	00:00:00.0003122
+HudHud360.Tests.XlsxCompatibilityTests.Excel_number_formats_convert(excel: "[$-401]dd/mm/yyyy hh:mm", id: 0, expected: "dd/MM/yyyy HH:mm")	Passed	00:00:00.0000609
+HudHud360.Tests.XlsxCompatibilityTests.Excel_number_formats_convert(excel: "h:mm AM/PM", id: 0, expected: "h:mm tt")	Passed	00:00:00.0001057
+HudHud360.Tests.XlsxCompatibilityTests.Excel_number_formats_convert(excel: "yyyy-mm-dd", id: 0, expected: "yyyy-MM-dd")	Passed	00:00:00.0000320
+HudHud360.Tests.XlsxCompatibilityTests.Export_then_import_preserves_features	Passed	00:00:00.0707604
+HudHud360.Tests.XlsxCompatibilityTests.Exported_file_opens_in_closedxml_with_expected_structures	Passed	00:00:00.0169123
+HudHud360.Tests.XlsxCompatibilityTests.Import_of_independently_authored_workbook_maps_formats_and_reports_gaps	Passed	00:00:00.1403395
+HudHud360.Tests.XlsxCompatibilityTests.Macro_enabled_files_are_reported_and_never_executed	Passed	00:00:00.0077465

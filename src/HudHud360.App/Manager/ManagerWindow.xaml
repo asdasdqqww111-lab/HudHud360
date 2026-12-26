@@ -1,0 +1,421 @@
+<Window x:Class="HudHud360.App.Manager.ManagerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:HudHud360.App.Manager"
+        xmlns:core="clr-namespace:HudHud360.Core.Common;assembly=HudHud360.Core"
+        xmlns:infra="clr-namespace:HudHud360.App.Infrastructure"
+        Title="{x:Static core:Brand.Name}" Width="1280" Height="800" MinWidth="700" MinHeight="460"
+        UseLayoutRounding="True" Foreground="{DynamicResource Hh.Text}"
+        FlowDirection="RightToLeft" WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Hh.Bg}" FontFamily="{DynamicResource Hh.Font}" FontSize="{DynamicResource Hh.BodySize}"
+        Icon="/Assets/HudHud360.ico">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+        <Style x:Key="SectionTabs" TargetType="TabItem">
+            <Setter Property="Visibility" Value="Collapsed"/>
+        </Style>
+        <Style x:Key="SectionRefresh" TargetType="Button" BasedOn="{StaticResource Hh.GhostButton}">
+            <Setter Property="Content" Value="⟳  تحديث"/>
+            <Setter Property="DockPanel.Dock" Value="Right"/>
+            <Setter Property="Command" Value="{Binding RefreshSectionCommand}"/>
+            <Setter Property="AutomationProperties.Name" Value="تحديث القسم الحالي"/>
+        </Style>
+        <Style x:Key="Empty" TargetType="TextBlock" BasedOn="{StaticResource Hh.MutedText}">
+            <Setter Property="DockPanel.Dock" Value="Top"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Margin" Value="2,8,2,0"/>
+            <Setter Property="Background" Value="{DynamicResource Hh.Surface2}"/>
+            <Setter Property="AutomationProperties.LiveSetting" Value="Polite"/>
+            <Setter Property="Visibility" Value="{Binding Tag, RelativeSource={RelativeSource Self}, Converter={x:Static local:Converters.ZeroToVisible}}"/>
+        </Style>
+        <Style x:Key="SectionGrid" TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
+            <Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="SelectionMode" Value="Single"/>
+            <Setter Property="Margin" Value="2,10,2,2"/>
+            <Setter Property="MinRowHeight" Value="36"/>
+            <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+            <Setter Property="HorizontalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="EnableRowVirtualization" Value="True"/>
+        </Style>
+        <Style x:Key="FullCell" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+        </Style>
+        <Style x:Key="SettingCard" TargetType="Border" BasedOn="{StaticResource Hh.Card}">
+            <Setter Property="Padding" Value="18,14"/>
+            <Setter Property="Margin" Value="2,0,6,12"/>
+        </Style>
+        <ItemsPanelTemplate x:Key="Tiles">
+            <WrapPanel ItemWidth="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={x:Static local:Converters.TileWidth}}"/>
+        </ItemsPanelTemplate>
+        <Style x:Key="CardButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="MinHeight" Value="{DynamicResource Hh.CompactMin}"/>
+            <Setter Property="FontSize" Value="{DynamicResource Hh.ButtonSize}"/>
+        </Style>
+    </Window.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="SideColumn" Width="230" MinWidth="196" MaxWidth="420"/>
+            <ColumnDefinition Width="6"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Sidebar -->
+        <Border Background="{DynamicResource Hh.Surface}" BorderBrush="{DynamicResource Hh.Border}" BorderThickness="0,0,1,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <DockPanel LastChildFill="False">
+                <!-- Shared by every section, including About. Both names are part of the image. -->
+                <Image DockPanel.Dock="Top" Source="{DynamicResource Hh.BrandFull}" Margin="14,12,14,10"
+                       Stretch="Uniform" MaxWidth="168" FlowDirection="LeftToRight" AutomationProperties.Name="{x:Static core:Brand.Name}"
+                       SnapsToDevicePixels="True" RenderOptions.BitmapScalingMode="HighQuality" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <StackPanel DockPanel.Dock="Bottom" Margin="10,12">
+                    <Separator Margin="2,0,2,10"/>
+                    <Button Style="{StaticResource Hh.PrimaryButton}" Click="Security_Click" Margin="0,0,0,8" Padding="6,6"
+                            ToolTip="مركز الأمان: المستخدمون، تخصيص الأنظمة، الأدوار، الجلسات، سجل الأمان">
+                        <TextBlock Text="🛡  المستخدمون والصلاحيات" TextWrapping="Wrap" TextAlignment="Center"/>
+                    </Button>
+                    <TextBlock x:Name="SignedInText" Foreground="{DynamicResource Hh.Muted}" FontSize="12" TextWrapping="Wrap"/>
+                    <Button Style="{StaticResource Hh.GhostButton}" Content="⎋  تسجيل الخروج" Click="SignOut_Click" Margin="0,4,0,10" HorizontalAlignment="Stretch"/>
+                    <Button Style="{StaticResource Hh.PrimaryButton}" Content="🧠  ذكاء هدهد ٣٦٠" Click="Ai_Click" Margin="0,0,0,8" HorizontalAlignment="Stretch"
+                            ToolTip="المحرك المحلي للذكاء الاصطناعي: تصميم الأنظمة، تحليل البيانات، الإجابة من معرفة المنصة."/>
+                    <CheckBox Style="{StaticResource Hh.Toggle}" Content="الوضع الداكن" IsChecked="{Binding DarkTheme}"/>
+                    <CheckBox Style="{StaticResource Hh.Toggle}" Content="تباين عالٍ" IsChecked="{Binding HighContrast}"/>
+                    <TextBlock Text="{Binding Version}" Foreground="{DynamicResource Hh.Muted}" FontSize="{DynamicResource Hh.CaptionSize}" Margin="0,6,0,0"/>
+                </StackPanel>
+                <StackPanel x:Name="Navigation" DockPanel.Dock="Top" KeyboardNavigation.TabIndex="0">
+                    <RadioButton Style="{StaticResource Hh.NavButton}" GroupName="nav" IsChecked="True" Tag="0" Checked="Nav_Checked" Content="🗂  الأنظمة"/>
+                    <RadioButton Style="{StaticResource Hh.NavButton}" GroupName="nav" Tag="1" Checked="Nav_Checked" Content="🧩  القوالب"/>
+                    <RadioButton Style="{StaticResource Hh.NavButton}" GroupName="nav" Tag="2" Checked="Nav_Checked" Content="◈  مكتبة الكتل"/>
+                    <RadioButton Style="{StaticResource Hh.NavButton}" GroupName="nav" Tag="3" Checked="Nav_Checked" Content="💾  النسخ الاحتياطية"/>
+                    <RadioButton Style="{StaticResource Hh.NavButton}" GroupName="nav" Tag="4" Checked="Nav_Checked" Content="🔌  الإضافات"/>
+                    <RadioButton Style="{StaticResource Hh.NavButton}" GroupName="nav" Tag="5" Checked="Nav_Checked" AutomationProperties.Name="{Binding UnreadCount, StringFormat='الإشعارات غير المقروءة: {0}'}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="🔔  الإشعارات"/>
+                            <Border Background="{DynamicResource Hh.Primary}" CornerRadius="8" Padding="6,0" Margin="8,0,0,0"
+                                    Visibility="{Binding UnreadCount, Converter={x:Static local:Converters.PositiveToVisible}}">
+                                <TextBlock Text="{Binding UnreadCount}" Foreground="{DynamicResource Hh.OnPrimary}" FontSize="12"/>
+                            </Border>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource Hh.NavButton}" GroupName="nav" Tag="6" Checked="Nav_Checked" Content="📜  سجل الأحداث"/>
+                    <RadioButton Style="{StaticResource Hh.NavButton}" GroupName="nav" Tag="7" Checked="Nav_Checked" Content="⚙  الإعدادات"/>
+                </StackPanel>
+            </DockPanel>
+            </ScrollViewer>
+        </Border>
+
+        <GridSplitter x:Name="SideSplitter" Grid.Column="1" HorizontalAlignment="Stretch" ResizeBehavior="PreviousAndNext" KeyboardIncrement="16"
+                      ToolTip="اسحب لتغيير عرض القائمة • نقر مزدوج = العرض الافتراضي" AutomationProperties.Name="فاصل عرض القائمة الجانبية"/>
+        <TabControl Grid.Column="2" SelectedIndex="{Binding Section}" ItemContainerStyle="{StaticResource SectionTabs}" BorderThickness="0" Padding="14,12">
+            <!-- 0: Systems -->
+            <TabItem>
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="4,0,4,6">
+                        <Button DockPanel.Dock="Right" Content="⟳  تحديث" Style="{StaticResource Hh.GhostButton}" ToolTip="تحديث الأنظمة وإعادة حساب الأحجام" Command="{Binding RefreshSystemsCommand}"/>
+                        <WrapPanel VerticalAlignment="Center">
+                            <TextBlock Text="الأنظمة" Style="{StaticResource Hh.Title}" Margin="0,0,16,0"/>
+                            <TextBlock VerticalAlignment="Center" Text="{Binding TotalSystems, StringFormat='الكل: {0}'}" Margin="0,0,12,0"/>
+                            <TextBlock VerticalAlignment="Center" Text="{Binding FavoriteCount, StringFormat='المفضلة: {0}'}" Foreground="{DynamicResource Hh.PrimaryText}"/>
+                        </WrapPanel>
+                    </DockPanel>
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <Button Content="＋  نظام جديد" Style="{StaticResource Hh.PrimaryButton}" Command="{Binding NewSystemCommand}"/>
+                        <Button Content="📥  استيراد حزمة" Command="{Binding ImportPackageCommand}"/>
+                        <Button Content="♻  استعادة كنظام جديد" Command="{Binding RestoreAsNewCommand}"/>
+                    </WrapPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="2,0,2,6">
+                        <CheckBox DockPanel.Dock="Right" Content="المفضلة فقط" IsChecked="{Binding FavoritesOnly}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        <Button DockPanel.Dock="Right" Content="مسح" Command="{Binding ClearFiltersCommand}" AutomationProperties.Name="مسح البحث والتصفية" Visibility="{Binding HasFilter, Converter={StaticResource BoolVis}}"/>
+                        <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=220}" infra:Hint.Text="ابحث بالاسم أو الوصف…" AutomationProperties.Name="البحث في الأنظمة بالاسم أو الوصف" Padding="10,7"/>
+                    </DockPanel>
+                    <TextBlock DockPanel.Dock="Bottom" AutomationProperties.LiveSetting="Polite" Text="{Binding Status}" Style="{StaticResource Hh.MutedText}" Margin="4,6,4,0"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                    <Border Style="{StaticResource Hh.Card}" Visibility="{Binding Loading, Converter={StaticResource BoolVis}}">
+                        <StackPanel>
+                            <TextBlock Text="جارٍ تحميل الأنظمة…" AutomationProperties.LiveSetting="Polite"/>
+                            <Border Height="14" Margin="0,12,0,8" CornerRadius="5" Background="{DynamicResource Hh.Surface2}"/>
+                            <Border Height="12" MaxWidth="260" HorizontalAlignment="Left" Width="260" CornerRadius="5" Background="{DynamicResource Hh.Surface2}"/>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel Visibility="{Binding Loading, Converter={x:Static local:Converters.FalseToVisible}}">
+                    <StackPanel Visibility="{Binding HasFilter, Converter={x:Static local:Converters.FalseToVisible}}">
+                    <StackPanel Visibility="{Binding RecentSystems.Count, Converter={x:Static local:Converters.PositiveToVisible}}">
+                        <TextBlock Text="الأخيرة" Foreground="{DynamicResource Hh.Muted}" Margin="2,4"/>
+                        <ItemsControl ItemsSource="{Binding RecentSystems}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Command="{Binding DataContext.RunCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name, StringFormat='تشغيل {0}'}" Style="{StaticResource CardButton}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Width="10" Height="10" CornerRadius="5" Background="{Binding ColorBrush}" Margin="0,0,6,0"/>
+                                            <TextBlock Text="{Binding Name}" MaxWidth="166" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    </StackPanel>
+                    <Border Style="{StaticResource Hh.Card}" Visibility="{Binding Systems.Count, Converter={x:Static local:Converters.ZeroToVisible}}">
+                        <TextBlock Text="{Binding Status}" Style="{StaticResource Hh.Heading}" TextAlignment="Center" Margin="10,20"/>
+                    </Border>
+                        <ItemsControl ItemsSource="{Binding Systems}" ItemsPanel="{StaticResource Tiles}" Margin="0,6,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type local:SystemCardViewModel}">
+                                    <Border Style="{StaticResource Hh.Card}" Margin="5" Padding="0" AutomationProperties.Name="{Binding Name}">
+                                        <DockPanel>
+                                            <Border DockPanel.Dock="Top" Height="5" Background="{Binding ColorBrush}" CornerRadius="10,10,0,0"/>
+                                            <StackPanel Margin="14,10,14,12">
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Content="{Binding FavoriteGlyph}" ToolTip="{Binding FavoriteLabel}" AutomationProperties.Name="{Binding FavoriteLabel}" Padding="6,0" MinHeight="32" Margin="0"
+                                                            Foreground="{DynamicResource Hh.PrimaryText}" Background="Transparent" BorderThickness="0"
+                                                            Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                                    <Grid Width="44" Height="44" DockPanel.Dock="Left" Margin="0,0,10,0">
+                                                        <Border CornerRadius="10" Background="{Binding ColorBrush}" Opacity="0.25"/>
+                                                        <TextBlock Text="{Binding Glyph}" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        <Image Source="{Binding Logo}" Stretch="Uniform"/>
+                                                    </Grid>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" Style="{StaticResource Hh.TypeCardTitle}"/>
+                                                        <TextBlock Text="{Binding Integrity}" FontSize="12" TextWrapping="Wrap"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding Description}" ToolTip="{Binding Description}" Style="{StaticResource Hh.MutedText}" Margin="0,8,0,4" MinHeight="42" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding Details}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Hh.Muted}"/>
+                                                <TextBlock Text="{Binding LastOpened}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Hh.Muted}"/>
+                                                <TextBlock Text="{Binding LastBackup}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Hh.Muted}"/>
+                                                <WrapPanel Margin="0,8,0,0">
+                                                    <Button Content="▶ تشغيل" AutomationProperties.Name="{Binding Name, StringFormat='تشغيل {0}'}" Style="{StaticResource Hh.PrimaryButton}" Command="{Binding DataContext.RunCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                                    <Button Content="✎ الاستوديو" AutomationProperties.Name="{Binding Name, StringFormat='فتح {0} في الاستوديو'}" Style="{StaticResource CardButton}" Command="{Binding DataContext.StudioCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                                    <Button Content="⋯ المزيد" AutomationProperties.Name="{Binding Name, StringFormat='المزيد من إجراءات {0}'}" Style="{StaticResource CardButton}" Click="More_Click" Tag="{Binding}"/>
+                                                </WrapPanel>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </TabItem>
+
+            <!-- 1: Templates -->
+            <TabItem>
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top"><Button Style="{StaticResource SectionRefresh}"/><TextBlock Text="القوالب" Style="{StaticResource Hh.Title}"/></DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hh.MutedText}" Margin="0,0,0,8"
+                               Text="قوالب جاهزة قابلة للتعديل الكامل وبدون أي بيانات تجريبية. يمكنك حفظ أي نظام كقالب خاص من قائمة «المزيد»."/>
+                    <WrapPanel DockPanel.Dock="Top">
+                        <Button Content="＋ إنشاء نظام من القالب المحدد" Style="{StaticResource Hh.PrimaryButton}" Command="{Binding CreateFromTemplateCommand}" IsEnabled="{Binding SelectedTemplate, Converter={x:Static local:Converters.HasSelection}}"/>
+                        <Button Content="حذف القالب الخاص" Style="{StaticResource Hh.DangerButton}" Command="{Binding DeleteTemplateCommand}" IsEnabled="{Binding SelectedTemplate.Custom, FallbackValue=False}"/>
+                    </WrapPanel>
+                    <ListBox ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}" Margin="0,8,0,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.CanContentScroll="False" ItemsPanel="{StaticResource Tiles}" AutomationProperties.Name="قوالب الأنظمة" MouseDoubleClick="Template_DoubleClick">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border MinHeight="126" ToolTip="{Binding Description}" Padding="10" Margin="2" BorderBrush="{DynamicResource Hh.Border}" BorderThickness="1" CornerRadius="8">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Left" Text="{Binding Icon}" MaxWidth="52" FontSize="26" Margin="0,0,8,0" VerticalAlignment="Top"/>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="15"/>
+                                            <TextBlock Text="{Binding Category}" TextWrapping="Wrap" Foreground="{DynamicResource Hh.PrimaryText}" FontSize="12"/>
+                                            <TextBlock Text="{Binding Description}" Style="{StaticResource Hh.MutedText}" FontSize="{DynamicResource Hh.SmallSize}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </TabItem>
+
+            <!-- 2: Block library -->
+            <TabItem>
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top"><Button Style="{StaticResource SectionRefresh}"/><TextBlock Text="مكتبة الكتل الشخصية" Style="{StaticResource Hh.Title}"/></DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hh.MutedText}" Margin="0,0,0,8"
+                               Text="الكتل المركبة التي تنشئها في «استوديو الكتل» وتحفظها في المكتبة تظهر هنا وتتوفر في جميع الأنظمة."/>
+                    <WrapPanel DockPanel.Dock="Top">
+                        <Button Content="📥 استيراد كتلة" Style="{StaticResource Hh.PrimaryButton}" Command="{Binding ImportBlockCommand}"/>
+                        <Button Content="📤 تصدير المحددة" Command="{Binding ExportBlockCommand}" IsEnabled="{Binding SelectedBlock, Converter={x:Static local:Converters.HasSelection}}"/>
+                        <Button Content="حذف" Style="{StaticResource Hh.DangerButton}" Command="{Binding DeleteBlockCommand}" IsEnabled="{Binding SelectedBlock, Converter={x:Static local:Converters.HasSelection}}"/>
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Empty}" Tag="{Binding LibraryBlocks.Count}" Text="لا توجد كتل محفوظة. استورد كتلة أو احفظها من الاستوديو."/>
+                    <DataGrid ItemsSource="{Binding LibraryBlocks}" SelectedItem="{Binding SelectedBlock}" Style="{StaticResource SectionGrid}" AutomationProperties.Name="الكتل المحفوظة">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="الرمز" Binding="{Binding Icon}" Width="60"/>
+                            <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="220"/>
+                            <DataGridTextColumn Header="الفئة" Binding="{Binding Category}" Width="120"/>
+                            <DataGridTextColumn Header="الإصدار" Binding="{Binding Version}" Width="80"/>
+                            <DataGridTextColumn Header="الوصف" Binding="{Binding Description}" Width="*" MinWidth="190" ElementStyle="{StaticResource FullCell}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- 3: Backups -->
+            <TabItem>
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top"><Button Style="{StaticResource SectionRefresh}"/><TextBlock Text="النسخ الاحتياطية" Style="{StaticResource Hh.Title}"/></DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hh.MutedText}" Text="حدّد نسخة للتحقق منها أو استعادتها. لاستعادة ملف خارجي كنظام جديد، لا تحدّد نسخة."/>
+                    <WrapPanel DockPanel.Dock="Top">
+                        <Button Content="✔ تحقق من النسخة" Command="{Binding VerifyBackupCommand}" IsEnabled="{Binding SelectedBackup, Converter={x:Static local:Converters.HasSelection}}"/>
+                        <Button Content="↺ استعادة" Command="{Binding RestoreBackupCommand}" IsEnabled="{Binding SelectedBackup, Converter={x:Static local:Converters.HasSelection}}"/>
+                        <Button Content="♻ استعادة كنظام جديد" Command="{Binding RestoreAsNewCommand}"/>
+                        <Button Content="📂 فتح المجلد" Command="{Binding OpenBackupFolderCommand}"/>
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Empty}" Tag="{Binding Backups.Count}" Text="لا توجد نسخ مسجّلة. لإنشاء نسخة، اختر «المزيد» من بطاقة النظام."/>
+                    <DataGrid ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}" Style="{StaticResource SectionGrid}" AutomationProperties.Name="سجل النسخ الاحتياطية">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="النظام" Binding="{Binding SystemName}" Width="180"/>
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding CreatedAt, StringFormat=yyyy/MM/dd HH:mm}" Width="140"/>
+                            <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="90"/>
+                            <DataGridCheckBoxColumn Header="مشفرة" Binding="{Binding Encrypted}" Width="60"/>
+                            <DataGridTextColumn Header="التحقق" Binding="{Binding VerifiedStatus}" Width="110"/>
+                            <DataGridTextColumn Header="الحجم (بايت)" Binding="{Binding Size, StringFormat=N0}" Width="110"/>
+                            <DataGridTextColumn Header="ملاحظة" Binding="{Binding Note}" Width="*" MinWidth="160" ElementStyle="{StaticResource FullCell}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- 4: Plugins -->
+            <TabItem>
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top"><Button Style="{StaticResource SectionRefresh}"/><TextBlock Text="مدير الإضافات" Style="{StaticResource Hh.Title}"/></DockPanel>
+                    <Border DockPanel.Dock="Top" Style="{StaticResource Hh.Card}" Margin="2,0,2,8" Padding="12,8">
+                        <TextBlock Style="{StaticResource Hh.MutedText}" FontSize="13" Text="تضيف الإضافات الوصفية قوالب وكتلاً وسمات بلا كود. الإضافات البرمجية (DLL) محظورة افتراضياً، ولا تعمل إلا بعد سماحك صراحةً في عملية مستقلة محدودة الوقت والذاكرة. العزل لا يحمي ملفات الجهاز بالكامل؛ اسمح فقط بإضافات من مصدر تثق به."/>
+                    </Border>
+                    <WrapPanel DockPanel.Dock="Top">
+                        <Button Content="＋ تثبيت من ملف" Style="{StaticResource Hh.PrimaryButton}" Command="{Binding InstallPluginCommand}"/>
+                        <Button Content="تفعيل / تعطيل" Command="{Binding TogglePluginCommand}" IsEnabled="{Binding SelectedPlugin, Converter={x:Static local:Converters.HasSelection}}"/>
+                        <Button Content="🛡 السماح بالكود معزولاً / حظره" Command="{Binding TogglePluginCodeCommand}" ToolTip="يسري فقط على الإضافات التي تحتوي كوداً" IsEnabled="{Binding SelectedPlugin.CodeSha256, Converter={x:Static local:Converters.HasSelection}, FallbackValue=False}"/>
+                        <Button Content="إزالة" Style="{StaticResource Hh.DangerButton}" Command="{Binding RemovePluginCommand}" IsEnabled="{Binding SelectedPlugin, Converter={x:Static local:Converters.HasSelection}}"/>
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Empty}" Tag="{Binding Plugins.Count}" Text="لا توجد إضافات مثبتة."/>
+                    <DataGrid ItemsSource="{Binding Plugins}" SelectedItem="{Binding SelectedPlugin}" Style="{StaticResource SectionGrid}" AutomationProperties.Name="الإضافات المثبتة">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="220"/>
+                            <DataGridTextColumn Header="الإصدار" Binding="{Binding Version}" Width="90"/>
+                            <DataGridCheckBoxColumn Header="مفعلة" Binding="{Binding Enabled}" Width="70"/>
+                            <DataGridTextColumn Header="الكود" Binding="{Binding CodeTrust}" Width="90"/>
+                            <DataGridTextColumn Header="التوقيع" Binding="{Binding SignatureStatus}" Width="160"/>
+                            <DataGridTextColumn Header="تاريخ التثبيت" Binding="{Binding InstalledAt, StringFormat=yyyy/MM/dd}" Width="*" MinWidth="130"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- 5: Notifications -->
+            <TabItem>
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top"><Button Style="{StaticResource SectionRefresh}"/><TextBlock Text="مركز الإشعارات" Style="{StaticResource Hh.Title}"/></DockPanel>
+                    <WrapPanel DockPanel.Dock="Top">
+                        <TextBlock Text="{Binding UnreadCount, StringFormat='غير مقروءة: {0}'}" VerticalAlignment="Center" Foreground="{DynamicResource Hh.PrimaryText}" Margin="2,0,12,0" AutomationProperties.LiveSetting="Polite"/>
+                        <Button Content="✓ تعليم الكل كمقروء" Command="{Binding MarkAllReadCommand}"/>
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Empty}" Tag="{Binding Notifications.Count}" Text="لا توجد إشعارات حالياً."/>
+                    <ListBox ItemsSource="{Binding Notifications}" Margin="2,10,2,2" HorizontalContentAlignment="Stretch" AutomationProperties.Name="الإشعارات">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="4">
+                                    <Button DockPanel.Dock="Right" VerticalAlignment="Top" Content="أرشفة" Command="{Binding DataContext.ArchiveNotificationCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource Hh.Heading}"/>
+                                        <WrapPanel Margin="0,4">
+                                            <TextBlock Text="● غير مقروء" Foreground="{DynamicResource Hh.PrimaryText}" Margin="0,0,6,0" Visibility="{Binding IsRead, Converter={x:Static local:Converters.FalseToVisible}}"/>
+                                            <TextBlock Text="{Binding Category}" TextWrapping="Wrap" Foreground="{DynamicResource Hh.Muted}" Margin="0,0,10,0" FontSize="12"/>
+                                            <TextBlock Text="{Binding At, StringFormat=yyyy/MM/dd HH:mm}" Foreground="{DynamicResource Hh.Muted}" FontSize="12"/>
+                                        </WrapPanel>
+                                        <TextBlock Text="{Binding Body}" Style="{StaticResource Hh.MutedText}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </TabItem>
+
+            <!-- 6: Events -->
+            <TabItem>
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top"><Button Style="{StaticResource SectionRefresh}"/><TextBlock Text="سجل أحداث المنصة" Style="{StaticResource Hh.Title}"/></DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hh.MutedText}" Text="{Binding Events.Count, StringFormat='الأحداث المعروضة: {0}'}" AutomationProperties.LiveSetting="Polite"/>
+                    <TextBlock Style="{StaticResource Empty}" Tag="{Binding Events.Count}" Text="لم تُسجّل أحداث بعد."/>
+                    <DataGrid ItemsSource="{Binding Events}" Style="{StaticResource SectionGrid}" AutomationProperties.Name="أحداث المنصة">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="الوقت" Binding="{Binding At, StringFormat=yyyy/MM/dd HH:mm:ss}" Width="150"/>
+                            <DataGridTextColumn Header="المستوى" Binding="{Binding Level}" Width="80"/>
+                            <DataGridTextColumn Header="الفئة" Binding="{Binding Category}" Width="130"/>
+                            <DataGridTextColumn Header="الرسالة" Binding="{Binding Message}" Width="*" MinWidth="240" ElementStyle="{StaticResource FullCell}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- 7: Settings -->
+            <TabItem>
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel MaxWidth="860">
+                        <DockPanel><Button Style="{StaticResource SectionRefresh}"/><TextBlock Text="الإعدادات" Style="{StaticResource Hh.Title}"/></DockPanel>
+                        <Border Style="{StaticResource SettingCard}">
+                            <StackPanel>
+                                <TextBlock Text="المظهر" FontWeight="SemiBold" Foreground="{DynamicResource Hh.PrimaryText}"/>
+                                <CheckBox Style="{StaticResource Hh.Toggle}" Content="الوضع الداكن (هوية المنصة: فحمي / ذهبي)" IsChecked="{Binding DarkTheme}"/>
+                                <CheckBox Style="{StaticResource Hh.Toggle}" Content="تباين عالٍ" IsChecked="{Binding HighContrast}"/>
+                                <TextBlock Style="{StaticResource Hh.MutedText}" Text="لكل نظام سمته الخاصة التي تُعدل من الاستوديو ← الإعدادات والسمة."/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource SettingCard}">
+                            <StackPanel>
+                                <TextBlock Text="التخزين" FontWeight="SemiBold" Foreground="{DynamicResource Hh.PrimaryText}"/>
+                                <TextBlock Text="{Binding Mode}" Margin="0,4"/>
+                                <TextBox Text="{Binding DataRoot, Mode=OneWay}" IsReadOnly="True" FlowDirection="LeftToRight" TextWrapping="Wrap" AutomationProperties.Name="مجلد البيانات"/>
+                                <WrapPanel>
+                                    <Button Content="📂 فتح مجلد البيانات" Command="{Binding OpenDataFolderCommand}"/>
+                                    <Button Content="📄 فتح سجلات التطبيق" Command="{Binding OpenLogsFolderCommand}"/>
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource Hh.MutedText}" Text="كل نظام في مجلد مستقل: Data\Systems\{معرف النظام} يحتوي قاعدة بياناته ومرفقاته ونسخه وتقاريره. إزالة البرنامج أو تحديثه لا تحذف هذه البيانات."/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource SettingCard}">
+                            <StackPanel>
+                                <TextBlock Text="النسخ الاحتياطي التلقائي" FontWeight="SemiBold" Foreground="{DynamicResource Hh.PrimaryText}"/>
+                                <TextBlock Style="{StaticResource Hh.MutedText}" Text="يُضبط لكل نظام من الاستوديو ← الإعدادات (عدد الساعات بين النسخ، المجلد، عدد النسخ المحتفظ بها). تفحص المنصة النسخ المستحقة كل 10 دقائق أثناء تشغيلها."/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource SettingCard}">
+                            <StackPanel>
+                                <TextBlock Text="الخدمة المحلية (اختيارية)" FontWeight="SemiBold" Foreground="{DynamicResource Hh.PrimaryText}"/>
+                                <TextBlock Style="{StaticResource Hh.MutedText}" TextWrapping="Wrap" Text="خدمة اختيارية تُثبَّت فقط إذا اخترتها في برنامج التثبيت، وتنفذ النسخ الاحتياطي التلقائي والمهام المجدولة ومراقبة السلامة حتى عندما يكون البرنامج مغلقاً. لا تعمل إلا بعد موافقتك هنا، ولا تتكرر المهام بينها وبين البرنامج."/>
+                                <CheckBox IsChecked="{Binding AgentConsent}" Margin="0,8"><TextBlock TextWrapping="Wrap" Text="أوافق على أن تنفذ الخدمة المحلية المهام المجدولة والنسخ الاحتياطي"/></CheckBox>
+                                <TextBlock Text="{Binding AgentStatus}" AutomationProperties.LiveSetting="Polite" Style="{StaticResource Hh.MutedText}" TextWrapping="Wrap"/>
+                                <Button Content="📋 سجل تشغيل المهام" Command="{Binding ShowJobRunsCommand}" HorizontalAlignment="Right"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource SettingCard}">
+                            <StackPanel>
+                                <TextBlock Text="الأمان والخصوصية" FontWeight="SemiBold" Foreground="{DynamicResource Hh.PrimaryText}"/>
+                                <TextBlock Style="{StaticResource Hh.MutedText}" Text="• لا تُرسل أي بيانات خارج هذا الجهاز. التحديثات لا تُثبَّت تلقائياً: ثبّت الإصدار الجديد بنفسك."/>
+                                <TextBlock Style="{StaticResource Hh.MutedText}" Text="• كلمات المرور لا تُحفظ كنص مقروء، والحقول السرية مشفرة، ومفتاح التشفير محمي بحساب Windows."/>
+                                <TextBlock Style="{StaticResource Hh.MutedText}" Text="• تنبيه صريح: الصلاحيات تُفرض داخل التطبيق. مستخدم يملك صلاحيات مسؤول على Windows ويستطيع الوصول المباشر لملفات قاعدة البيانات يمكنه تجاوزها. سجل التدقيق يمنع التعديل ويكشف التلاعب، لكنه ليس محصّناً بشكل مطلق."/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource SettingCard}">
+                            <StackPanel>
+                                <TextBlock Text="حول" FontWeight="SemiBold" Foreground="{DynamicResource Hh.PrimaryText}"/>
+                                <TextBlock Text="{Binding Version}" Foreground="{DynamicResource Hh.Muted}"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</Window>

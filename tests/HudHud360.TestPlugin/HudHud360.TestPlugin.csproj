@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>Contoso.TestPlugin</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\HudHud360.PluginSdk\HudHud360.PluginSdk.csproj" Private="false" />
+  </ItemGroup>
+</Project>

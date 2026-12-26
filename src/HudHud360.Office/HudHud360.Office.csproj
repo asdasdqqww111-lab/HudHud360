@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>HudHud360.Office</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- ClosedXML (MIT) for .xlsx; it brings DocumentFormat.OpenXml (MIT) which is used for .docx -->
+    <PackageReference Include="ClosedXML" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HudHud360.Core\HudHud360.Core.csproj" />
+  </ItemGroup>
+</Project>

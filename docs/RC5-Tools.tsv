@@ -1,0 +1,167 @@
+﻿الفئة	الأداة	الاسم التقني	النوع	المستوى	الوصف	المحرك	البيانات	الأمر أو القالب	تخصيص افتراضي
+الأساسية	نص ثابت	Label	Label	عادي	نص ثابت أو تعبير يبدأ بعلامة =	ScreenView	نص		
+الأساسية	عنوان رئيسي	Heading	Label	عادي	تسمية قابلة للتحرير والربط بتعبير	ScreenView	نص		FontSize=28; FontWeight=Bold
+الأساسية	عنوان فرعي	Subheading	Label	عادي	تسمية قابلة للتحرير والربط بتعبير	ScreenView	نص		FontSize=20; FontWeight=Bold
+الأساسية	رسالة نجاح	Success	Label	عادي	تسمية قابلة للتحرير والربط بتعبير	ScreenView	نص		FontSize=14; FontWeight=Bold; Background=#DCFCE7; Foreground=#14532D; Padding=8; Icon=✓; CornerRadius=8
+الأساسية	رسالة تحذير	Warning	Label	عادي	تسمية قابلة للتحرير والربط بتعبير	ScreenView	نص		FontSize=14; FontWeight=Bold; Background=#FEF3C7; Foreground=#78350F; Padding=8; Icon=!; CornerRadius=8
+الأساسية	رسالة خطأ	Error	Label	عادي	تسمية قابلة للتحرير والربط بتعبير	ScreenView	نص		FontSize=14; FontWeight=Bold; Background=#FFE4E6; Foreground=#881337; Padding=8; Icon=×; CornerRadius=8
+الأساسية	تنويه	InfoBanner	Label	عادي	تسمية قابلة للتحرير والربط بتعبير	ScreenView	نص		FontSize=14; FontWeight=Bold; Background=#DBEAFE; Foreground=#1E3A8A; Padding=8; Icon=i; CornerRadius=8
+الأساسية	زر	Button	Button	عادي	اربط حدث النقر بمحرك الإجراءات	ActionEngine	إجراء		
+الملفات والوسائط	صورة	Image	Image	عادي	صورة محلية أو مسار بتعبير	ScreenView	صورة		
+التخطيط	بطاقة	Card	Card	عادي	حاوية فارغة بعنوان وتنسيق وطي اختياري	ScreenView	مكونات		
+التخطيط	لوحة	Panel	Panel	عادي	لوحة ذات حدود وحشوة	ScreenView	مكونات		
+التخطيط	حاوية حرة	AbsoluteContainer	Container	عادي	ترتيب العناصر الداخلية وفق التخطيط المختار	ScreenView	مكونات		
+التخطيط	تكديس عمودي	StackContainer	Container	عادي	ترتيب العناصر الداخلية وفق التخطيط المختار	ScreenView	مكونات		
+التخطيط	التفاف تلقائي	WrapContainer	Container	عادي	ترتيب العناصر الداخلية وفق التخطيط المختار	ScreenView	مكونات		
+التخطيط	شبكة بعمودين	GridContainer	Container	عادي	ترتيب العناصر الداخلية وفق التخطيط المختار	ScreenView	مكونات		GridColumns=*,*
+التخطيط	حاوية إرساء	DockContainer	Container	عادي	ترتيب العناصر الداخلية وفق التخطيط المختار	ScreenView	مكونات		
+التخطيط	تبويبات	TabControl	TabControl	عادي	حاوية تبويبات قابلة للتسمية	ScreenView	مكونات		
+التخطيط	قائمة تنقل	Navigation	Navigation	عادي	يعرض وجهات النظام المتاحة	RuntimeWindow	تنقل		
+الأساسية	إشعارات	Notification	Notification	عادي	إشعارات المستخدم الحالي	NotificationService	إشعارات		
+الأساسية	ملف المستخدم الحالي	Profile	Profile	عادي	اسم المستخدم وحسابه وأدواره الفعلية	UserSession	جلسة		
+الإدخال	مربع نص	TextBox	TextBox	عادي	نص قصير أو قيمة أولية	ScreenView	نص		
+الإدخال	نص متعدد الأسطر بعدّاد	CountedText	TextBox	عادي	نص طويل مع عداد كلمات وأحرف	ScreenView	نص		Multiline=true; Counter=true
+الإدخال	نص منسق	RichTextBox	RichTextBox	عادي	تحرير نص غني	ScreenView	نص		
+الإدخال	حقل رقمي	NumberBox	NumberBox	عادي	قيمة رقمية لاستخدامها في المعادلات	ScreenView	رقم		
+الإدخال	قائمة منسدلة قابلة للبحث	SearchableComboBox	ComboBox	عادي	تصفية فورية لاختيارات القائمة من قيم ثابتة أو جدول	ScreenView / RecordService	قيمة		Searchable=true
+الإدخال	قائمة منسدلة	ComboBox	ComboBox	عادي	اختيار مفرد من قيم ثابتة أو جدول	ScreenView	قيمة		
+الإدخال	اختيار متعدد	MultiSelect	MultiSelect	عادي	قائمة متعددة الاختيار	ScreenView	قائمة		
+الإدخال	زر خيار	RadioButton	RadioButton	عادي	اختيار واحد من مجموعة	ScreenView	قيمة		
+الإدخال	مربع اختيار	CheckBox	CheckBox	عادي	قيمة منطقية	ScreenView	منطقي		
+الإدخال	مفتاح تبديل	ToggleSwitch	ToggleSwitch	عادي	تبديل الحالة	ScreenView	منطقي		
+البيانات	مربع بحث	SearchBox	SearchBox	عادي	بحث في شبكة مرتبطة	RecordService	نص		
+الإدخال	شريط تمرير رقمي	Slider	Slider	عادي	تحديد قيمة بين حدين بخطوة ثابتة	WidgetMath	رقم		Value=50
+الإدخال	تقييم بالنجوم	Rating	Rating	عادي	من نجمة إلى خمس؛ انقر النجمة المحددة للتصفير	WidgetMath	عدد صحيح		
+الإدخال	رقم بزيادة ونقصان	Stepper	Stepper	عادي	رفع أو خفض قيمة ضمن النطاق مع إدخال يدوي	WidgetMath	رقم		
+الإدخال	منتقي الألوان	ColorInput	ColorInput	عادي	اختيار لون وحفظ رمزه في متغير الشاشة	ColorPicker	HEX		Value=#2563EB
+الملفات والوسائط	عارض نص قابل للبحث	TextViewer	TextViewer	متقدم	قراءة نص أو سجل والبحث داخله	ScreenView	نص		
+الملفات والوسائط	عارض JSON	JsonViewer	TextViewer	متقدم	تنسيق JSON محلياً كنص دون تنفيذ	System.Text.Json	JSON		JsonView=true
+الملفات والوسائط	منتقي ملف	FilePicker	FilePicker	عادي	اختيار مسار ملف	ScreenView	مسار		
+الملفات والوسائط	توقيع	Signature	Signature	متقدم	التقاط توقيع لسجل	AttachmentService	صورة		
+الملفات والوسائط	رمز QR	QrCode	QrCode	عادي	توليد رمز ثنائي الأبعاد من قيمة	CodeImage	نص		
+الملفات والوسائط	باركود	Barcode	Barcode	عادي	تحويل قيمة إلى باركود	CodeImage	نص		
+الوقت والتاريخ	منتقي تاريخ	DatePicker	DatePicker	عادي	اختيار تاريخ	ScreenView	تاريخ		
+الوقت والتاريخ	منتقي وقت	TimePicker	TimePicker	عادي	وقت بصيغة HH:mm	ScreenView	وقت		
+الوقت والتاريخ	نطاق تاريخين	DateRange	DateRange	عادي	بداية ونهاية والفارق بالأيام	ScreenView	تاريخان		
+الوقت والتاريخ	ساعة رقمية	ClockTime	Clock	عادي	محدّث تلقائياً حسب توقيت الجهاز	WidgetMath	وقت		ClockMode=Time
+الوقت والتاريخ	تاريخ اليوم	ClockDate	Clock	عادي	محدّث تلقائياً حسب توقيت الجهاز	WidgetMath	وقت		ClockMode=Date
+الوقت والتاريخ	التاريخ والوقت	ClockDateTime	Clock	عادي	محدّث تلقائياً حسب توقيت الجهاز	WidgetMath	وقت		ClockMode=DateTime
+الوقت والتاريخ	اليوم ورقم الأسبوع	ClockWeek	Clock	عادي	محدّث تلقائياً حسب توقيت الجهاز	WidgetMath	وقت		ClockMode=Week
+الوقت والتاريخ	ساعة إيقاف	Timer	Timer	عادي	بدء وإيقاف واستئناف وتصفير	Stopwatch	ثوانٍ		
+الوقت والتاريخ	عد تنازلي	Countdown	Timer	عادي	ينفّذ حدث الانتهاء عند الصفر	Stopwatch	ثوانٍ		Countdown=true; Seconds=60
+الوقت والتاريخ	مؤقت جلسة 5 دقيقة	Session5	Timer	عادي	جلسة 5 دقيقة مع حدث انتهاء قابل للربط	Stopwatch	ثوانٍ		Countdown=true; Seconds=300
+الوقت والتاريخ	مؤقت جلسة 15 دقيقة	Session15	Timer	عادي	جلسة 15 دقيقة مع حدث انتهاء قابل للربط	Stopwatch	ثوانٍ		Countdown=true; Seconds=900
+الوقت والتاريخ	مؤقت جلسة 25 دقيقة	Session25	Timer	عادي	جلسة 25 دقيقة مع حدث انتهاء قابل للربط	Stopwatch	ثوانٍ		Countdown=true; Seconds=1500
+الوقت والتاريخ	مؤقت جلسة 45 دقيقة	Session45	Timer	عادي	جلسة 45 دقيقة مع حدث انتهاء قابل للربط	Stopwatch	ثوانٍ		Countdown=true; Seconds=2700
+الحسابات	حاسبة: جمع	CalcSum	Calculator	متقدم	عملية على قيمتين؛ الناتج متاح باسم العنصر	WidgetMath	رقم		Calculation=Sum
+الحسابات	حاسبة: فرق	CalcDifference	Calculator	متقدم	عملية على قيمتين؛ الناتج متاح باسم العنصر	WidgetMath	رقم		Calculation=Difference
+الحسابات	حاسبة: ضرب	CalcProduct	Calculator	متقدم	عملية على قيمتين؛ الناتج متاح باسم العنصر	WidgetMath	رقم		Calculation=Product
+الحسابات	حاسبة: قسمة	CalcDivide	Calculator	متقدم	عملية على قيمتين؛ الناتج متاح باسم العنصر	WidgetMath	رقم		Calculation=Divide
+الحسابات	حاسبة: نسبة من مبلغ	CalcPercent	Calculator	متقدم	عملية على قيمتين؛ الناتج متاح باسم العنصر	WidgetMath	رقم		Calculation=Percent
+الحسابات	حاسبة: الإجمالي بعد الضريبة	CalcTax	Calculator	متقدم	عملية على قيمتين؛ الناتج متاح باسم العنصر	WidgetMath	رقم		Calculation=Tax
+الحسابات	حاسبة: الصافي بعد الخصم	CalcDiscount	Calculator	متقدم	عملية على قيمتين؛ الناتج متاح باسم العنصر	WidgetMath	رقم		Calculation=Discount
+البيانات	جدول بيانات	DataGrid	DataGrid	عادي	سجلات أو نتائج استعلام للقراءة	RecordService	سجلات		
+البيانات	قائمة عرض	ListView	ListView	عادي	عرض السجلات واختيار سجل	RecordService	سجلات		
+البيانات	شجرة	TreeView	TreeView	متقدم	سجلات ذات علاقة أصل وفرع	RecordService	سجلات		
+البيانات	نموذج	Form	Form	عادي	إنشاء سجل أو تحريره	RecordService	سجلات		
+البيانات	تفاصيل السجل	RecordDetails	RecordDetails	عادي	حقول السجل المحدد	RecordService	سجلات		
+البيانات	لوحة تصفية	FilterPanel	FilterPanel	عادي	تطبيق شروط على عنصر بيانات	RecordService	سجلات		
+الملفات والوسائط	معرض المرفقات	AttachmentGallery	AttachmentGallery	عادي	ملفات السجل المحدد	RecordService	سجلات		
+البيانات	لوحة كانبان	Kanban	Kanban	متقدم	تنظيم السجلات حسب حالة	RecordService	سجلات		
+البيانات	تقويم	Calendar	Calendar	متقدم	تقويم مرتبط بحقل تاريخ	RecordService	سجلات		
+البيانات	خط زمني	Timeline	Timeline	متقدم	تسلسل السجلات حسب التاريخ	RecordService	سجلات		
+البيانات	مخطط جانت	Gantt	Gantt	متقدم	عرض مدد بين تاريخين	RecordService	سجلات		
+الرسوم والمؤشرات	مؤشر أداء	Kpi	Kpi	عادي	إحصاء أو مقارنة فترات	RecordService.Kpi	تجميع		
+الرسوم والمؤشرات	شريط تقدم	ProgressBar	ProgressBar	عادي	نسبة خطية مرتبطة بقيمة أو تعبير	ScreenView	رقم		
+الرسوم والمؤشرات	مقياس إنجاز	Gauge	Gauge	عادي	مؤشر حلقي لقيمة أو مجموع أو عدد من جدول	WidgetMath / RecordService.Kpi	رقم		Value=65
+الرسوم والمؤشرات	رسم أعمدة	ChartBar	Chart	عادي	تجميع حسب حقل في جدول بيانات	ChartControl / RecordService	تجميع		ChartType=Bar; Aggregate=Count
+الرسوم والمؤشرات	رسم أشرطة أفقية	ChartHorizontalBar	Chart	عادي	تجميع حسب حقل في جدول بيانات	ChartControl / RecordService	تجميع		ChartType=HorizontalBar; Aggregate=Count
+الرسوم والمؤشرات	رسم خطي	ChartLine	Chart	عادي	تجميع حسب حقل في جدول بيانات	ChartControl / RecordService	تجميع		ChartType=Line; Aggregate=Count
+الرسوم والمؤشرات	رسم مساحي	ChartArea	Chart	عادي	تجميع حسب حقل في جدول بيانات	ChartControl / RecordService	تجميع		ChartType=Area; Aggregate=Count
+الرسوم والمؤشرات	رسم دائري	ChartPie	Chart	عادي	تجميع حسب حقل في جدول بيانات	ChartControl / RecordService	تجميع		ChartType=Pie; Aggregate=Count
+الرسوم والمؤشرات	رسم حلقي	ChartDonut	Chart	عادي	تجميع حسب حقل في جدول بيانات	ChartControl / RecordService	تجميع		ChartType=Donut; Aggregate=Count
+الرسوم والمؤشرات	رسم قمعي	ChartFunnel	Chart	متقدم	تجميع حسب حقل في جدول بيانات	ChartControl / RecordService	تجميع		ChartType=Funnel; Aggregate=Count
+الرسوم والمؤشرات	رسم جدول تجميع	ChartTable	Chart	متقدم	تجميع حسب حقل في جدول بيانات	ChartControl / RecordService	تجميع		ChartType=Table; Aggregate=Count
+الأشكال	مستطيل	ShapeRectangle	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Rectangle; StrokeWidth=1.5
+الأشكال	مستطيل مستدير	ShapeRounded	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Rounded; StrokeWidth=1.5
+الأشكال	دائرة أو شكل بيضاوي	ShapeOval	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Oval; StrokeWidth=1.5
+الأشكال	مثلث	ShapeTriangle	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Triangle; StrokeWidth=1.5
+الأشكال	مثلث قائم	ShapeRightTriangle	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=RightTriangle; StrokeWidth=1.5
+الأشكال	معيّن قرار	ShapeDecision	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Decision; StrokeWidth=1.5
+الأشكال	خماسي	ShapePentagon	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Pentagon; StrokeWidth=1.5
+الأشكال	سداسي	ShapeHexagon	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Hexagon; StrokeWidth=1.5
+الأشكال	ثماني	ShapeOctagon	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Octagon; StrokeWidth=1.5
+الأشكال	متوازي أضلاع للبيانات	ShapeData	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Data; StrokeWidth=1.5
+الأشكال	شبه منحرف	ShapeTrapezoid	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Trapezoid; StrokeWidth=1.5
+الأشكال	نجمة	ShapeStar	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Star; StrokeWidth=1.5
+الأشكال	قلب	ShapeHeart	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Heart; StrokeWidth=1.5
+الأشكال	علامة جمع	ShapePlus	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Plus; StrokeWidth=1.5
+الأشكال	سهم يمين	ShapeArrowRight	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=ArrowRight; StrokeWidth=1.5
+الأشكال	سهم يسار	ShapeArrowLeft	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=ArrowLeft; StrokeWidth=1.5
+الأشكال	سهم أعلى	ShapeArrowUp	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=ArrowUp; StrokeWidth=1.5
+الأشكال	سهم أسفل	ShapeArrowDown	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=ArrowDown; StrokeWidth=1.5
+الأشكال	سهم مزدوج	ShapeDoubleArrow	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=DoubleArrow; StrokeWidth=1.5
+الأشكال	سهم مرحلة	ShapeChevron	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Chevron; StrokeWidth=1.5
+الأشكال	شريط عنوان	ShapeRibbon	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Ribbon; StrokeWidth=1.5
+الأشكال	فقاعة تعليق	ShapeBubble	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Bubble; StrokeWidth=1.5
+الأشكال	مستند	ShapeDocument	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Document; StrokeWidth=1.5
+الأشكال	أسطوانة قاعدة بيانات	ShapeDatabase	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Database; StrokeWidth=1.5
+الأشكال	بداية أو نهاية	ShapeTerminal	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Terminal; StrokeWidth=1.5
+الأشكال	فاصل أفقي	ShapeDivider	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Divider; StrokeWidth=3
+الأشكال	فاصل عمودي	ShapeVertical	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Vertical; StrokeWidth=3
+الأشكال	خط مائل	ShapeDiagonal	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Diagonal; StrokeWidth=3
+الأشكال	موصل بزاوية	ShapeConnector	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Connector; StrokeWidth=3
+الأشكال	علامة صح	ShapeCheck	Shape	عادي	يمكن تغيير اللون والحد والدوران وربط حدث النقر	WidgetVisual	رسم متجهي		ShapeKind=Check; StrokeWidth=3
+الأزرار والإجراءات	زر تحديث الشاشة	ButtonRefresh	Button	عادي	إجراء جاهز قابل للتعديل من الأحداث	ActionEngine	إجراء	Refresh	Icon=↻
+الأزرار والإجراءات	زر فتح شاشة	ButtonOpenScreen	Button	عادي	إجراء جاهز قابل للتعديل من الأحداث	ActionEngine	إجراء	OpenScreen	Icon=→
+الأزرار والإجراءات	زر فتح حوار	ButtonOpenDialog	Button	عادي	إجراء جاهز قابل للتعديل من الأحداث	ActionEngine	إجراء	OpenDialog	Icon=▢
+الأزرار والإجراءات	زر فتح تبويب	ButtonOpenTab	Button	عادي	إجراء جاهز قابل للتعديل من الأحداث	ActionEngine	إجراء	OpenTab	Icon=⊞
+الأزرار والإجراءات	زر طباعة تقرير	ButtonPrint	Button	عادي	إجراء جاهز قابل للتعديل من الأحداث	ActionEngine	إجراء	Print	Icon=▤
+الأزرار والإجراءات	زر تصدير PDF	ButtonExportPdf	Button	عادي	إجراء جاهز قابل للتعديل من الأحداث	ActionEngine	إجراء	ExportPdf	Icon=↓
+الأزرار والإجراءات	زر تصدير Excel	ButtonExportXlsx	Button	عادي	إجراء جاهز قابل للتعديل من الأحداث	ActionEngine	إجراء	ExportXlsx	Icon=↓
+الأزرار والإجراءات	زر تصدير CSV	ButtonExportCsv	Button	عادي	إجراء جاهز قابل للتعديل من الأحداث	ActionEngine	إجراء	ExportCsv	Icon=↓
+البطاقات	بطاقة معلومات	CardInfo	Card	عادي	عناصر داخلية قابلة للتحرير	StudioCanvas / ScreenView	مكونات	Info	
+البطاقات	بطاقة مؤشر عدد السجلات	CardCount	Card	عادي	قالب مرتبط بجدول سجلات	StudioCanvas / ScreenView	مكونات	Count	
+البطاقات	بطاقة جدول بيانات	CardGrid	Card	عادي	قالب مرتبط بجدول سجلات	StudioCanvas / ScreenView	مكونات	Grid	
+البطاقات	بطاقة بحث ونتائج	CardSearchResults	Card	عادي	قالب مرتبط بجدول سجلات	StudioCanvas / ScreenView	مكونات	SearchResults	
+البطاقات	بطاقة نموذج إدخال	CardNewForm	Card	عادي	قالب مرتبط بجدول سجلات	StudioCanvas / ScreenView	مكونات	NewForm	
+البطاقات	بطاقة قائمة سجلات	CardLatest	Card	عادي	قالب مرتبط بجدول سجلات	StudioCanvas / ScreenView	مكونات	Latest	
+البطاقات	بطاقة إجراءات السجلات	CardActions	Card	عادي	قالب مرتبط بجدول سجلات	StudioCanvas / ScreenView	مكونات	Actions	
+البطاقات	بطاقة تفاصيل السجل	CardDetails	Card	عادي	قالب مرتبط بجدول سجلات	StudioCanvas / ScreenView	مكونات	Details	
+البطاقات	بطاقة تقرير وطباعة	CardPrint	Card	عادي	اختر تقريراً	StudioCanvas / ScreenView	مكونات	Print	
+البطاقات	بطاقة ملخص وحالة	CardRefreshCount	Card	عادي	قالب مرتبط بجدول سجلات	StudioCanvas / ScreenView	مكونات	RefreshCount	
+البطاقات	بطاقة مرفقات السجل	CardAttachments	Card	عادي	قالب مرتبط بجدول سجلات	StudioCanvas / ScreenView	مكونات	Attachments	
+البطاقات	بطاقة لوحة بيانات	CardDashboard	Card	عادي	قالب مرتبط بجدول سجلات	StudioCanvas / ScreenView	مكونات	Dashboard	
+البطاقات	بطاقة تنبيه نصي	CardNotice	Card	عادي	عناصر داخلية قابلة للتحرير	StudioCanvas / ScreenView	مكونات	Notice	
+البطاقات	بطاقة فتح شاشة	CardNavigate	Card	عادي	اختر شاشة	StudioCanvas / ScreenView	مكونات	Navigate	
+البطاقات	بطاقة مجموع مالي	CardSum	Card	عادي	اختر جدولاً وحقلاً متوافقاً	StudioCanvas / ScreenView	مكونات	Sum	
+البطاقات	بطاقة متوسط القيم	CardAverage	Card	عادي	اختر جدولاً وحقلاً متوافقاً	StudioCanvas / ScreenView	مكونات	Average	
+البطاقات	بطاقة مقارنة بالشهر السابق	CardMonthCompare	Card	عادي	قالب مرتبط بجدول سجلات	StudioCanvas / ScreenView	مكونات	MonthCompare	
+البطاقات	بطاقة هدف وإنجاز	CardGoal	Card	متقدم	اختر جدولاً وحقلاً متوافقاً	StudioCanvas / ScreenView	مكونات	Goal	
+البطاقات	بطاقة توزيع حلقي	CardDonut	Card	عادي	اختر جدولاً وحقلاً متوافقاً	StudioCanvas / ScreenView	مكونات	Donut	
+البطاقات	بطاقة مقارنة بالأعمدة	CardColumns	Card	عادي	اختر جدولاً وحقلاً متوافقاً	StudioCanvas / ScreenView	مكونات	Columns	
+البطاقات	بطاقة نشاط زمني	CardTimeline	Card	عادي	اختر جدولاً وحقلاً متوافقاً	StudioCanvas / ScreenView	مكونات	Timeline	
+البطاقات	بطاقة استعلام محفوظ	CardQuery	Card	متقدم	اختر استعلاماً محفوظاً	StudioCanvas / ScreenView	مكونات	Query	
+البطاقات	بطاقة ملف المستخدم	CardUser	Card	عادي	عناصر داخلية قابلة للتحرير	StudioCanvas / ScreenView	مكونات	User	
+البطاقات	بطاقة مركز التنبيهات	CardAlerts	Card	عادي	عناصر داخلية قابلة للتحرير	StudioCanvas / ScreenView	مكونات	Alerts	
+البطاقات	بطاقة ساعة وتاريخ	CardToday	Card	عادي	عناصر داخلية قابلة للتحرير	StudioCanvas / ScreenView	مكونات	Today	
+البطاقات	بطاقة حاسبة فاتورة	CardInvoice	Card	عادي	عناصر داخلية قابلة للتحرير	StudioCanvas / ScreenView	مكونات	Invoice	
+البطاقات	بطاقة تصدير التقرير	CardReportExport	Card	متقدم	اختر تقريراً	StudioCanvas / ScreenView	مكونات	ReportExport	
+البطاقات	بطاقة سجل قابل للطي	CardCollapsible	Card	عادي	قالب مرتبط بجدول سجلات	StudioCanvas / ScreenView	مكونات	Collapsible	
+البطاقات	بطاقة تقدم تفاعلي	CardProgress	Card	عادي	عناصر داخلية قابلة للتحرير	StudioCanvas / ScreenView	مكونات	Progress	
+البطاقات	بطاقة تقييم وملاحظات	CardFeedback	Card	عادي	عناصر داخلية قابلة للتحرير	StudioCanvas / ScreenView	مكونات	Feedback	
+البطاقات	بطاقة ملخص حدود القيم	CardMinMax	Card	عادي	اختر جدولاً وحقلاً متوافقاً	StudioCanvas / ScreenView	مكونات	MinMax	
+البطاقات	بطاقة صورة ووصف	CardImage	Card	عادي	عناصر داخلية قابلة للتحرير	StudioCanvas / ScreenView	مكونات	Image	
+البطاقات	بطاقة تقويم المواعيد	CardCalendar	Card	عادي	اختر جدولاً وحقلاً متوافقاً	StudioCanvas / ScreenView	مكونات	Calendar	
+البطاقات	بطاقة كانبان الحالة	CardKanban	Card	متقدم	اختر جدولاً وحقلاً متوافقاً	StudioCanvas / ScreenView	مكونات	Kanban	
+البطاقات	بطاقة لوحة تصفية ونتائج	CardFilterGrid	Card	عادي	قالب مرتبط بجدول سجلات	StudioCanvas / ScreenView	مكونات	FilterGrid	
+البطاقات	بطاقة تعديل السجل المحدد	CardEditRecord	Card	متقدم	قالب مرتبط بجدول سجلات	StudioCanvas / ScreenView	مكونات	EditRecord	
+البطاقات	بطاقة نطاق زمني	CardDateRange	Card	عادي	عناصر داخلية قابلة للتحرير	StudioCanvas / ScreenView	مكونات	DateRange	
+البطاقات	بطاقة ملخص رقمي شامل	CardNumericOverview	Card	عادي	اختر جدولاً وحقلاً متوافقاً	StudioCanvas / ScreenView	مكونات	NumericOverview	
+البطاقات	بطاقة احتساب الخصم والضريبة	CardDiscountTax	Card	عادي	عناصر داخلية قابلة للتحرير	StudioCanvas / ScreenView	مكونات	DiscountTax	
+البطاقات	بطاقة بحث وبطاقة السجل	CardRecordFinder	Card	عادي	قالب مرتبط بجدول سجلات	StudioCanvas / ScreenView	مكونات	RecordFinder	
+البطاقات	بطاقة جلسة عمل محددة	CardFocusSession	Card	عادي	عناصر داخلية قابلة للتحرير	StudioCanvas / ScreenView	مكونات	FocusSession	
+البطاقات	بطاقة مواعيد وسجل زمني	CardScheduleHistory	Card	عادي	اختر جدولاً وحقلاً متوافقاً	StudioCanvas / ScreenView	مكونات	ScheduleHistory	
+البطاقات	بطاقة ملف المستخدم والتنبيهات	CardAccountInbox	Card	عادي	عناصر داخلية قابلة للتحرير	StudioCanvas / ScreenView	مكونات	AccountInbox	
+البطاقات	بطاقة لوحة توزيع وسجلات	CardDistributionGrid	Card	عادي	اختر جدولاً وحقلاً متوافقاً	StudioCanvas / ScreenView	مكونات	DistributionGrid	
+البطاقات	بطاقة قائمة حالات تفاعلية	CardStatusOverview	Card	عادي	اختر جدولاً وحقلاً متوافقاً	StudioCanvas / ScreenView	مكونات	StatusOverview	

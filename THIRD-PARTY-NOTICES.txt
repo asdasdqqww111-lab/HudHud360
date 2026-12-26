@@ -1,0 +1,338 @@
+HudHud 360 – Third-party notices
+========================================
+
+This product includes the following third-party components:
+
+ClosedXML.Parser 2.0.0
+  License: MIT
+  Copyright: Jan Havlíček
+  Project: https://github.com/ClosedXML/ClosedXML.Parser
+
+ClosedXML 0.105.1
+  License: MIT
+  Copyright: Jan Havlíček, Francois Botha, Aleksei Pankratev, Manuel de Leon, Amir Ghezelbash
+  Project: https://github.com/ClosedXML/ClosedXML
+
+CommunityToolkit.Mvvm 8.4.0
+  License: MIT
+  Copyright: (c) .NET Foundation and Contributors. All rights reserved.
+  Project: https://github.com/CommunityToolkit/dotnet
+
+Dapper 2.1.100
+  License: Apache-2.0
+  Copyright: 2019 Stack Exchange, Inc.
+  Project: https://dapperlib.dev/
+
+DocumentFormat.OpenXml.Framework 3.1.1
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://github.com/dotnet/Open-XML-SDK
+
+DocumentFormat.OpenXml 3.1.1
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://github.com/dotnet/Open-XML-SDK
+
+ExcelNumberFormat 1.1.0
+  License: MIT
+  Copyright: ExcelNumberFormat developers
+  Project: https://github.com/andersnm/ExcelNumberFormat
+
+Microsoft.Data.Sqlite.Core 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://docs.microsoft.com/dotnet/standard/data/sqlite/
+
+Microsoft.Data.Sqlite 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://docs.microsoft.com/dotnet/standard/data/sqlite/
+
+Microsoft.EntityFrameworkCore.Abstractions 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://docs.microsoft.com/ef/core/
+
+Microsoft.EntityFrameworkCore.Analyzers 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://docs.microsoft.com/ef/core/
+
+Microsoft.EntityFrameworkCore.Relational 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://docs.microsoft.com/ef/core/
+
+Microsoft.EntityFrameworkCore.Sqlite.Core 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://docs.microsoft.com/ef/core/
+
+Microsoft.EntityFrameworkCore.Sqlite 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://docs.microsoft.com/ef/core/
+
+Microsoft.EntityFrameworkCore 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://docs.microsoft.com/ef/core/
+
+Microsoft.Extensions.Caching.Abstractions 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Caching.Memory 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Configuration.Abstractions 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Configuration.Binder 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Configuration.CommandLine 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Configuration.EnvironmentVariables 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Configuration.FileExtensions 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Configuration.Json 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Configuration.UserSecrets 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Configuration 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.DependencyInjection.Abstractions 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.DependencyInjection 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.DependencyModel 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Diagnostics.Abstractions 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Diagnostics 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.FileProviders.Abstractions 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.FileProviders.Physical 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.FileSystemGlobbing 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Hosting.Abstractions 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Hosting.WindowsServices 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Hosting 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Logging.Abstractions 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Logging.Configuration 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Logging.Console 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Logging.Debug 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Logging.EventLog 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Logging.EventSource 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Logging 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Options.ConfigurationExtensions 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Options 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.Extensions.Primitives 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+Microsoft.ML.OnnxRuntime.Managed 1.20.1
+  License: LICENSE.txt
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://github.com/Microsoft/onnxruntime
+
+Microsoft.ML.OnnxRuntime 1.20.1
+  License: LICENSE
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://github.com/Microsoft/onnxruntime
+
+QuestPDF 2026.9.2
+  License: QuestPDF License (see licenses/QuestPDF-LICENSE.md)
+  Copyright: Marcin Ziąbek, QuestPDF contributors
+  Project: https://www.questpdf.com/
+
+RBush.Signed 4.0.0
+  License: MIT
+  Copyright: Copyright © 2017-2024 Turning Code, LLC (and others)
+  Project: 
+
+SixLabors.Fonts 1.0.0
+  License: Apache-2.0
+  Copyright: Copyright © Six Labors
+  Project: https://github.com/SixLabors/Fonts
+
+SQLitePCLRaw.bundle_e_sqlite3 2.1.13
+  License: Apache-2.0
+  Copyright: Copyright 2014-2024 SourceGear, LLC
+  Project: 
+
+SQLitePCLRaw.core 2.1.13
+  License: Apache-2.0
+  Copyright: Copyright 2014-2024 SourceGear, LLC
+  Project: 
+
+SQLitePCLRaw.lib.e_sqlite3 2.1.13
+  License: Apache-2.0
+  Copyright: Copyright 2014-2024 SourceGear, LLC
+  Project: 
+
+SQLitePCLRaw.provider.e_sqlite3 2.1.13
+  License: Apache-2.0
+  Copyright: Copyright 2014-2024 SourceGear, LLC
+  Project: 
+
+System.Diagnostics.EventLog 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+System.IO.Packaging 8.0.1
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+System.Security.Cryptography.ProtectedData 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+System.ServiceProcess.ServiceController 10.0.15
+  License: MIT
+  Copyright: © Microsoft Corporation. All rights reserved.
+  Project: https://dot.net/
+
+ZXing.Net 0.16.11
+  License: Apache-2.0
+  Copyright: Michael Jahn
+  Project: https://github.com/micjahn/ZXing.Net/
+
+
+Bundled fonts:
+
+Noto Naskh Arabic, Noto Kufi Arabic (Regular, Bold) – Fonts/NotoNaskhArabic-*.ttf, Fonts/NotoKufiArabic-*.ttf
+  License: SIL Open Font License 1.1 (see licenses/Noto-Arabic-OFL.txt; also Fonts/OFL-Noto-Arabic.txt)
+  Copyright: 2022 The Noto Project Authors (https://github.com/notofonts/arabic)
+  Use: embedded in generated PDFs and used for on-screen report rendering; files are unmodified.
+
+Noto Sans (Regular, Bold, Italic) – Fonts/NotoSans-*.ttf
+  License: SIL Open Font License 1.1 (see licenses/Noto-Sans-OFL.txt; also Fonts/OFL-Noto-Sans.txt)
+  Copyright: 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
+  Use: embedded in generated PDFs and used for on-screen report rendering; files are unmodified.
+
+HudHud Symbols – outline subset and Unicode remap of Tabler Icons Webfont 3.60.0. Copyright (c) 2020-2026 Paweł Kuna. MIT, see licenses/Tabler-Icons-MIT.txt.
+
+
+----------------------------------------
+MIT-licensed components (text of the MIT License):
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+----------------------------------------
+Apache License, Version 2.0 – full text: https://www.apache.org/licenses/LICENSE-2.0 (a copy is also available at licenses.nuget.org/Apache-2.0).
+Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND.
+
+----------------------------------------
+QuestPDF: see licenses/QuestPDF-LICENSE.md and licenses/QuestPDF-ExternalDependencyLicenses/ (shipped with this product).

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>HudHud360.PluginSdk</RootNamespace>
+    <Description>Public contract for هدهد ٣٦٠ code plugins. Plugins run in the isolated HudHud360.PluginHost process only.</Description>
+  </PropertyGroup>
+</Project>

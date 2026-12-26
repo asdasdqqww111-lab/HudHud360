@@ -1,0 +1,73 @@
+Release 1.0.2
+  HudHud360.Domain -> src/HudHud360.Domain/bin/Release/net10.0/HudHud360.Domain.dll
+  HudHud360.PluginSdk -> src/HudHud360.PluginSdk/bin/Release/net10.0/HudHud360.PluginSdk.dll
+  HudHud360.PluginHost -> src/HudHud360.PluginHost/bin/Release/net10.0/HudHud360.PluginHost.dll
+  HudHud360.Installer -> src/HudHud360.Installer/bin/Release/net10.0/win-x64/HudHud360-Setup.dll
+  HudHud360.TestPlugin -> tests/HudHud360.TestPlugin/bin/Release/net10.0/Contoso.TestPlugin.dll
+  HudHud360.Core -> src/HudHud360.Core/bin/Release/net10.0/HudHud360.Core.dll
+  HudHud360.Office -> src/HudHud360.Office/bin/Release/net10.0/HudHud360.Office.dll
+  HudHud360.Data -> src/HudHud360.Data/bin/Release/net10.0/HudHud360.Data.dll
+  HudHud360.Security -> src/HudHud360.Security/bin/Release/net10.0/HudHud360.Security.dll
+  HudHud360.Engines -> src/HudHud360.Engines/bin/Release/net10.0/HudHud360.Engines.dll
+  HudHud360.Agent -> src/HudHud360.Agent/bin/Release/net10.0/HudHud360.Agent.dll
+  HudHud360.Reporting -> src/HudHud360.Reporting/bin/Release/net10.0/HudHud360.Reporting.dll
+  HudHud360.AI -> src/HudHud360.AI/bin/Release/net10.0/HudHud360.AI.dll
+  HudHud360.Benchmarks -> tests/HudHud360.Benchmarks/bin/Release/net10.0/HudHud360.Benchmarks.dll
+  HudHud360.App -> src/HudHud360.App/bin/Release/net10.0-windows/HudHud360.dll
+  HudHud360.Tests -> tests/HudHud360.Tests/bin/Release/net10.0/HudHud360.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:08.74
+
+Passed!  - Failed:     0, Passed:   545, Skipped:     0, Total:   545, Duration: 37 s - HudHud360.Tests.dll (net10.0)
+ 1000 attachment labels, 1 visible row, median of 5 in ms: legacy=37.25 batch=11.39
+
+Changed and added paths compared with 1.0.1
+Directory.Build.props
+README.md
+THIRD-PARTY-NOTICES.txt
+docs/Build-and-Run.md
+docs/Interface-1.0.2.md
+installer/HudHud360.iss
+licenses/Tabler-Icons-MIT.txt
+scripts/gen-notices.py
+src/HudHud360.App/Ai/AiAssistantWindow.xaml
+src/HudHud360.App/Home/UserHomeWindow.cs
+src/HudHud360.App/HudHud360.App.csproj
+src/HudHud360.App/Infrastructure/LoginWindow.cs
+src/HudHud360.App/Infrastructure/ThemeService.cs
+src/HudHud360.App/Infrastructure/Ui.cs
+src/HudHud360.App/Manager/Converters.cs
+src/HudHud360.App/Manager/ManagerViewModel.cs
+src/HudHud360.App/Manager/ManagerWindow.xaml
+src/HudHud360.App/Manager/ManagerWindow.xaml.cs
+src/HudHud360.App/Manager/NewSystemDialog.cs
+src/HudHud360.App/Office/OfficeViews.cs
+src/HudHud360.App/ReportStudio/DesignSurface.cs
+src/HudHud360.App/ReportStudio/DesignerView.cs
+src/HudHud360.App/ReportStudio/ReportStudioPage.cs
+src/HudHud360.App/ReportStudio/ReportUi.cs
+src/HudHud360.App/Runtime/RecordFormWindow.cs
+src/HudHud360.App/Runtime/RecordGrid.cs
+src/HudHud360.App/Runtime/RuntimeWindow.cs
+src/HudHud360.App/Runtime/ScreenView.cs
+src/HudHud360.App/Runtime/TasksView.cs
+src/HudHud360.App/Security/SecurityCenterWindow.cs
+src/HudHud360.App/Studio/BlockStudio.cs
+src/HudHud360.App/Studio/DataDesigner.cs
+src/HudHud360.App/Studio/ScreenDesigner.Canvas.cs
+src/HudHud360.App/Studio/ScreenDesigner.cs
+src/HudHud360.App/Studio/StudioKit.cs
+src/HudHud360.App/Studio/StudioWindow.cs
+src/HudHud360.App/Themes/Platform.xaml
+src/HudHud360.App/Themes/Symbols/HudHudSymbols.json
+src/HudHud360.App/Themes/Symbols/HudHudSymbols.ttf
+src/HudHud360.Core/Localization/CaptionSearch.cs
+src/HudHud360.Core/Localization/en.json
+src/HudHud360.Core/Validation/AdaptiveFields.cs
+src/HudHud360.Engines/Files/AttachmentService.cs
+src/HudHud360.Engines/Platform/PlatformService.cs
+tests/HudHud360.Tests/Interface102Tests.cs

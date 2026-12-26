@@ -1,0 +1,106 @@
+<Window x:Class="HudHud360.App.Ai.AiAssistantWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:HudHud360.App.Ai"
+        xmlns:infra="clr-namespace:HudHud360.App.Infrastructure"
+        Title="ذكاء هدهد ٣٦٠ — المحلي" Width="820" Height="620" MinWidth="460" MinHeight="420"
+        FlowDirection="RightToLeft" WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
+        Background="{DynamicResource Hh.Bg}" Foreground="{DynamicResource Hh.Text}"
+        FontFamily="{DynamicResource Hh.Font}" FontSize="{DynamicResource Hh.BodySize}" Icon="/Assets/HudHud360.ico"
+        FocusManager.FocusedElement="{Binding ElementName=InputBox}">
+    <Window.Resources>
+        <Style x:Key="Bubble" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource Hh.Surface2}"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="CornerRadius" Value="12,12,12,3"/>
+            <Setter Property="Padding" Value="15,10"/>
+            <Setter Property="MaxWidth" Value="630"/>
+            <Setter Property="Margin" Value="30,0,4,12"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsUser}" Value="True">
+                    <Setter Property="HorizontalAlignment" Value="Left"/>
+                    <Setter Property="CornerRadius" Value="12,12,3,12"/>
+                    <Setter Property="Margin" Value="4,0,30,12"/>
+                    <Setter Property="Background" Value="{DynamicResource Hh.Primary}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="MessageText" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Foreground" Value="{DynamicResource Hh.Text}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsUser}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource Hh.OnPrimary}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="Meta" TargetType="TextBlock" BasedOn="{StaticResource Hh.MutedText}">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="0,2,12,0"/>
+        </Style>
+    </Window.Resources>
+    <Grid Margin="12" MaxWidth="1100">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Border Style="{StaticResource Hh.Card}" Padding="12,9" Margin="0,0,0,8">
+            <DockPanel>
+                <Image Source="{DynamicResource Hh.BrandMark}" Width="64" Height="40" FlowDirection="LeftToRight" Margin="0,0,10,0" Stretch="Uniform"
+                       RenderOptions.BitmapScalingMode="HighQuality" SnapsToDevicePixels="True"/>
+                <Button DockPanel.Dock="Right" Content="مسح" Click="Clear_Click" Style="{StaticResource Hh.GhostButton}"
+                        VerticalAlignment="Center" AutomationProperties.Name="مسح المحادثة" ToolTip="مسح المحادثة"/>
+                <StackPanel>
+                    <TextBlock Text="ذكاء هدهد ٣٦٠" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Hh.PrimaryText}"/>
+                    <TextBlock Text="{Binding ModelName}" ToolTip="{Binding ModelName}" TextWrapping="Wrap" FontSize="{DynamicResource Hh.SmallSize}"/>
+                    <WrapPanel>
+                        <TextBlock Text="محلي • بلا تتبّع" Style="{StaticResource Meta}"/>
+                        <TextBlock Text="{Binding ToolCount, StringFormat='الأدوات: {0}'}" Style="{StaticResource Meta}"/>
+                        <TextBlock Text="{Binding KnowledgeCount, StringFormat='مصادر المعرفة: {0}'}" Style="{StaticResource Meta}"/>
+                    </WrapPanel>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <ScrollViewer Grid.Row="1" x:Name="MessagesScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      HorizontalContentAlignment="Stretch" Padding="2,6" AutomationProperties.Name="المحادثة">
+            <ItemsControl ItemsSource="{Binding Messages}" HorizontalContentAlignment="Stretch" AutomationProperties.LiveSetting="Polite">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Bubble}">
+                            <StackPanel>
+                                <TextBlock Text="أنت" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"
+                                           Foreground="{DynamicResource Hh.OnPrimary}" Visibility="{Binding IsUser, Converter={x:Static local:AiConverters.BoolVis}}"/>
+                                <TextBlock Text="ذكاء هدهد ٣٦٠" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"
+                                           Foreground="{DynamicResource Hh.PrimaryText}" Visibility="{Binding IsUser, Converter={x:Static local:AiConverters.InverseBoolVis}}"/>
+                                <TextBlock Text="{Binding Content}" Style="{StaticResource MessageText}" FontSize="15"/>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <Border Grid.Row="2" Style="{StaticResource Hh.Card}" Padding="10,8" Margin="0,8,0,0">
+            <StackPanel>
+                <ProgressBar Height="3" Margin="3,0,3,5" IsIndeterminate="{Binding Busy}" Foreground="{DynamicResource Hh.Primary}"
+                             Background="{DynamicResource Hh.Surface2}" AutomationProperties.Name="جارٍ تنفيذ الطلب"
+                             Visibility="{Binding Busy, Converter={x:Static local:AiConverters.BoolVis}}"/>
+                <TextBlock Text="{Binding Status}" Style="{StaticResource Hh.MutedText}" FontSize="13" Margin="4,0,4,5"
+                           AutomationProperties.LiveSetting="Polite"/>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="إرسال" Click="Send_Click" Style="{StaticResource Hh.PrimaryButton}"
+                            IsDefault="True" MinWidth="80" VerticalAlignment="Bottom" ToolTip="إرسال الرسالة (Enter)"
+                            IsEnabled="{Binding Busy, Converter={x:Static local:AiConverters.InverseBool}}"/>
+                    <TextBox x:Name="InputBox" Text="{Binding Input, UpdateSourceTrigger=PropertyChanged}" Padding="10,7"
+                             AcceptsReturn="False" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MinHeight="38" MaxHeight="82"
+                             infra:Hint.Text="اكتب سؤالك أو صف النظام المطلوب…" AutomationProperties.Name="رسالتك إلى ذكاء هدهد ٣٦٠"/>
+                </DockPanel>
+                <DockPanel Margin="0,3,0,0">
+                    <Button Content="تصميم نظام" Click="GenerateSystem_Click" Style="{StaticResource Hh.GhostButton}" Padding="8,4"
+                            IsEnabled="{Binding Busy, Converter={x:Static local:AiConverters.InverseBool}}"/>
+                    <TextBlock Text="اكتب وصف النظام لعرض مقترح قبل التنفيذ." VerticalAlignment="Center" Style="{StaticResource Meta}"/>
+                </DockPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

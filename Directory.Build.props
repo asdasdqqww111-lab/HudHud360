@@ -1,0 +1,44 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <Version>1.1.0</Version>
+    <Product>هدهد ٣٦٠</Product>
+    <Company>هدهد ٣٦٠</Company>
+    <Copyright>© 2026 هدهد ٣٦٠</Copyright>
+    <NeutralLanguage>ar</NeutralLanguage>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+
+    <!-- Build metadata: overridable at build time via -p:BuildId=... -p:SourceRevision=...
+         -p:BuildDate=... so every shipped assembly carries the exact build identity. -->
+    <BuildId Condition="'$(BuildId)' == ''">local</BuildId>
+    <SourceRevision Condition="'$(SourceRevision)' == ''">unknown</SourceRevision>
+    <BuildDate Condition="'$(BuildDate)' == ''">unknown</BuildDate>
+    <FileVersion Condition="'$(FileVersion)' == ''">$(Version).0</FileVersion>
+    <AssemblyVersion>$(Version)</AssemblyVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>BuildId</_Parameter1>
+      <_Parameter2>$(BuildId)</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>SourceRevision</_Parameter1>
+      <_Parameter2>$(SourceRevision)</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>BuildDate</_Parameter1>
+      <_Parameter2>$(BuildDate)</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>ProductVersion</_Parameter1>
+      <_Parameter2>$(Version)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

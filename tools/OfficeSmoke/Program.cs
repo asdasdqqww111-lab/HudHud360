@@ -28,12 +28,13 @@ try
 
     var xlsx = Path.Combine(dir, "sample.xlsx");
     var wb = new Workbook();
-    wb.Set("Sheet1", "A1", "Name");
-    wb.Set("Sheet1", "B1", "Balance");
-    wb.Set("Sheet1", "A2", "Customer");
-    wb.Set("Sheet1", "B2", "42");
-    wb.Set("Sheet1", "A3", "Supplier");
-    wb.Set("Sheet1", "B3", "7");
+    var sheet = wb.Sheets[0].Name; // the default sheet created by Workbook() («ورقة1»)
+    wb.Set(sheet, "A1", "Name");
+    wb.Set(sheet, "B1", "Balance");
+    wb.Set(sheet, "A2", "Customer");
+    wb.Set(sheet, "B2", "42");
+    wb.Set(sheet, "A3", "Supplier");
+    wb.Set(sheet, "B3", "7");
     WorkbookIO.ExportXlsx(wb, xlsx);
     Console.WriteLine($"XLSX {xlsx} {new FileInfo(xlsx).Length} bytes");
 }

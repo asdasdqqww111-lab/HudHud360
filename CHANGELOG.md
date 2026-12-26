@@ -4,6 +4,24 @@
 
 الصيغة: [Keep a Changelog](https://keepachangelog.com/)، والإصدارات وفق SemVer.
 
+## [1.1.0] — 2026-12-26 (جولة التحقق الهندسي التنفيذية على Windows)
+
+التقرير الكامل: `docs/Verification-Report-96c9fbf.md`. أول تشغيل فعلي كامل للاختبارات في تاريخ المشروع (لم تُشغَّل قبلها قط بسبب فشل تجميع في مشروع AI).
+
+### أُصلح وثُبّت باختبارات Regression
+- **تجميع AI (P0):** `OrtException` غير موجودة في ONNX Runtime 1.20.1 → `OnnxRuntimeException` الفعلية؛ إزالة `using` عن `NamedOnnxValue` غير الـIDisposable (موثّق ضد مصادر upstream v1.20.1).
+- **إنشاء PPTX (P1):** جذر `docProps/app.xml` بلا namespace مع `xmlns` صريح → XmlException عند كل إنشاء عرض؛ الآن في extended-properties namespace + اختبار مباشر `PowerPointServiceTests`.
+- **نشر (P1):** `Assert-Zip` في `publish.ps1` قارن أسماء بـ`\\` مع مداخل مطبّعة بـ`/` فأعلن غياب ملفات موجودة فعلًا.
+- **أمن/استقرار:** `PasswordHasher.Hash` يلتقط Iterations مرة واحدة (سباق static سبّب فشل دخول متقطعًا)؛ الحفاظ على الاستثناء الداخلي عند تغليف أخطاء العمليات؛ `AllowedRoles` قيد تشغيلي لا يمنع المعاينة التصميمية.
+- **قوالب:** ترتيب فحص حدّي «حالة المخزون» (الأدنى قبل إعادة الطلب)؛ إزالة `Restore` (محجوزة للمنصة) من دوري مدير النظام في قالبي NewWarehouse وInventoryManagement وتصحيح الوصفين؛ ترجمة «فتح خارجي» الناقصة؛ تصحيح وصف رقم الصنف (AutoNumber لا يُعدَّل).
+- **أدوات/Workflow:** خطوة Environment validation؛ عدّادات TRX فعلية في ملخص الـjob؛ تشخيصات annotations؛ خطوتا Inno (تجميع + تثبيت/إزالة صامت وبقاء بيانات المستخدم)؛ إصلاح OfficeSmoke (اسم الورقة الافتراضية)؛ فرض UTF-8 في مُتحقق Office المستقل.
+- **اختبارات (محاذاة موثقة لا إضعاف):** تحرير اتصالات SQLite المجمعة قبل حذف ملفات الاختبار على Windows؛ `SettingsVersion=2` وعدد الاستعلامات=5؛ عقد AutoNumber عند الإنشاء؛ `Totals` من نوع `string?[]`؛ مخرجات Office تُقرأ من `Outputs` المُعلنة؛ هوامش اختبار التوازي داخل سقوف المحرك (MaxSteps/MaxRows).
+
+### نتائج التحقق (Windows، GitHub Actions، run 52011006577 عند 96c9fbf)
+- Restore ✓ ‏·‏ Build Release ✓ ‏·‏ اختبارات **811/811** (TRX فعلي) ✓ ‏·‏ WPF smoke (harness) خروج 0 ✓ ‏·‏ Portable + C# Setup + Inno (تجميع/تثبيت/إزالة) ✓ ‏·‏ Office: توليد + تحقق مستقل بـpython-pptx/python-docx/openpyxl ✓.
+- **غير مُشغَّل (Not Run):** تشغيل `HudHud360.exe` المُسلَّم تفاعليًا بعد التثبيت، تحديث/إصلاح Inno، تثبيت على Windows نظيف، طباعة فعلية، فتح المخرجات في Word/Excel الرسوميين.
+- **الحكم: صالح للاختبار التجريبي (Pilot)** — ليس «جاهزًا للإنتاج» حتى تُغلق بنود الواجهة التفاعلية أعلاه على سطح مكتب Windows حقيقي.
+
 ## [1.8.0] — 2026-12-02 (الاستوديوهات الثلاثة الموحّدة: محرك تعريف التطبيق الموحد)
 تفاصيل التقرير في `docs/Status-Report.md` §4.5.
 

@@ -431,8 +431,8 @@ public sealed class NewWarehouseTemplateTests : IDisposable
 
         var stock = _sys.Context.Design.Reports.Single(r => r.Name == "RptCurrentStock");
         var stockData = ReportDataBuilder.Build(_sys, _admin, stock);
-        Assert.Equal(1, stockData.Groups.Count);
-        Assert.Contains(stockData.Groups[0].Totals, t => t is not null && t.Contains("120")); // 180 - 60 aggregated per item (Totals is string?[] by design: null = no total for that column)
+        var group = Assert.Single(stockData.Groups);
+        Assert.Contains(group.Totals, t => t is not null && t.Contains("120")); // 180 - 60 aggregated per item (Totals is string?[] by design: null = no total for that column)
 
         var dir = Path.Combine(_env.Root, "rep"); Directory.CreateDirectory(dir);
         foreach (var name in new[] { "RptInboundPeriod", "RptOutboundPeriod", "RptHistoricalBalance", "RptItemCard" })

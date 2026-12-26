@@ -1,5 +1,7 @@
 # تقرير الاختبارات
 
+> **تصحيح 2026-12-26 (جولة التحقق على Windows):** هذا التقرير تاريخي (2026-12-02، Linux، 379 اختبارًا). أحدث نتيجة تشغيل فعلية: **811/811 ناجحة على Windows** عبر GitHub Actions (Restore/Build/Test/Publish/Inno/Office) — التفاصيل والحكم في `docs/Verification-Report-96c9fbf.md`. لا تعتمد أعداد هذا الملف التاريخي للوضع الحالي.
+
 - **التاريخ:** 2026-12-02 19:42 (UTC)
 - **البيئة:** Debian 13 (Linux x64)، معالجان، .NET SDK 10.0.404 / Runtime 10.0.15، xUnit 2.9.3
 - **الأمر:** `dotnet test tests/HudHud360.Tests -c Release -m:1 --logger trx`

@@ -335,7 +335,10 @@ public class ComplexOperationsEngineTests : IDisposable
             new() { Kind = K.CreatePresentation, Target = "pptx", Bindings = new() { ["Title"] = "\"عرض العملاء\"", ["الملخص"] = "\"سطر واحد\"" } },
             Return("\"done\""));
         op.AllowedRoles = "Staff";
-        op.Variables = [Var("BodyText", T.String), Var("customer", T.String)];
+        op.Variables = [Var("BodyText", T.String), Var("customer", T.String),
+            new() { Name = "xlsx", Type = T.String, Scope = S.Output },
+            new() { Name = "docx", Type = T.String, Scope = S.Output },
+            new() { Name = "pptx", Type = T.String, Scope = S.Output }];
         Save(op);
         var user = User(p =>
         {
@@ -348,14 +351,13 @@ public class ComplexOperationsEngineTests : IDisposable
         var folder = _sys.Context.Paths.Exports;
         var before = Directory.Exists(folder) ? Directory.GetFiles(folder).Length : 0;
         var preview = await Engine.PreviewAsync(_admin, op, args);
-        Assert.Equal(folder, Path.GetDirectoryName(Assert.IsType<string>(preview.Trace[0].Variables["xlsx"])));
+        Assert.Equal(folder, Path.GetDirectoryName(Assert.IsType<string>(preview.Outputs["xlsx"])));
         Assert.Equal(before, Directory.Exists(folder) ? Directory.GetFiles(folder).Length : 0);
 
         var result = await Engine.RunAsync(user, op.OperationId, args);
-        var vars = result.Trace[0].Variables;
-        var xlsx = Assert.IsType<string>(vars["xlsx"]);
-        var docx = Assert.IsType<string>(vars["docx"]);
-        var pptx = Assert.IsType<string>(vars["pptx"]);
+        var xlsx = Assert.IsType<string>(result.Outputs["xlsx"]);
+        var docx = Assert.IsType<string>(result.Outputs["docx"]);
+        var pptx = Assert.IsType<string>(result.Outputs["pptx"]);
         Assert.EndsWith(".xlsx", xlsx); Assert.EndsWith(".docx", docx); Assert.EndsWith(".pptx", pptx);
         Assert.True(File.Exists(xlsx)); Assert.True(File.Exists(docx)); Assert.True(File.Exists(pptx));
         var slides = PowerPointService.Read(pptx);

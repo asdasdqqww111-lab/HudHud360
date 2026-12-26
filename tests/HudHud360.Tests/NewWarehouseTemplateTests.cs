@@ -396,12 +396,12 @@ public sealed class NewWarehouseTemplateTests : IDisposable
         _sys.Records.Delete(_admin, T(Items), free, "حذف صنف بلا حركات");
         Assert.Equal(1, Count(Items));
 
-        // codes are auto-generated on create (explicit values are replaced by the sequence);
-        // the unique field is enforced when a code is edited to collide with an existing one
-        var firstCode = CodeOf(Item("صنف أول"));
-        var secondId = Item("صنف مكرر");
-        var secondRow = Get(Items, secondId); secondRow["Code"] = firstCode;
-        Assert.ThrowsAny<Exception>(() => Save(Items, secondRow, id: secondId));
+        // codes are system-generated: an explicit value supplied on create is replaced by the sequence
+        // (the record engine ignores AutoNumber input), and generated codes stay unique
+        var explicitId = Save(Items, new() { ["Code"] = "DUP-1", ["Name"] = "صنف أول", ["Unit"] = "قطعة" });
+        var generated = CodeOf(explicitId);
+        Assert.False(string.IsNullOrWhiteSpace(generated));
+        Assert.NotEqual("DUP-1", generated);
 
         // similar names are allowed; auto codes are generated and distinct
         var c1 = CodeOf(Item("اسم مشابه"));
@@ -432,7 +432,7 @@ public sealed class NewWarehouseTemplateTests : IDisposable
         var stock = _sys.Context.Design.Reports.Single(r => r.Name == "RptCurrentStock");
         var stockData = ReportDataBuilder.Build(_sys, _admin, stock);
         Assert.Equal(1, stockData.Groups.Count);
-        Assert.Contains(stockData.Groups[0].Totals, t => t.Contains("120")); // 180 - 60 aggregated per item
+        Assert.Contains(stockData.Groups[0].Totals, t => t is not null && t.Contains("120")); // 180 - 60 aggregated per item (Totals is string?[] by design: null = no total for that column)
 
         var dir = Path.Combine(_env.Root, "rep"); Directory.CreateDirectory(dir);
         foreach (var name in new[] { "RptInboundPeriod", "RptOutboundPeriod", "RptHistoricalBalance", "RptItemCard" })

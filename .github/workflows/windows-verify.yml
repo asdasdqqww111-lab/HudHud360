@@ -237,6 +237,8 @@ jobs:
 
       - name: Independent Office validation (python-pptx / python-docx / openpyxl)
         shell: pwsh
+        env:
+          PYTHONIOENCODING: "utf-8"
         run: |
           $out = python -m pip install --quiet python-pptx python-docx openpyxl 2>&1
           if ($LASTEXITCODE -ne 0) {

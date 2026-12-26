@@ -12,6 +12,14 @@ import sys
 import zipfile
 from pathlib import Path
 
+# Windows consoles often default to cp1252, which cannot print the Arabic markers checked below.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        if (_stream.encoding or "").lower() != "utf-8":
+            _stream.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+
 
 def fail(msg: str) -> None:
     print(f"FAIL: {msg}")

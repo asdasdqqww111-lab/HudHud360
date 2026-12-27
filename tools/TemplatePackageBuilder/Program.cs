@@ -16,12 +16,17 @@ public static class Program
 {
     public static int Main(string[] args)
     {
-        var destination = args.Length > 0
+        // Optional selector: first arg "edu" builds the educational EduMaster package instead of
+        // the default New Warehouse package. Any other first arg is treated as the destination path.
+        var edu = args.Length > 0 && args[0] == "edu";
+        var destination = args.Length > 0 && !edu
             ? args[0]
-            : Path.Combine("artifacts", NewWarehousePackageBuilder.FileName);
+            : args.Length > 1
+                ? args[1]
+                : Path.Combine("artifacts", edu ? EduMasterPackageBuilder.FileName : NewWarehousePackageBuilder.FileName);
         try
         {
-            var (path, sha) = NewWarehousePackageBuilder.Build(destination);
+            var (path, sha) = edu ? EduMasterPackageBuilder.Build(destination) : NewWarehousePackageBuilder.Build(destination);
             Console.WriteLine($"package: {Path.GetFullPath(path)}");
             Console.WriteLine($"sha256: {sha}");
             Console.WriteLine($"bytes: {new FileInfo(path).Length}");
@@ -35,10 +40,21 @@ public static class Program
             var manifestCompact = manifest.Replace(" ", "");
             var designCompact = design.Replace(" ", "");
             Require(manifestCompact.Contains("\"includesData\":false"), "manifest IncludesData=false");
-            Require(manifestCompact.Contains("\"templateId\":\"NewWarehouse\""), "manifest template id NewWarehouse");
-            Require(designCompact.Contains("\"derivedStock\""), "design contains derivedStock def");
-            Require(designCompact.Contains("\"enabled\":true"), "design derivedStock enabled");
-            Require(design.Contains("StockMovements"), "design contains StockMovements table");
+            if (edu)
+            {
+                Require(manifestCompact.Contains("\"templateId\":\"EduMaster\""), "manifest template id EduMaster");
+                Require(designCompact.Contains("\"derivedStock\""), "design contains derivedStock def");
+                Require(design.Contains("BookMovements"), "design contains BookMovements table");
+                Require(design.Contains("BlockGraphs") || designCompact.Contains("\"blockGraphs\""), "design contains block graphs");
+                Require(design.Contains("Workflows") || designCompact.Contains("\"workflows\""), "design contains workflows");
+            }
+            else
+            {
+                Require(manifestCompact.Contains("\"templateId\":\"NewWarehouse\""), "manifest template id NewWarehouse");
+                Require(designCompact.Contains("\"derivedStock\""), "design contains derivedStock def");
+                Require(designCompact.Contains("\"enabled\":true"), "design derivedStock enabled");
+                Require(design.Contains("StockMovements"), "design contains StockMovements table");
+            }
             Require(entries.Count == 2, "exactly two entries (package.json + design.json)");
             Console.WriteLine("VALIDATION OK");
             return 0;

@@ -91,6 +91,10 @@ public static class TemplateCatalog
             Category = "تجارة", Icon = "📦", Color = "#F5A623",
             Description = "مخزن جديد: مخزن واحد محلي بالكامل — إدارة أصناف، حركات وارد وصادر، رصيد مشتق من الحركات (لا يُخزّن)، منع رصيد سالب بإعداد حقيقي، تقارير وبطاقة صنف وبحث موحّد وإعدادات. هيكل فقط بلا بيانات تجريبية.",
             Build = NewWarehouseTemplate.Build },
+        new() { Id = EduMasterTemplate.Id, Name = EduMasterTemplate.Name, DefaultSystemName = EduMasterTemplate.SystemName,
+            Category = "تعليم", Icon = "🎓", Color = "#2563EB",
+            Description = "الأكاديمية الشاملة — قالب تعليمي يمرّن كل استوديوهات المنصة على نظام مدرسة ومكتبة: جداول وعلاقات متنوعة، قواعد (حساب/منع/إشعار/إخفاء)، استعلامات بانضمامات وتجميعات وعمليات إسقاط، عمليات معقدة متعددة العقد، سير عمل واعتماد، مخططات كتل، تقارير ولوحات معلومات، رصيد مشتق للمكتبة، وستة أدوار — مع شرح وظيفة كل عنصر في وصفه. هيكل فقط بلا بيانات تجريبية.",
+            Build = EduMasterTemplate.Build },
         // HH-011: this legacy id used to build a fourth, overlapping lightweight warehouse schema.
         // It now delegates to the canonical engine-backed warehouse template so there is exactly one
         // warehouse design to maintain; existing systems keep their own copied design untouched.

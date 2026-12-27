@@ -22,14 +22,15 @@ public static class Program
         var edu = args.Length > 0 && args[0] == "edu";
         var smart = args.Length > 0 && args[0] == "smart";
         var hussein = args.Length > 0 && args[0] == "hussein";
-        var destination = args.Length > 0 && !edu && !smart && !hussein
+        var husseinnew = args.Length > 0 && args[0] == "husseinnew";
+        var destination = args.Length > 0 && !edu && !smart && !hussein && !husseinnew
             ? args[0]
             : args.Length > 1
                 ? args[1]
-                : Path.Combine("artifacts", hussein ? HusseinWarehousePackageBuilder.FileName : smart ? SmartInventoryPackageBuilder.FileName : edu ? EduMasterPackageBuilder.FileName : NewWarehousePackageBuilder.FileName);
+                : Path.Combine("artifacts", husseinnew ? HusseinNewPackageBuilder.FileName : hussein ? HusseinWarehousePackageBuilder.FileName : smart ? SmartInventoryPackageBuilder.FileName : edu ? EduMasterPackageBuilder.FileName : NewWarehousePackageBuilder.FileName);
         try
         {
-            var (path, sha) = hussein ? HusseinWarehousePackageBuilder.Build(destination) : smart ? SmartInventoryPackageBuilder.Build(destination) : edu ? EduMasterPackageBuilder.Build(destination) : NewWarehousePackageBuilder.Build(destination);
+            var (path, sha) = husseinnew ? HusseinNewPackageBuilder.Build(destination) : hussein ? HusseinWarehousePackageBuilder.Build(destination) : smart ? SmartInventoryPackageBuilder.Build(destination) : edu ? EduMasterPackageBuilder.Build(destination) : NewWarehousePackageBuilder.Build(destination);
             Console.WriteLine($"package: {Path.GetFullPath(path)}");
             Console.WriteLine($"sha256: {sha}");
             Console.WriteLine($"bytes: {new FileInfo(path).Length}");
@@ -43,7 +44,15 @@ public static class Program
             var manifestCompact = manifest.Replace(" ", "");
             var designCompact = design.Replace(" ", "");
             Require(manifestCompact.Contains("\"includesData\":false"), "manifest IncludesData=false");
-            if (hussein)
+            if (husseinnew)
+            {
+                Require(manifestCompact.Contains("\"templateId\":\"HusseinNew\""), "manifest template id HusseinNew");
+                Require(design.Contains("اعتماد مستند"), "design contains approve operation");
+                Require(design.Contains("StockMovements"), "design contains StockMovements table");
+                Require(design.Contains("SignedQty"), "design contains SignedQty field");
+                Require(design.Contains("DocumentForm"), "design contains unified document form");
+            }
+            else if (hussein)
             {
                 Require(manifestCompact.Contains("\"templateId\":\"HusseinWarehouse\""), "manifest template id HusseinWarehouse");
                 Require(designCompact.Contains("\"derivedStock\""), "design contains derivedStock def");

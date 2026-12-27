@@ -103,6 +103,10 @@ public static class TemplateCatalog
             Category = "تجارة", Icon = "🏭", Color = "#B45309",
             Description = "مخزن حسين: نظام إدارة مخزون احترافي لمخزن واحد — أصناف تُعرَّف مرة واحدة مع منع تكرار مركب (اسم+نوع+وحدة)، وبطاقة حركة موحدة واحدة للوارد والصادر تتكيف مع نوع الحركة، وحالة حركة (نشطة/ملغاة) تُستبعد من الحسابات مع بقاء السجل التاريخي، ورصيد مشتق دائمًا (وارد − صادر)، ومنع رصيد سالب بإعداد حقيقي، وكشف مخزون بستة أعمدة دقيقة، ولوحة تحكم بثماني مؤشرات، و10 تقارير وبحث موحد ونسخ احتياطي واستعادة. هيكل فقط بلا بيانات تجريبية.",
             Build = HusseinWarehouseTemplate.Build },
+        new() { Id = HusseinNewTemplate.Id, Name = HusseinNewTemplate.Name, DefaultSystemName = HusseinNewTemplate.SystemName,
+            Category = "تجارة", Icon = "🧾", Color = "#0F766E",
+            Description = "نظام حسين الجديد: نظام إدارة مخزون إداري لمخزن واحد بهيكلية مستندات حقيقية — رؤوس وتفاصيل (وارد/صادر/رصيد افتتاحي/تسوية جرد)، اعتماد وإلغاء بحركات عكسية في معاملات ذرية عبر عمليات منشورة، دفتر حركات موقع مصدر وحيد للرصيد، ترقيم IN/OUT/OPEN/ADJ-YYYY-NNNN عند الاعتماد، أصناف بكود فريد ومعرّف داخلي مستقل حتى مع تشابه الأسماء، جرد بالتقاط موقّت وتسويات مفحوصة، سياسة سالب من الإعدادات، وسندات صرف رسمية. هيكل فقط بلا بيانات تجريبية.",
+            Build = HusseinNewTemplate.Build },
         // HH-011: this legacy id used to build a fourth, overlapping lightweight warehouse schema.
         // It now delegates to the canonical engine-backed warehouse template so there is exactly one
         // warehouse design to maintain; existing systems keep their own copied design untouched.

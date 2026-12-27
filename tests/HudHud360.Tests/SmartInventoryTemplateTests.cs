@@ -89,14 +89,14 @@ public sealed class SmartInventoryTemplateTests : IDisposable
         Assert.All(_sys.Context.Design.Tables, t => Assert.Equal(0, Count(t.Name))); // structure only, no data
 
         var d = _sys.Context.Design;
-        Assert.Equal(4, d.Tables.Count);
-        Assert.Equal(8, d.Screens.Count);
-        Assert.Equal(15, d.Reports.Count);
-        Assert.Equal(8, d.Rules.Count);
+        Assert.Equal(6, d.Tables.Count);
+        Assert.Equal(10, d.Screens.Count);
+        Assert.Equal(18, d.Reports.Count);
+        Assert.Equal(10, d.Rules.Count);
         Assert.Equal(5, d.ComplexOperations.Count);
         Assert.Equal(2, d.Workflows.Count);
         Assert.Equal(2, d.BlockGraphs.Count);
-        Assert.Equal(19, d.Queries.Count);
+        Assert.Equal(21, d.Queries.Count);
         Assert.True(d.DerivedStock?.Enabled == true);
         Assert.Equal(6, SmartInventoryTemplate.Build().Roles.Count);
     }
@@ -261,10 +261,12 @@ public sealed class SmartInventoryTemplateTests : IDisposable
         Assert.Equal(1m, Convert.ToDecimal(names["صنف وحيد الاسم"][1] ?? 0m));
 
         Item("حامل باركود أول", extra: new() { ["Barcode"] = "BC-100" });
-        Item("حامل باركود ثان", extra: new() { ["Barcode"] = "BC-100" });
+        // duplicate barcode is blocked at save (unique when present; blanks remain allowed)
+        Assert.ThrowsAny<HudHudException>(() => Item("حامل باركود ثان", extra: new() { ["Barcode"] = "BC-100" }));
         Item("حامل باركود وحيد", extra: new() { ["Barcode"] = "BC-200" });
+        Item("صنف بلا باركود أول"); Item("صنف بلا باركود ثان"); // blanks never collide
         var barcodes = RowsOf("باركودات مكررة").ToDictionary(r => Values.Text(r[0]), r => r);
-        Assert.Equal(2m, Convert.ToDecimal(barcodes["BC-100"][1] ?? 0m));
+        Assert.Equal(1m, Convert.ToDecimal(barcodes["BC-100"][1] ?? 0m));
         Assert.Equal(1m, Convert.ToDecimal(barcodes["BC-200"][1] ?? 0m));
     }
 
@@ -372,8 +374,8 @@ public sealed class SmartInventoryTemplateTests : IDisposable
         try
         {
             Assert.Empty(DesignValidator.Validate(sys.Context.Design));
-            Assert.Equal(4, sys.Context.Design.Tables.Count);
-            Assert.Equal(15, sys.Context.Design.Reports.Count);
+            Assert.Equal(6, sys.Context.Design.Tables.Count);
+            Assert.Equal(18, sys.Context.Design.Reports.Count);
             Assert.Equal(2, sys.Context.Design.Workflows.Count);
             Assert.Equal(2, sys.Context.Design.BlockGraphs.Count);
             Assert.Equal(5, sys.Context.Design.ComplexOperations.Count);
@@ -381,5 +383,56 @@ public sealed class SmartInventoryTemplateTests : IDisposable
             Assert.All(sys.Context.Design.Tables, t => Assert.Equal(0, sys.Records.Count(admin, t)));
         }
         finally { _env.Close(sys); }
+    }
+
+    [Fact]
+    public void S17_Suppliers_And_Recipients_Relations_Stamp_Names_And_Block_Delete()
+    {
+        var item = Item("صنف الأطراف");
+        var supplier = Save("Suppliers", new Dictionary<string, object?> { ["Name"] = "مورد الاختبار", ["Phone"] = "700000001", ["IsActive"] = true });
+        var recipient = Save("Recipients", new Dictionary<string, object?> { ["Name"] = "فرع الاختبار", ["RecipientType"] = "فرع داخلي", ["IsActive"] = true });
+
+        var inId = Mv("وارد", item, 10, extra: new() { ["SupplierID"] = supplier });
+        Assert.Equal("مورد الاختبار", Values.Text(Get(Movement, inId)["Supplier"])); // stamped from relation
+
+        var outId = Mv("صادر", item, 4, extra: new() { ["RecipientID"] = recipient });
+        Assert.Equal("فرع الاختبار", Values.Text(Get(Movement, outId)["Recipient"]));
+
+        // a party with movements cannot be deleted (history protection)
+        Assert.ThrowsAny<Exception>(() => _sys.Records.Delete(_admin, T("Suppliers"), supplier, "اختبار حماية"));
+        Assert.ThrowsAny<Exception>(() => _sys.Records.Delete(_admin, T("Recipients"), recipient, "اختبار حماية"));
+    }
+
+    [Fact]
+    public void S18_Duplicate_Movements_Suspected_And_Stagnant_Items()
+    {
+        var dup = Item("صنف التكرار المحتمل");
+        var once = Item("صنف متحرك مرة");
+        var idle = Item("صنف راكد");
+        Mv("وارد", dup, 8, "2026-03-01", new() { ["DocumentNumber"] = "DUP-1" });
+        Mv("وارد", dup, 8, "2026-03-01", new() { ["DocumentNumber"] = "DUP-1" }); // identical twin
+        Mv("وارد", once, 3, "2026-03-02");
+
+        var dupRow = RowsOf("حركات محتملة التكرار").Single(r => Values.Text(r[3]) == "DUP-1");
+        Assert.Equal("صنف التكرار المحتمل", Values.Text(dupRow[0]));
+        Assert.Equal(2m, Convert.ToDecimal(dupRow[4] ?? 0m));
+
+        var counts = RowsOf("أصناف لم تتحرك").ToDictionary(r => Values.Text(r[0]), r => r);
+        Assert.Equal(0m, Convert.ToDecimal(counts[CodeOf(idle)][4] ?? 0m));
+        Assert.Equal(1m, Convert.ToDecimal(counts[CodeOf(once)][4] ?? 0m));
+        Assert.Equal(2m, Convert.ToDecimal(counts[CodeOf(dup)][4] ?? 0m));
+    }
+
+    [Fact]
+    public void S19_Voucher_Reports_And_Party_Screens_Registered()
+    {
+        var d = _sys.Context.Design;
+        Assert.Contains(d.Reports, r => r.Name == "RptReceiptVoucher");
+        Assert.Contains(d.Reports, r => r.Name == "RptIssueVoucher");
+        Assert.Contains(d.Reports, r => r.Name == "RptNoMovementItems");
+        Assert.Contains(d.Screens, s => s.Name == "SuppliersScreen");
+        Assert.Contains(d.Screens, s => s.Name == "RecipientsScreen");
+        Assert.Contains(d.Tables.Select(t => t.Name), n => n == "Suppliers");
+        Assert.Contains(d.Tables.Select(t => t.Name), n => n == "Recipients");
     }
 }

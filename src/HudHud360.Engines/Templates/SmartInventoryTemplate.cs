@@ -25,6 +25,8 @@ namespace HudHud360.Engines.Templates;
 /// snapshots (رمز/اسم/نوع/وحدة) onto each movement, so movements of unregistered items keep their own
 /// data and registered items always show consistent card data. «تاريخ التسجيل» is stamped automatically.
 ///
+/// Parties are first-class: Suppliers and Recipients are managed tables reachable from movement
+/// pickers (their names are stamped onto the movement text fields, so history survives edits).
 /// Smart layer: supplier auto-fill from the item's default supplier (LOOKUP rule), duplicate
 /// name/barcode detection queries, classified low-stock alerts (status operation + dashboard grids),
 /// a block-graph review-task scanner, adjustment-review workflow, and full grouped reporting.
@@ -36,6 +38,7 @@ public static class SmartInventoryTemplate
     public const string SystemName = "نظام هدهد الذكي لإدارة المخزون";
 
     private const string Items = "Items", Movement = "StockMovements",
+        Suppliers = "Suppliers", Recipients = "Recipients",
         Settings = "InventorySettings", OperationLog = "OperationLog";
     private const string TypeIn = "وارد", TypeOut = "صادر", TypeAdj = "تسوية";
 
@@ -108,16 +111,22 @@ public static class SmartInventoryTemplate
     private static void Tables(Ctx x)
     {
         Table(x, Items, "الأصناف", "📦",
-            "Code|رقم الصنف|auto(SI)!;Name|اسم الصنف|text*;Barcode|الباركود|barcode;ItemType|نوع الصنف|choice(منتج/مادة خام/قطع غيار/مستهلكات/خدمي/أخرى);" +
+            "Code|رقم الصنف|auto(SI)!;Name|اسم الصنف|text*;Barcode|الباركود|barcode!;ItemType|نوع الصنف|choice(منتج/مادة خام/قطع غيار/مستهلكات/خدمي/أخرى);" +
             "Unit|الوحدة|choice(قطعة/علبة/كرتون/كيلو/لتر/متر/حزمة/طرد);Location|المخزن/الموقع|text;CostPrice|سعر التكلفة|money;DefaultSupplier|المورد الافتراضي|text;" +
             "MinStock|الحد الأدنى للمخزون|dec;ReorderPoint|حد إعادة الطلب|dec;IsActive|نشط|bool;Notes|ملاحظات|long",
-            "بطاقة الصنف: معرف فريد يُولَّد تلقائيًا (SI-00001)، وحدة واحدة فقط لكل صنف فلا تُجمع كميات وحدات مختلفة أبدًا. الباركود والموقع وسعر التكلفة بيانات مساعدة للبحث والجرد. «المورد الافتراضي» يُعبّأ تلقائيًا في حركات الوارد عند ترك حقل المورد فارغًا. الرصيد لا يُخزَّن هنا: يُشتق دائمًا من الحركات. قبل إضافة صنف جديد ابحث بالاسم أو الباركود (استعلاما «أصناف مكررة محتملة» و«باركودات مكررة» يكشفان التكرار). الصنف غير المستخدم يُعطَّل (نشط = لا) بدل حذفه فتبقى حركاته التاريخية سليمة.");
+            "بطاقة الصنف: معرف فريد يُولَّد تلقائيًا (SI-00001)، وحدة واحدة فقط لكل صنف فلا تُجمع كميات وحدات مختلفة أبدًا. الباركود فريد عند تعبئته (يمنع التكرار، ويُسمح بتركه فارغًا). الموقع وسعر التكلفة بيانات مساعدة للبحث والجرد. «المورد الافتراضي» يُعبّأ تلقائيًا في حركات الوارد عند ترك حقل المورد فارغًا. الرصيد لا يُخزَّن هنا: يُشتق دائمًا من الحركات. قبل إضافة صنف جديد ابحث بالاسم أو الباركود (استعلاما «أصناف مكررة محتملة» و«باركودات مكررة» يكشفان التكرار). الصنف غير المستخدم يُعطَّل (نشط = لا) بدل حذفه فتبقى حركاته التاريخية سليمة.");
         Table(x, Movement, "حركات المخزون", "↔",
             "MovementNumber|رقم الحركة|auto(MOV)!;Type|نوع الحركة|choice(وارد/صادر/تسوية)*;MovementDate|تاريخ الحركة|date*;CreatedAt|تاريخ التسجيل|datetime;" +
             "ItemCodeSnapshot|رمز الصنف|text;ItemNameSnapshot|اسم الصنف|text;ItemTypeSnapshot|نوع الصنف|text;UnitSnapshot|الوحدة|text;" +
             "Quantity|الكمية|dec*;BalanceEffect|الأثر على الرصيد|dec;" +
             "Supplier|المورد|text;Recipient|الجهة المستلمة|text;AdjustmentReason|سبب التسوية|text;DocumentNumber|رقم المستند|text;Receiver|المستلم|text;Notes|ملاحظات|long",
             "سجل واحد للحركات بثلاثة أنواع: وارد وصادر وتسوية — ولكل نوع شاشة ونموذج مخصصان يعرضان حقل الكمية باسمه الدقيق (الكمية الواردة/الكمية المصروفة/كمية التسوية). الرصيد المتبقي = إجمالي الوارد − إجمالي الصادر + صافي التسويات، مشتقًا من هذا السجل فقط ولا يُدخَل يدويًا. رقم الحركة وتاريخ التسجيل تلقائيان. لقطات بيانات الصنف (الرمز والاسم والنوع والوحدة) تُختم من بطاقة الصنف عند اختياره، وتُحفظ كما سُجّلت لصنف غير مسجل. BalanceEffect محسوب تلقائيًا. عدة أصناف في سند واحد: اكتب رقم المستند نفسه لعدة حركات فيجمعها استعلام «سندات الوارد/الصادر».");
+        Table(x, Suppliers, "الموردون", "🚚",
+            "Code|رمز المورد|auto(SUP)!;Name|اسم المورد|text*;ContactPerson|مسؤول التواصل|text;Phone|الهاتف|phone;Email|البريد الإلكتروني|email;Address|العنوان|text;IsActive|نشط|bool;Notes|ملاحظات|long",
+            "سجل الموردين المسجلين: يُختار المورد منهم في حركة الوارد (منتقي «المورد المسجل») فيُختم اسمه على الحركة تلقائيًا، أو يُكتب اسم مورد غير مسجل نصيًا. بطاقة المورد تعرض كل وارداته بشبكة ابنة. المورد المرتبط بحركات لا يُحذف (يحفظ التاريخ) — عطّله بدلًا من حذفه.");
+        Table(x, Recipients, "الجهات المستلمة", "🏢",
+            "Code|رمز الجهة|auto(DST)!;Name|اسم الجهة المستلمة|text*;RecipientType|نوع الجهة|choice(فرع داخلي/قسم/عميل/جهة حكومية/أخرى);ContactPerson|مسؤول الاستلام|text;Phone|الهاتف|phone;IsActive|نشط|bool;Notes|ملاحظات|long",
+            "سجل الجهات المستلمة المسجلة (فروع وأقسام وعملاء وجهات): تُختار الجهة في حركة الصادر فيُختم اسمها على الحركة تلقائيًا، أو يُكتب الاسم نصيًا لجهة غير مسجلة. بطاقة الجهة تعرض كل صادراتها بشبكة ابنة. الجهة المرتبطة بحركات لا تُحذف — عطّلها بدلًا من حذفها.");
         Table(x, Settings, "إعدادات المخزون", "🛠",
             "OrganizationName|اسم الجهة|text;WarehouseName|اسم المخزن|text;WarehouseManager|مسؤول المخزن|text;" +
             "DefaultMinStock|الحد الافتراضي للمخزون|dec;DefaultUnit|الوحدة الافتراضية|choice(قطعة/علبة/كرتون/كيلو/لتر/متر/حزمة/طرد);" +
@@ -145,6 +154,10 @@ public static class SmartInventoryTemplate
         // Restrict: an item with movements cannot be deleted (history and balances stay intact);
         // the relation field is optional so movements for unregistered items remain possible.
         Rel(x, Items, Movement, "ItemID", "الصنف");
+        // Parties: optional pickers in movement forms; the text snapshots (Supplier/Recipient) are
+        // stamped from these relations by rules, so printed history survives party edits/deactivation.
+        Rel(x, Suppliers, Movement, "SupplierID", "المورد المسجل");
+        Rel(x, Recipients, Movement, "RecipientID", "الجهة المستلمة المسجلة");
     }
 
     // ================================================================== field tuning
@@ -168,6 +181,8 @@ public static class SmartInventoryTemplate
         x.F(Items, "ReorderPoint").Settings.Min = 0;
         x.F(Items, "CostPrice").Settings.Min = 0;
         x.F(Movement, "MovementNumber").Settings.AutoNumberPadding = 6;
+        x.F(Suppliers, "Code").Settings.AutoNumberPadding = 4;
+        x.F(Recipients, "Code").Settings.AutoNumberPadding = 4;
         x.F(Movement, "MovementDate").DefaultValue = "=TODAY()";
         x.F(Movement, "CreatedAt").DefaultValue = "=NOW()";   // تاريخ التسجيل: يُختم تلقائيًا عند الإنشاء
         x.F(Settings, "DefaultMinStock").Settings.Min = 0;
@@ -180,11 +195,15 @@ public static class SmartInventoryTemplate
         Order(x[Items], "Code", "Name", "Barcode", "ItemType", "Unit", "Location", "CostPrice", "DefaultSupplier", "MinStock", "ReorderPoint", "IsActive", "Notes");
         Order(x[Movement], "MovementNumber", "MovementDate", "CreatedAt", "Type", "ItemID", "ItemCodeSnapshot", "ItemNameSnapshot", "ItemTypeSnapshot", "UnitSnapshot",
             "Quantity", "BalanceEffect", "Supplier", "Recipient", "AdjustmentReason", "DocumentNumber", "Receiver", "Notes");
+        Order(x[Suppliers], "Code", "Name", "ContactPerson", "Phone", "Email", "Address", "IsActive", "Notes");
+        Order(x[Recipients], "Code", "Name", "RecipientType", "ContactPerson", "Phone", "IsActive", "Notes");
         Order(x[Settings], "OrganizationName", "WarehouseName", "WarehouseManager", "DefaultMinStock", "DefaultUnit", "AllowNegativeStock", "PrintHeader", "PrintFooter", "Notes");
         Order(x[OperationLog], "PerformedAt", "Action", "TargetTable", "TargetRecord", "PerformedBy", "Details", "OldValues", "NewValues");
 
         x[Items].DisplayFieldId = x.F(Items, "Name").Id;
         x[Movement].DisplayFieldId = x.F(Movement, "MovementNumber").Id;
+        x[Suppliers].DisplayFieldId = x.F(Suppliers, "Name").Id;
+        x[Recipients].DisplayFieldId = x.F(Recipients, "Name").Id;
         x[Settings].DisplayFieldId = x.F(Settings, "WarehouseName").Id;
         x[OperationLog].DisplayFieldId = x.F(OperationLog, "Action").Id;
 
@@ -195,6 +214,8 @@ public static class SmartInventoryTemplate
         x[Movement].Indexes.Add(Ix(Movement, false, "DocumentNumber", "MovementDate"));
         x[Items].Indexes.Add(Ix(Items, false, "Code"));
         x[Items].Indexes.Add(Ix(Items, false, "Barcode"));
+        x[Suppliers].Indexes.Add(Ix(Suppliers, false, "Code"));
+        x[Recipients].Indexes.Add(Ix(Recipients, false, "Code"));
         x[Movement].Field("MovementDate")!.Indexed = true;
         x[Items].Field("Code")!.Indexed = true;
         x[Items].Field("Barcode")!.Indexed = true;
@@ -222,8 +243,10 @@ public static class SmartInventoryTemplate
         sec.Fields.Add(FF(x, Movement, "UnitSnapshot", "الوحدة"));
         sec.Fields.Add(FF(x, Movement, "Quantity", qtyLabel, required: true));
         sec.Fields.Add(FF(x, Movement, "BalanceEffect", "الأثر على الرصيد", ro: true));
-        sec.Fields.Add(FF(x, Movement, "Supplier", "المورد", hidden: presetType is TypeOut or TypeAdj));
-        sec.Fields.Add(FF(x, Movement, "Recipient", "الجهة المستلمة", hidden: presetType is TypeIn or TypeAdj));
+        sec.Fields.Add(FF(x, Movement, "SupplierID", "المورد المسجل", hidden: presetType is TypeOut or TypeAdj));
+        sec.Fields.Add(FF(x, Movement, "Supplier", "اسم المورد", hidden: presetType is TypeOut or TypeAdj));
+        sec.Fields.Add(FF(x, Movement, "RecipientID", "الجهة المستلمة المسجلة", hidden: presetType is TypeIn or TypeAdj));
+        sec.Fields.Add(FF(x, Movement, "Recipient", "اسم الجهة المستلمة", hidden: presetType is TypeIn or TypeAdj));
         sec.Fields.Add(FF(x, Movement, "AdjustmentReason", "سبب التسوية", hidden: presetType is TypeIn or TypeOut, required: presetType == TypeAdj));
         sec.Fields.Add(FF(x, Movement, "DocumentNumber", "رقم المستند"));
         sec.Fields.Add(FF(x, Movement, "Receiver", presetType == TypeOut ? "المستلم (عند الحاجة)" : "المستلم"));
@@ -238,10 +261,12 @@ public static class SmartInventoryTemplate
     private static FormSet Forms(Ctx x)
     {
         var byTable = new Dictionary<string, FormDef>();
-        foreach (var name in new[] { Items, Settings, OperationLog })
+        foreach (var name in new[] { Items, Suppliers, Recipients, Settings, OperationLog })
             byTable[name] = DesignOps.GenerateForm(x.D, x[name]);
         // item card: the item form carries its full movement ledger as a child grid
         byTable[Items].ChildRelationIds = [x.Rel[$"{Movement}.ItemID"].Id];
+        byTable[Suppliers].ChildRelationIds = [x.Rel[$"{Movement}.SupplierID"].Id];
+        byTable[Recipients].ChildRelationIds = [x.Rel[$"{Movement}.RecipientID"].Id];
         byTable[Items].Width = 760;
         byTable[Settings].AllowDrafts = false;
         byTable[OperationLog].AllowDrafts = false;
@@ -532,6 +557,48 @@ public static class SmartInventoryTemplate
             Limit = 5000
         };
         x.D.Queries.Add(dupBarcodes);
+
+        // suspected duplicate movements: same item snapshot + date + quantity + document recorded
+        // more than once (legitimate repeats stay visible too — the count column flags them for review)
+        var dupMovements = new QueryDef
+        {
+            Name = "حركات محتملة التكرار",
+            TableId = mv.Id,
+            Columns =
+            [
+                Grp("t", "ItemNameSnapshot", "الصنف"),
+                Grp("t", "MovementDate", "تاريخ الحركة"),
+                Grp("t", "Quantity", "الكمية"),
+                Grp("t", "DocumentNumber", "رقم المستند"),
+                Agg("t", "MovementNumber", QueryAggregate.Count, "عدد التكرارات")
+            ],
+            Sort =
+            [
+                new QuerySort { Alias = "t", Field = "ItemNameSnapshot" },
+                new QuerySort { Alias = "t", Field = "MovementDate" }
+            ],
+            Limit = 5000
+        };
+        x.D.Queries.Add(dupMovements);
+
+        // stagnant analysis: movement count per item (0 = never moved) — stock-movement analysis
+        var stagnant = new QueryDef
+        {
+            Name = "أصناف لم تتحرك",
+            TableId = items.Id,
+            Joins = [LeftJoin()],
+            Columns =
+            [
+                Grp("t", "Code", "رقم الصنف"),
+                Grp("t", "Name", "اسم الصنف"),
+                Grp("t", "ItemType", "نوع الصنف"),
+                Grp("t", "Unit", "الوحدة"),
+                Agg("m", "MovementNumber", QueryAggregate.Count, "عدد الحركات")
+            ],
+            Sort = [new QuerySort { Alias = "t", Field = "Code" }],
+            Limit = 5000
+        };
+        x.D.Queries.Add(stagnant);
     }
 
     // ================================================================== reports
@@ -574,6 +641,12 @@ public static class SmartInventoryTemplate
             subtitle: "الأصناف ذات حد أدنى معرّف. لمعرفة المنخفضة فعليًا قارن الرصيد بالحد الأدنى في استعلام «كشف المخزون» — التقرير وحده لا يحسب الرصيد.");
         R("RptAdjustments", "التسويات", Movement, "MovementNumber,MovementDate,ItemNameSnapshot,Quantity,BalanceEffect,AdjustmentReason,DocumentNumber,Receiver,Notes", ConditionNode.Compare("Type", CompareOp.Equals, TypeAdj), "MovementDate", landscape: true,
             subtitle: "كل تسويات المخزون المعتمدة (موجبة للزيادة وسالبة للتصحيح) — تدخل في الرصيد كصافي تسويات.", totals: "Quantity,BalanceEffect");
+        R("RptReceiptVoucher", "سند استلام (وارد)", Movement, "MovementNumber,MovementDate,ItemCodeSnapshot,ItemNameSnapshot,ItemTypeSnapshot,UnitSnapshot,Quantity,Supplier,DocumentNumber,Receiver,CreatedAt,Notes", ConditionNode.Compare("Type", CompareOp.Equals, TypeIn), sort: "DocumentNumber,MovementNumber", group: "DocumentNumber", landscape: true,
+            subtitle: "سند استلام مجمّع برقم المستند: كل أصناف السند الواحد تظهر في قسم واحد قابل للطباعة والتوقيع.", totals: "Quantity");
+        R("RptIssueVoucher", "سند صرف (صادر)", Movement, "MovementNumber,MovementDate,ItemCodeSnapshot,ItemNameSnapshot,ItemTypeSnapshot,UnitSnapshot,Quantity,Recipient,DocumentNumber,Receiver,CreatedAt,Notes", ConditionNode.Compare("Type", CompareOp.Equals, TypeOut), sort: "DocumentNumber,MovementNumber", group: "DocumentNumber", landscape: true,
+            subtitle: "سند صرف مجمّع برقم المستند: كل أصناف السند الواحد تظهر في قسم واحد قابل للطباعة والتوقيع.", totals: "Quantity");
+        R("RptNoMovementItems", "الأصناف التي لم تتحرك", Items, "Code,Name,Barcode,ItemType,Unit,MinStock,ReorderPoint,Notes", sort: "Code",
+            subtitle: "للكشف الفعلي بعدد الحركات (صفر = لم يتحرك أبدًا) راجع استعلام «أصناف لم تتحرك» — هذا التقرير يعرض بطاقات الأصناف نفسها.");
     }
 
     // ================================================================== workflows
@@ -750,8 +823,30 @@ public static class SmartInventoryTemplate
 
         x.D.Rules.Add(new RuleDef
         {
-            Name = "تعبئة المورد الافتراضي", Description = "BeforeSave: عند ترك «المورد» فارغًا في حركة وارد لصنف له مورد افتراضي، يُعبّأ تلقائيًا من بطاقة الصنف (LOOKUP).",
+            Name = "ختم اسم المورد من العلاقة", Description = "BeforeSave: عند اختيار مورد مسجل في حركة وارد يُختم اسمه على حقل «المورد» تلقائيًا (LOOKUP) فيبقى التاريخ مقروءًا حتى لو تغيّرت بيانات المورد لاحقًا.",
             TableId = mv.Id, Triggers = [RuleTrigger.BeforeSave], Priority = 6,
+            Branches = [new RuleBranch
+            {
+                Condition = ConditionNode.Expr("Type=\"وارد\" AND ISEMPTY(Supplier) AND ISNOTEMPTY(SupplierID)"),
+                Effects = [new RuleEffect { Type = RuleEffectType.SetValue, Target = x.F(Movement, "Supplier").Id, Value = "=LOOKUP(\"SupplierID\",\"Name\")" }]
+            }]
+        });
+
+        x.D.Rules.Add(new RuleDef
+        {
+            Name = "ختم اسم الجهة من العلاقة", Description = "BeforeSave: عند اختيار جهة مسجلة في حركة صادر يُختم اسمها على حقل «الجهة المستلمة» تلقائيًا (LOOKUP).",
+            TableId = mv.Id, Triggers = [RuleTrigger.BeforeSave], Priority = 7,
+            Branches = [new RuleBranch
+            {
+                Condition = ConditionNode.Expr("Type=\"صادر\" AND ISEMPTY(Recipient) AND ISNOTEMPTY(RecipientID)"),
+                Effects = [new RuleEffect { Type = RuleEffectType.SetValue, Target = x.F(Movement, "Recipient").Id, Value = "=LOOKUP(\"RecipientID\",\"Name\")" }]
+            }]
+        });
+
+        x.D.Rules.Add(new RuleDef
+        {
+            Name = "تعبئة المورد الافتراضي", Description = "BeforeSave: عند ترك «المورد» فارغًا في حركة وارد لصنف له مورد افتراضي، يُعبّأ تلقائيًا من بطاقة الصنف (LOOKUP).",
+            TableId = mv.Id, Triggers = [RuleTrigger.BeforeSave], Priority = 8,
             Branches = [new RuleBranch
             {
                 Condition = ConditionNode.Expr("Type=\"وارد\" AND ISEMPTY(Supplier)"),
@@ -773,7 +868,7 @@ public static class SmartInventoryTemplate
         x.D.Rules.Add(new RuleDef
         {
             Name = "تأكيد تسجيل الحركة", Description = "AfterSave: إشعار تأكيد ببيانات الحركة المسجلة.",
-            TableId = mv.Id, Triggers = [RuleTrigger.AfterSave], Priority = 7,
+            TableId = mv.Id, Triggers = [RuleTrigger.AfterSave], Priority = 9,
             Branches = [new RuleBranch
             {
                 Condition = null,
@@ -845,13 +940,19 @@ public static class SmartInventoryTemplate
         sc["items"] = ItemsScreen(x, forms.Item);
         sc["in"] = MovementScreen(x, "InboundScreen", "الوارد", "📥", forms.Inbound, TypeIn,
             "اختر الصنف أو اكتب اسمه لغير المسجل، ثم الكمية الواردة والمورد ورقم المستند والمستلم. بنفس رقم المستند لعدة حركات تُبنى سندات وارد متعددة الأصناف (استعلام «سندات الوارد»). الحفظ يحدّث رصيد الصنف فورًا.",
-            "MovementNumber,MovementDate,Type,ItemID,ItemNameSnapshot,Quantity,BalanceEffect,Supplier,DocumentNumber,Receiver,CreatedAt");
+            "MovementNumber,MovementDate,Type,ItemID,ItemNameSnapshot,Quantity,BalanceEffect,Supplier,DocumentNumber,Receiver,CreatedAt", showStatement: true);
         sc["out"] = MovementScreen(x, "OutboundScreen", "الصادر", "📤", forms.Outbound, TypeOut,
             "اختر الصنف والكمية المصروفة والجهة المستلمة ورقم المستند. الحفظ يرفض أي صرف يجعل رصيد الصنف سالبًا (ما لم يُسمح من الإعدادات) — راجع «الكمية المتبقية» في شاشة المخزون قبل الصرف الكبير.",
-            "MovementNumber,MovementDate,Type,ItemID,ItemNameSnapshot,Quantity,BalanceEffect,Recipient,DocumentNumber,Receiver,CreatedAt");
+            "MovementNumber,MovementDate,Type,ItemID,ItemNameSnapshot,Quantity,BalanceEffect,Recipient,DocumentNumber,Receiver,CreatedAt", showStatement: true);
         sc["adj"] = MovementScreen(x, "AdjustmentScreen", "التسويات", "⚖", forms.Adjustment, TypeAdj,
             "التسوية تصحح الرصيد خارج الوارد والصادر: موجبة لزيادة الرصيد (جرد فعلي أكبر) وسالبة لتصحيحه (تلف/نقص). سبب التسوية إلزامي، وكل تسوية تُنشئ مهمة مراجعة لدى أمين المخزن (سير عمل «مراجعة التسويات»). صافي التسويات يدخل في الكمية المتبقية.",
             "MovementNumber,MovementDate,Type,ItemID,ItemNameSnapshot,Quantity,BalanceEffect,AdjustmentReason,DocumentNumber,Receiver,CreatedAt");
+        sc["suppliers"] = PartiesScreen(x, forms.ByTable[Suppliers], Suppliers, "SuppliersScreen", "الموردون", "🚚",
+            "Code,Name,ContactPerson,Phone,Email,Address,IsActive",
+            "اختر موردًا مسجلًا من منتقي «المورد المسجل» داخل حركة الوارد، أو اكتب اسم مورد غير مسجل نصيًا. فتح المورد يعرض كل وارداته. المورد المرتبط بحركات لا يُحذف — عطّله بدلًا من حذفه.");
+        sc["recipients"] = PartiesScreen(x, forms.ByTable[Recipients], Recipients, "RecipientsScreen", "الجهات المستلمة", "🏢",
+            "Code,Name,RecipientType,ContactPerson,Phone,IsActive",
+            "اختر جهة مسجلة من منتقي «الجهة المستلمة المسجلة» داخل حركة الصادر، أو اكتب الاسم نصيًا لجهة غير مسجلة. فتح الجهة يعرض كل صادراتها. الجهة المرتبطة بحركات لا تُحذف — عطّلها بدلًا من حذفها.");
         sc["stock"] = StockScreen(x, forms.Item);
         sc["search"] = SearchScreen(x, forms.Movement);
         sc["settings"] = SettingsScreen(x, forms.ByTable[Settings]);
@@ -859,7 +960,7 @@ public static class SmartInventoryTemplate
         return sc;
     }
 
-    private static ScreenDef MovementScreen(Ctx x, string name, string title, string icon, FormDef form, string type, string hint, string cols)
+    private static ScreenDef MovementScreen(Ctx x, string name, string title, string icon, FormDef form, string type, string hint, string cols, bool showStatement = false)
     {
         var t = x[Movement];
         var s = Screen(x, name, title, icon);
@@ -875,7 +976,16 @@ public static class SmartInventoryTemplate
         Add(Btn("btnExport", 0, 0, 130, "تصدير Excel", A(ActionType.ExportXlsx, ("TableId", t.Id))));
         Add(Btn("btnHome", 0, 0, 130, "⌂ الرئيسية", A(ActionType.OpenScreen, ("ScreenId", x.D.HomeScreenId ?? ""))));
         var filter = ConditionNode.Compare("Type", CompareOp.Equals, type);
-        s.Components.Add(Grid("grid", t, form, 20, 206, 1160, 560, filter, cols));
+        if (showStatement)
+        {
+            // live balance reference under the movements grid: the remaining qty of every item is
+            // visible on the same screen before/while recording (especially before issuing).
+            s.Components.Add(Grid("grid", t, form, 20, 206, 1160, 400, filter, cols));
+            s.Components.Add(QueryGrid("gridStatement", "كشف المخزون — الكمية المتبقية وحالة كل صنف", x.Q["كشف المخزون"], 20, 622, 1160, 240));
+            s.Height = 900;
+        }
+        else
+            s.Components.Add(Grid("grid", t, form, 20, 206, 1160, 560, filter, cols));
         Z(s);
         return s;
     }
@@ -893,6 +1003,19 @@ public static class SmartInventoryTemplate
         s.Title = "إدارة الأصناف";
         s.Components.Add(Hint("lblHint", 720, "فتح الصنف يعرض بطاقته كاملة مع سجل حركاته (وارد/صادر/تسويات). قبل إضافة صنف جديد ابحث بالاسم أو الباركود — استعلاما «أصناف مكررة محتملة» و«باركودات مكررة» يكشفان التكرار بأثر رجعي. الحذف ممنوع للصنف المرتبط بحركات؛ عطّله بدلًا من حذفه للحفاظ على التاريخ."));
         s.Height = 800;
+        Z(s);
+        return s;
+    }
+
+    private static ScreenDef PartiesScreen(Ctx x, FormDef form, string table, string screenName, string title, string icon, string cols, string hint)
+    {
+        var s = DesignOps.GenerateListScreen(x.D, x[table], form);
+        s.Name = screenName; s.Title = title; s.Icon = icon;
+        s.Components.Add(Btn("btnHome", 1040, 16, 140, "⌂ الرئيسية", A(ActionType.OpenScreen, ("ScreenId", x.D.HomeScreenId ?? ""))));
+        if (s.FindComponent("grid") is { } g) { g.Height = 520; g.Props[PropKeys.Columns] = cols; }
+        if (s.FindComponent("lblTitle") is { } l) l.Text = title;
+        s.Components.Add(Hint("lblHint", 660, hint));
+        s.Height = 740;
         Z(s);
         return s;
     }
@@ -1037,6 +1160,8 @@ public static class SmartInventoryTemplate
         DesignOps.AddNav(d, "الوارد", NavTargetType.Screen, sc["in"].Id, "📥", ops);
         DesignOps.AddNav(d, "الصادر", NavTargetType.Screen, sc["out"].Id, "📤", ops);
         DesignOps.AddNav(d, "التسويات", NavTargetType.Screen, sc["adj"].Id, "⚖", ops);
+        DesignOps.AddNav(d, "الموردون", NavTargetType.Screen, sc["suppliers"].Id, "🚚");
+        DesignOps.AddNav(d, "الجهات المستلمة", NavTargetType.Screen, sc["recipients"].Id, "🏢");
         DesignOps.AddNav(d, "المخزون", NavTargetType.Screen, sc["stock"].Id, "∑");
         DesignOps.AddNav(d, "البحث", NavTargetType.Screen, sc["search"].Id, "🔍");
         DesignOps.AddNav(d, "الإعدادات", NavTargetType.Screen, sc["settings"].Id, "🛠");

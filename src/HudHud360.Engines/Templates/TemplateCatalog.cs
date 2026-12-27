@@ -97,7 +97,7 @@ public static class TemplateCatalog
             Build = EduMasterTemplate.Build },
         new() { Id = SmartInventoryTemplate.Id, Name = SmartInventoryTemplate.Name, DefaultSystemName = SmartInventoryTemplate.SystemName,
             Category = "تجارة", Icon = "🤖", Color = "#0B6E4F",
-            Description = "نظام هدهد الذكي لإدارة المخزون: أصناف بباركود وموقع وتكلفة ومورد افتراضي، حركات وارد وصادر وتسويات معتمدة بأسباب موثّقة، رصيد مشتق دائمًا (وارد − صادر + صافي التسويات) بلا تخزين يدوي، منع رصيد سالب بإعداد حقيقي، لقطات صنف وتاريخ تسجيل تلقائيان، تنبيهات انخفاض مصنّفة وكشف تكرار (أسماء/باركودات)، فحص تنبيهات بمخطط كتل ومراجعة تسويات بسير عمل، 17 استعلامًا و15 تقريرًا ولوحة تحكم ذكية. هيكل فقط بلا بيانات تجريبية.",
+            Description = "نظام هدهد الذكي لإدارة المخزون: أصناف بباركود وموقع وتكلفة ومورد افتراضي، حركات وارد وصادر وتسويات معتمدة بأسباب موثّقة، رصيد مشتق دائمًا (وارد − صادر + صافي التسويات) بلا تخزين يدوي، منع رصيد سالب بإعداد حقيقي، لقطات صنف وتاريخ تسجيل تلقائيان، تنبيهات انخفاض مصنّفة وكشف تكرار (أسماء/باركودات)، فحص تنبيهات بمخطط كتل ومراجعة تسويات بسير عمل، 21 استعلامًا و18 تقريرًا ولوحة تحكم ذكية. هيكل فقط بلا بيانات تجريبية.",
             Build = SmartInventoryTemplate.Build },
         // HH-011: this legacy id used to build a fourth, overlapping lightweight warehouse schema.
         // It now delegates to the canonical engine-backed warehouse template so there is exactly one

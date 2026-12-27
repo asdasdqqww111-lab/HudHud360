@@ -455,6 +455,7 @@ public static class HusseinWarehouseTemplate
             Limit = 50
         };
         x.D.Queries.Add(topMoved);
+        x.Q[topMoved.Name] = topMoved; // referenced by the dashboard grid
 
         // daily totals (active movements)
         var daily = new QueryDef

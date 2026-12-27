@@ -102,7 +102,7 @@ public sealed class EduMasterTemplateTests : IDisposable
         Assert.Equal(2, d.Screens.Count(s => s.Kind == ScreenKind.Dashboard));            // الرئيسية + المكتبة
         Assert.Equal(10, d.Reports.Count);
         Assert.Equal(10, d.Queries.Count);
-        Assert.Equal(10, d.Rules.Count);
+        Assert.Equal(12, d.Rules.Count); // 4 رسوم + 2 حضور + 1 طالب + 4 اختبارات (نسبة/تقدير/تفوق/تحذير) + 1 مكتبة
         Assert.Equal(3, d.Workflows.Count);                                                // سير العمل
         Assert.Equal(2, d.BlockGraphs.Count);                                              // استوديو الكتل
         Assert.Equal(7, d.ComplexOperations.Count);                                        // 6 إسقاط/مساعدة + 1 مركبة

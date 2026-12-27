@@ -114,8 +114,9 @@ public static class EduMasterTemplate
     {
         Table(x, Teachers, "المعلمون", "👨‍🏫",
             "Code|رمز المعلم|auto(TCH)!;Name|اسم المعلم|text*;Specialty|التخصص|text;Phone|الهاتف|phone;Email|البريد الإلكتروني|email;" +
-            "HireDate|تاريخ التعيين|date;MonthlySalary|الراتب الشهري|money;IsActive|نشط|bool;Rating|التقييم|rating;Photo|الصورة|image;Bio|نبذة|long;Notes|ملاحظات|long",
-            "جدول المعلمين: لاحظ تنوّع أنواع الحقول — نصي وبريدي وهاتفي وتاريخ ومالي ومنطقي وتقييم بالنجوم وصورة. الرمز يُولَّد تلقائيًا (auto) وفريد (!).");
+            "HireDate|تاريخ التعيين|date;MonthlySalary|الراتب الشهري|money;IsActive|نشط|bool;Rating|التقييم|rating;" +
+            "Level|المستوى|formula(IF([Rating]>=4,\"خبير\",IF([Rating]>=3,\"متقدم\",IF([Rating]>0,\"مبتدئ\",\"جديد\"))));Photo|الصورة|image;Bio|نبذة|long;Notes|ملاحظات|long",
+            "جدول المعلمين: لاحظ تنوّع أنواع الحقول — نصي وبريدي وهاتفي وتاريخ ومالي ومنطقي وتقييم بالنجوم وصورة. الرمز يُولَّد تلقائيًا (auto) وفريد (!). حقل «المستوى» صيغة (Formula) عرضية من التقييم: تُحسب عند العرض فقط ولا تُخزّن ولا تُستعلم — قارن بحقلي النسبة/التقدير في الاختبارات المحسوبين بالقواعد والمخزّنين.");
         Table(x, Subjects, "المواد الدراسية", "📚",
             "Name|اسم المادة|text*!;Code|رمز المادة|text;WeeklyHours|الحصص الأسبوعية|int;Stage|المرحلة|choice(ابتدائي/متوسط/ثانوي);Notes|ملاحظات|long",
             "المواد: الاسم فريد إجباري (النجمة * تعني مطلوبًا وعلامة ! تعني فريدًا في لغة مواصفات الحقول).");
@@ -133,10 +134,10 @@ public static class EduMasterTemplate
             "الحضور اليومي: علاقة «الطالب» بحذف متسلسل (Cascade) — حذف الطالب يحذف سجلات حضوره. قواعد: التأخير بلا دقائق يُمنع، وحقل الدقائق يختفي من النموذج عند غير المتأخر.");
         Table(x, Exams, "نتائج الاختبارات", "📝",
             "ExamName|الاختبار|text*;ExamDate|تاريخ الاختبار|date;Score|الدرجة|dec*;" +
-            "MaxScore|الدرجة العظمى|dec;Percentage|النسبة المئوية|formula(IF([MaxScore] > 0, ROUND([Score] / [MaxScore] * 100, 1), 0));" +
-            "GradeLetter|التقدير|formula(IF([MaxScore]=0,\"—\",IF([Score]/[MaxScore]>=0.9,\"ممتاز\",IF([Score]/[MaxScore]>=0.8,\"جيد جدًا\",IF([Score]/[MaxScore]>=0.7,\"جيد\",IF([Score]/[MaxScore]>=0.6,\"مقبول\",\"يحتاج دعم\"))))));" +
+            "MaxScore|الدرجة العظمى|dec;Percentage|النسبة المئوية|dec;" +
+            "GradeLetter|التقدير|text;" +
             "Notes|ملاحظات|text",
-            "الاختبارات: حقسان محسوبان بصيغة (Formula) على مستوى الحقل نفسه — النسبة والتقدير، ولا يُخزّن تدخّل بشري فيهما. قارن مع حقول الرسوم المحسوبة بالقواعد (NetFee/Remaining/Status).");
+            "الاختبارات: النسبة والتقدير محسومان بقاعدتين (BeforeSave) ومخزّنان للقراءة فقط — صُمّما هكذا لأن صيغ الحقول (Formula) غير مخزنة فلا تُجمّع في الاستعلامات؛ قارن بحقل «Level» لدى المعلمين وهو صيغة عرض فقط لا يُستعلم. حقول الرسوم (NetFee/Remaining/Status) مثال ثالث على الحساب بالقواعد.");
         Table(x, Fees, "الرسوم والمدفوعات", "💳",
             "FeeType|نوع الرسم|choice(أقساط دراسية/مواصلات/أنشطة/كتب وأدوات/أخرى)*;Term|الفصل الدراسي|text;" +
             "Amount|المبلغ الإجمالي|money*;DiscountPct|نسبة الخصم %|dec;LateDays|أيام التأخير|int;PaidAmount|المبلغ المدفوع|money;" +
@@ -219,7 +220,7 @@ public static class EduMasterTemplate
         ReadOnly(x[BookMovements], "BalanceEffect", "MovementNumber");
         ReadOnly(x[Teachers], "Code"); ReadOnly(x[Students], "Number"); ReadOnly(x[Books], "Code");
 
-        Order(x[Teachers], "Code", "Name", "Specialty", "Phone", "Email", "HireDate", "MonthlySalary", "IsActive", "Rating", "Photo", "Bio", "Notes");
+        Order(x[Teachers], "Code", "Name", "Specialty", "Phone", "Email", "HireDate", "MonthlySalary", "IsActive", "Rating", "Level", "Photo", "Bio", "Notes");
         Order(x[Subjects], "Name", "Code", "WeeklyHours", "Stage", "Notes");
         Order(x[Classes], "Name", "Stage", "Room", "Capacity", "TeacherID", "AcademicYear", "Notes");
         Order(x[Students], "Number", "Name", "BirthDate", "Gender", "ClassID", "GuardianName", "GuardianPhone", "EnrollmentDate", "IsActive", "Photo", "Notes");
@@ -380,11 +381,27 @@ public static class EduMasterTemplate
             "COALESCE([AbsentCount],0)>=3",
             ("AbsentCount", OperationType.Decimal));
 
-        // عملية مساعدة تُستدعى من العملية المركبة أدناه (عقدة Call)
-        var lateFee = Make("LateFee", "رسوم التأخير", "LateFee",
-            "عملية مساعدة: 5% من الصافي إذا تجاوز التأخير 14 يومًا وإلا صفر. تُستدعى من عملية «فاتورة الرسوم النهائية» بعقدة Call.",
-            "IF(COALESCE([LateDays],0)>14,ROUND(COALESCE([Net],0)*0.05,2),0)",
-            ("Net", OperationType.Decimal), ("LateDays", OperationType.Decimal));
+        // عملية مساعدة تُستدعى من العملية المركبة أدناه (عقدة Call): تكتب ناتجها في متغير Shared
+        // لأن عقدة الاستدعاء تُعيد قاموس مخرجات العملية المستدعاة كاملًا لا قيمة مفردة واحدة.
+        var lfStart = new OperationNode { Kind = OperationKind.Start, Name = "بداية" };
+        var lfSet = new OperationNode { Kind = OperationKind.Set, Name = "حساب الرسوم", Target = "FeeOut", Expression = "IF(COALESCE([LateDays],0)>14,ROUND(COALESCE([Net],0)*0.05,2),0)" };
+        var lfRet = new OperationNode { Kind = OperationKind.Return, Name = "إنهاء" };
+        lfStart.Next = lfSet.Id; lfSet.Next = lfRet.Id;
+        var lateFee = new ComplexOperation
+        {
+            Name = "رسوم التأخير", EnglishName = "LateFee",
+            Description = "عملية مساعدة: 5% من الصافي إذا تجاوز التأخير 14 يومًا وإلا صفر. تُستدعى من «فاتورة الرسوم النهائية» وتكتب ناتجها في متغير Shared (FeeOut) يقرؤه المستدعي بعد عودة الاستدعاء — النمط الرسمي لتمرير القيم بين العمليات.",
+            Category = "تعليمي", Status = OperationStatus.Published, MaxRows = 10000,
+            Variables =
+            [
+                new() { Name = "Net", Type = OperationType.Decimal, Scope = OperationScope.Input },
+                new() { Name = "LateDays", Type = OperationType.Decimal, Scope = OperationScope.Input },
+                new() { Name = "FeeOut", Type = OperationType.Decimal, Scope = OperationScope.Shared }
+            ],
+            Nodes = [lfStart, lfSet, lfRet]
+        };
+        x.D.ComplexOperations.Add(lateFee);
+        x.Ops["LateFee"] = lateFee;
 
         // العملية المركبة الكاملة: Start ← Validate ← Set ← Call ← Set ← Return(متغير مخرج)
         var start = new OperationNode { Kind = OperationKind.Start, Name = "بداية" };
@@ -392,16 +409,16 @@ public static class EduMasterTemplate
         var setNet = new OperationNode { Kind = OperationKind.Set, Name = "الصافي بعد الخصم", Target = "Net", Expression = "[Amount]*(1-[DiscountPct]/100)" };
         var callFee = new OperationNode
         {
-            Kind = OperationKind.Call, Name = "حساب رسوم التأخير", Reference = lateFee.OperationId, Target = "Fee",
+            Kind = OperationKind.Call, Name = "حساب رسوم التأخير", Reference = lateFee.OperationId, Target = "CallResult",
             Bindings = new Dictionary<string, string> { ["Net"] = "[Net]", ["LateDays"] = "[LateDays]" }
         };
-        var setTotal = new OperationNode { Kind = OperationKind.Set, Name = "الإجمالي النهائي", Target = "Total", Expression = "[Net]+[Fee]" };
+        var setTotal = new OperationNode { Kind = OperationKind.Set, Name = "الإجمالي النهائي", Target = "Total", Expression = "[Net]+[FeeOut]" };
         var ret = new OperationNode { Kind = OperationKind.Return, Name = "إرجاع الإجمالي", Target = "Total" };
         start.Next = validate.Id; validate.Next = setNet.Id; setNet.Next = callFee.Id; callFee.Next = setTotal.Id; setTotal.Next = ret.Id;
         var invoice = new ComplexOperation
         {
             Name = "فاتورة الرسوم النهائية", EnglishName = "FinalInvoice",
-            Description = "عملية مركبة متعددة العقد تشغّلها أزرار شاشة الرسوم: تتحقق من المدخلات (Validate)، تحسب الصافي (Set)، تستدعي عملية «رسوم التأخير» (Call)، ثم تجمع وتعيد متغير الإخراج Total. مدخلاتها تُملأ تلقائيًا من حقول سجل الرسم عند التشغيل من الزر.",
+            Description = "عملية مركبة متعددة العقد تشغّلها أزرار شاشة الرسوم: تتحقق من المدخلات (Validate)، تحسب الصافي (Set)، تستدعي عملية «رسوم التأخير» (Call) وتقرأ متغيرها المشترك FeeOut، ثم تجمع وتعيد متغير الإخراج Total. مدخلاتها تُملأ من حقول سجل الرسم عند التشغيل من الزر (Args).",
             Category = "تعليمي", Status = OperationStatus.Published, MaxRows = 10000,
             Variables =
             [
@@ -409,7 +426,8 @@ public static class EduMasterTemplate
                 new() { Name = "DiscountPct", Type = OperationType.Decimal, Scope = OperationScope.Input },
                 new() { Name = "LateDays", Type = OperationType.Decimal, Scope = OperationScope.Input },
                 new() { Name = "Net", Type = OperationType.Decimal, Scope = OperationScope.Local },
-                new() { Name = "Fee", Type = OperationType.Decimal, Scope = OperationScope.Local },
+                new() { Name = "FeeOut", Type = OperationType.Decimal, Scope = OperationScope.Shared },
+                new() { Name = "CallResult", Type = OperationType.Text, Scope = OperationScope.Local },
                 new() { Name = "Total", Type = OperationType.Decimal, Scope = OperationScope.Output }
             ],
             Nodes = [start, validate, setNet, callFee, setTotal, ret]
@@ -667,7 +685,7 @@ public static class EduMasterTemplate
         R("RptAbsence", "كشف الغياب", Attendance, "AttendanceDate,StudentID,Notes", ConditionNode.Compare("Status", CompareOp.Equals, "غائب"), "AttendanceDate", landscape: true,
             subtitle: "كل سجلات الغياب (مرشح حالة = غائب).");
         R("RptExamResults", "نتائج الاختبارات", Exams, "ExamDate,ExamName,StudentID,Score,MaxScore,Percentage,GradeLetter", sort: "SubjectID,ExamDate", group: "SubjectID", landscape: true, totals: "Score",
-            subtitle: "نتائج مجمّعة حسب المادة؛ النسبة والتقدير محسوبان بصيغة الحقل تلقائيًا.");
+            subtitle: "نتائج مجمّعة حسب المادة؛ النسبة والتقدير محسومان بالقواعد ويُخزّنان.");
         R("RptSubjectStats", "إحصاءات المواد", Exams, "SubjectID,Score,Percentage", sort: "SubjectID", group: "SubjectID", totals: "Score,Percentage",
             subtitle: "ملخص كل مادة: مجموع الدرجات والنسب. للمتوسطات والأعلى/الأدنى استخدم استعلام «إحصاءات المواد».");
         R("RptFeesDue", "الرسوم المستحقة", Fees, "StudentID,FeeType,Term,NetFee,PaidAmount,Remaining,Status", ConditionNode.Compare("Remaining", CompareOp.GreaterThan, "0"), "StudentID", landscape: true, totals: "NetFee,PaidAmount,Remaining",
@@ -840,6 +858,20 @@ public static class EduMasterTemplate
             ]
         });
 
+        // --- الاختبارات: النسبة والتقدير محسومان هنا ومخزّنان (للاستعلام والتجميع لاحقًا)
+        x.D.Rules.Add(new RuleDef
+        {
+            Name = "حساب نسبة الاختبار", Description = "BeforeSave: النسبة = الدرجة/العظمى × 100 مقربة لمنزلة واحدة (0 إن كانت العظمى صفرًا). حقل مخزّن للقراءة فقط ليُستعلم ويُجمّع.",
+            TableId = x[Exams].Id, Triggers = [RuleTrigger.BeforeSave], Priority = 1,
+            Branches = [new RuleBranch { Condition = null, Effects = [new RuleEffect { Type = RuleEffectType.SetValue, Target = x.F(Exams, "Percentage").Id, Value = "=IF(MaxScore>0,ROUND(Score/MaxScore*100,1),0)" }] }]
+        });
+        x.D.Rules.Add(new RuleDef
+        {
+            Name = "حساب تقدير الاختبار", Description = "BeforeSave: تقدير نصي من النسبة (ممتاز 90+ ... يحتاج دعم دون 60) — عتبات صريحة قابلة للتعديل من استوديو القواعد.",
+            TableId = x[Exams].Id, Triggers = [RuleTrigger.BeforeSave], Priority = 2,
+            Branches = [new RuleBranch { Condition = null, Effects = [new RuleEffect { Type = RuleEffectType.SetValue, Target = x.F(Exams, "GradeLetter").Id, Value = "=IF(COALESCE(MaxScore,0)=0,\"—\",IF(Score/MaxScore>=0.9,\"ممتاز\",IF(Score/MaxScore>=0.8,\"جيد جدًا\",IF(Score/MaxScore>=0.7,\"جيد\",IF(Score/MaxScore>=0.6,\"مقبول\",\"يحتاج دعم\")))))" }] }]
+        });
+
         // --- الحضور: منع التأخير بلا دقائق + إخفاء/إظهار حقل الدقائق في النموذج
         x.D.Rules.Add(new RuleDef
         {
@@ -873,9 +905,8 @@ public static class EduMasterTemplate
             TableId = x[Students].Id, Triggers = [RuleTrigger.BeforeSave], Priority = 1,
             Branches = [new RuleBranch
             {
-                Condition = ConditionNode.All(
-                    ConditionNode.Compare("IsActive", CompareOp.Equals, "true"),
-                    ConditionNode.Compare("GuardianPhone", CompareOp.IsEmpty, null)),
+                // تعبير شرطي بدل مقارنة Equals على قيمة منطقية (مقارنة القواعد لا تساوي true النصية بقيمة منطقية)
+                Condition = ConditionNode.Expr("IsActive AND LEN(GuardianPhone)=0"),
                 Effects = [new RuleEffect { Type = RuleEffectType.BlockSave, Message = "هاتف ولي الأمر مطلوب لكل طالب نشط. املأ الحقل أو عطّل «نشط» للطالب المؤرشف." }]
             }]
         });
@@ -993,7 +1024,7 @@ public static class EduMasterTemplate
             "حقل «دقائق التأخير» يظهر في النموذج عند اختيار «متأخر» فقط (قاعدة Show/Hide) ويُمنع الحفظ بلا دقائق عند التأخير (قاعدة BlockSave). سير عمل «متابعة الغياب» يشتعل تلقائيًا عند تسجيل غائب.");
         sc["exams"] = TypedList(x, "ExamsScreen", "نتائج الاختبارات", "📝", x[Exams], forms.Exam,
             "StudentID,SubjectID,ExamName,ExamDate,Score,MaxScore,Percentage,GradeLetter",
-            "النسبة والتقدير محسومان بصيغة الحقل (Formula) ولا يُعدّلان. نسبة 90% فأكثر ترسل إشعار تهنئة (قاعدة Notify)، والدرجة فوق العظمى تُنبّه برسالة غير مانعة (ShowMessage).");
+            "النسبة والتقدير محسومان بقاعدتين عند الحفظ (حقول للقراءة فقط) ليُخزّنا ويُستعلما. نسبة 90% فأكثر ترسل إشعار تهنئة (قاعدة Notify)، والدرجة فوق العظمى تُنبّه برسالة غير مانعة (ShowMessage).");
         sc["fees"] = TypedList(x, "FeesScreen", "الرسوم والمدفوعات", "💳", x[Fees], forms.Fee,
             "StudentID,FeeType,Term,Amount,DiscountPct,LateDays,PaidAmount,NetFee,Remaining,Status",
             "الحقول «الصافي/المتبقي/الحالة» محسوبة بثلاث قواعد متتالية عند كل حفظ. جرّب زري «حساب الفاتورة النهائية» (عملية مركبة) و«طلب اعتماد الفاتورة» (سير عمل يدوي) في الشريط العلوي.");

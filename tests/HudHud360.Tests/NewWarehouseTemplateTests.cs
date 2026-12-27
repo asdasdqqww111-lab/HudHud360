@@ -631,14 +631,21 @@ public sealed class NewWarehouseTemplateTests : IDisposable
         // stock statement: per-item totals + derived balance + operation status column
         var st = _sys.Context.Design.Queries.Single(x => x.Name == "كشف المخزون");
         var byCode = _sys.Queries.Run(_admin, st).Rows.ToDictionary(r => Values.Text(r[0]), r => r);
-        Assert.Equal(50m, Convert.ToDecimal(byCode[CodeOf(ok)][6] ?? 0m));   // إجمالي الوارد
-        Assert.Equal(0m, Convert.ToDecimal(byCode[CodeOf(ok)][7] ?? 0m));    // إجمالي الصادر (none -> null/0)
-        Assert.Equal(50m, Convert.ToDecimal(byCode[CodeOf(ok)][8] ?? 0m));   // الكمية المتبقية
-        Assert.Equal("متوفر", Values.Text(byCode[CodeOf(ok)][10]));
-        Assert.Equal("منخفض", Values.Text(byCode[CodeOf(low)][10]));
-        Assert.Equal("وصل إلى حد إعادة الطلب", Values.Text(byCode[CodeOf(reo)][10]));
-        Assert.Equal("رصيد صفري", Values.Text(byCode[CodeOf(zero)][10]));
-        Assert.Equal("رصيد سالب", Values.Text(byCode[CodeOf(neg)][10]));
+        // every registered item is listed, even one-directional ones (balance 50, in only)
+        Assert.Equal(50m, Convert.ToDecimal(byCode[CodeOf(ok)][6] ?? 0m));   // الكمية المتبقية
+        Assert.Equal("متوفر", Values.Text(byCode[CodeOf(ok)][8]));
+        Assert.Equal("منخفض", Values.Text(byCode[CodeOf(low)][8]));
+        Assert.Equal("وصل إلى حد إعادة الطلب", Values.Text(byCode[CodeOf(reo)][8]));
+        Assert.Equal("رصيد صفري", Values.Text(byCode[CodeOf(zero)][8]));
+        Assert.Equal("رصيد سالب", Values.Text(byCode[CodeOf(neg)][8]));
+
+        // per-direction totals stay available through their dedicated queries (zero item moved both ways)
+        var inQ = _sys.Context.Design.Queries.Single(x => x.Name == "إجمالي الوارد للصنف");
+        var inRow = _sys.Queries.Run(_admin, inQ).Rows.Single(r => Values.Text(r[0]) == CodeOf(zero));
+        Assert.Equal(5m, Convert.ToDecimal(inRow[2] ?? 0m));
+        var outQ = _sys.Context.Design.Queries.Single(x => x.Name == "إجمالي الصادر للصنف");
+        var outRow = _sys.Queries.Run(_admin, outQ).Rows.Single(r => Values.Text(r[0]) == CodeOf(zero));
+        Assert.Equal(5m, Convert.ToDecimal(outRow[2] ?? 0m));
 
         // dashboard alert grids + stock statement grid are wired to the queries
         var home = _sys.Context.Design.Screens.Single(s => s.Name == "NewWarehouseHome");

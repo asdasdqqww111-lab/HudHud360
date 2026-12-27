@@ -352,7 +352,7 @@ public static class NewWarehouseTemplate
         var items = x[Items]; var mv = x[Movement];
         s.Components.Add(Title("المخزون"));
         s.Components.Add(Hint("lblHint", 104,
-            "الأرصدة تُحسب مباشرةً من حركات المخزون (وارد ناقص صادر) ولا تُخزَّن كقيمة قابلة للتعديل. «كشف المخزون» أسفله يعرض لكل صنف: إجمالي الوارد والصادر والكمية المتبقية وحالة المخزون. النقر المزدوج على صنف في جدول الأصناف يفتح بطاقته مع سجل حركاته."));
+            "الأرصدة تُحسب مباشرةً من حركات المخزون (وارد ناقص صادر) ولا تُخزَّن كقيمة قابلة للتعديل. «كشف المخزون» أسفله يعرض لكل صنف الكمية المتبقية وحالة المخزون؛ ولإجمالي الوارد والصادر لكل صنف استخدم استعلامي «إجمالي الوارد للصنف» و«إجمالي الصادر للصنف». النقر المزدوج على صنف في جدول الأصناف يفتح بطاقته مع سجل حركاته."));
         ConditionNode Type(string v) => ConditionNode.Compare("Type", CompareOp.Equals, v);
         var kIn = Kpi("kpiIn", 20, 160, "إجمالي الوارد", mv, AggregateKind.Sum, "Quantity", Type(TypeIn), "📥");
         var kOut = Kpi("kpiOut", 310, 160, "إجمالي الصادر", mv, AggregateKind.Sum, "Quantity", Type(TypeOut), "📤");
@@ -369,7 +369,7 @@ public static class NewWarehouseTemplate
         byMonth.Props[PropKeys.ValueFieldId] = mv.Field("Quantity")!.Id; byMonth.Props[PropKeys.GroupFieldId] = mv.Field("MovementDate")!.Id;
         byMonth.Props[PropKeys.ChartType] = "Line"; byMonth.Props[PropKeys.Period] = "month";
         s.Components.AddRange([kIn, kOut, kNet, kMov, kItems, byType, byMonth]);
-        s.Components.Add(QueryGrid("gridStockStatement", "كشف المخزون — لكل صنف: الوارد والصادر والمتبقي والحالة", x.Q["كشف المخزون"], 20, 730, 1160, 300));
+        s.Components.Add(QueryGrid("gridStockStatement", "كشف المخزون — الكمية المتبقية وحالة كل صنف", x.Q["كشف المخزون"], 20, 730, 1160, 300));
         s.Components.Add(Grid("gridItems", items, itemForm, 20, 1050, 1160, 300, columns: "Code,Name,ItemType,Unit,MinStock,ReorderPoint,Notes", readOnly: true));
         s.Height = 1380;
         Z(s);
@@ -544,21 +544,17 @@ public static class NewWarehouseTemplate
             Inputs = { ["Balance"] = "m.BalanceEffect", ["MinStock"] = "t.MinStock", ["ReorderPoint"] = "t.ReorderPoint" }
         };
         QueryColumn Grp(string alias, string field, string caption) => new() { Alias = alias, Field = field, GroupBy = true, Caption = caption };
+        // NOTE: alias Filters land in SQL WHERE, which would drop items having movements in only
+        // one direction; the statement therefore uses one unfiltered LEFT JOIN (derived balance).
+        // Per-direction totals live in the dedicated «إجمالي الوارد/الصادر للصنف» queries.
         var statement = new QueryDef
         {
             Name = "كشف المخزون",
             TableId = items.Id,
             Joins =
             [
-                new QueryJoin { Alias = "mi", TableId = mv.Id, FromAlias = "t", RelationFieldId = x.Rel[$"{Movement}.ItemID"].ForeignKeyFieldId!, Kind = JoinKind.Left },
-                new QueryJoin { Alias = "mo", TableId = mv.Id, FromAlias = "t", RelationFieldId = x.Rel[$"{Movement}.ItemID"].ForeignKeyFieldId!, Kind = JoinKind.Left },
                 new QueryJoin { Alias = "m", TableId = mv.Id, FromAlias = "t", RelationFieldId = x.Rel[$"{Movement}.ItemID"].ForeignKeyFieldId!, Kind = JoinKind.Left }
             ],
-            Filters = new Dictionary<string, ConditionNode>
-            {
-                ["mi"] = ConditionNode.Compare("Type", CompareOp.Equals, TypeIn),
-                ["mo"] = ConditionNode.Compare("Type", CompareOp.Equals, TypeOut)
-            },
             Columns =
             [
                 Grp("t", "Code", "رقم الصنف"),
@@ -567,8 +563,6 @@ public static class NewWarehouseTemplate
                 Grp("t", "Unit", "الوحدة"),
                 Grp("t", "MinStock", "الحد الأدنى"),
                 Grp("t", "ReorderPoint", "حد إعادة الطلب"),
-                new QueryColumn { Alias = "mi", Field = "Quantity", Aggregate = QueryAggregate.Sum, Caption = "إجمالي الوارد" },
-                new QueryColumn { Alias = "mo", Field = "Quantity", Aggregate = QueryAggregate.Sum, Caption = "إجمالي الصادر" },
                 new QueryColumn { Alias = "m", Field = "BalanceEffect", Aggregate = QueryAggregate.Sum, Caption = "الكمية المتبقية" },
                 Grp("t", "Notes", "ملاحظات"),
                 new QueryColumn { Caption = "حالة المخزون", Operation = StockInputs() }
@@ -719,21 +713,21 @@ public static class NewWarehouseTemplate
 
         Make("StockStatus", "حالة المخزون", "StockStatus",
             "تصنيف حالة مخزون صنف من رصيده وحدوده: سالب ← صفري ← منخفض ← حد إعادة الطلب ← متوفر. اضبط حد إعادة الطلب أكبر من أو مساويًا للحد الأدنى لتمييز الحالات؛ وقيمة حد إعادة الطلب صفرًا تُلغي حالة حد إعادة الطلب.",
-            "IF([Balance]<0,\"رصيد سالب\",IF([Balance]=0,\"رصيد صفري\",IF([Balance]<=[MinStock],\"منخفض\",IF([Balance]<=[ReorderPoint],\"وصل إلى حد إعادة الطلب\",\"متوفر\"))))",
+            "IF(COALESCE([Balance],0)<0,\"رصيد سالب\",IF(COALESCE([Balance],0)=0,\"رصيد صفري\",IF(COALESCE([Balance],0)<=COALESCE([MinStock],0),\"منخفض\",IF(COALESCE([Balance],0)<=COALESCE([ReorderPoint],0),\"وصل إلى حد إعادة الطلب\",\"متوفر\"))))",
             "الحالة");
 
         Make("IsLow", "صنف منخفض المخزون؟", "IsLowStock",
             "مرشح تنبيه لوحة التحكم: رصيد موجب لا يتجاوز الحد الأدنى للمخزون.",
-            "[Balance]>0 AND [Balance]<=[MinStock]", "النتيجة");
+            "COALESCE([Balance],0)>0 AND COALESCE([Balance],0)<=COALESCE([MinStock],0)", "النتيجة");
         Make("IsReorder", "صنف وصل إلى حد إعادة الطلب؟", "IsReorderPoint",
             "مرشح تنبيه لوحة التحكم: رصيد موجب فوق الحد الأدنى ولا يتجاوز حد إعادة الطلب.",
-            "[Balance]>0 AND [Balance]>[MinStock] AND [Balance]<=[ReorderPoint]", "النتيجة");
+            "COALESCE([Balance],0)>0 AND COALESCE([Balance],0)>COALESCE([MinStock],0) AND COALESCE([Balance],0)<=COALESCE([ReorderPoint],0)", "النتيجة");
         Make("IsZero", "صنف ذو رصيد صفري؟", "IsZeroBalance",
             "مرشح تنبيه لوحة التحكم: الرصيد صفر تمامًا.",
-            "[Balance]=0", "النتيجة");
+            "COALESCE([Balance],0)=0", "النتيجة");
         Make("IsNegative", "صنف ذو رصيد سالب؟", "IsNegativeBalance",
             "مرشح تنبيه لوحة التحكم: الرصيد سالب (لا يظهر إلا عند السماح بالرصيد السالب من الإعدادات).",
-            "[Balance]<0", "النتيجة");
+            "COALESCE([Balance],0)<0", "النتيجة");
     }
 
 

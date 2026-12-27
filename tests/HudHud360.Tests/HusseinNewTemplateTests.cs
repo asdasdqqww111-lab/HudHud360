@@ -415,8 +415,8 @@ public sealed class HusseinNewTemplateTests : IDisposable
 
         var open = Doc("رصيد افتتاحي", "2026-01-01");
         Line(open, a, 7);
-        await Assert.ThrowsAny<Exception>(() => _sys.Records.Delete(_admin, T(Items), a, "حذف مرتبط بسطور"));
-        await Assert.ThrowsAny<Exception>(() => _sys.Records.Delete(_admin, T(Docs), open, "حذف مرتبط بتفاصيل"));
+        Assert.ThrowsAny<Exception>(() => _sys.Records.Delete(_admin, T(Items), a, "حذف مرتبط بسطور"));
+        Assert.ThrowsAny<Exception>(() => _sys.Records.Delete(_admin, T(Docs), open, "حذف مرتبط بتفاصيل"));
         await Approve(open);
         Assert.ThrowsAny<Exception>(() => _sys.Records.Delete(_admin, T(Items), a, "حذف مرتبط بحركات"));
         Assert.ThrowsAny<Exception>(() => Save(Items, new() { ["IsActive"] = false }, id: a)); // balance > 0: deactivation blocked

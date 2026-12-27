@@ -700,9 +700,10 @@ public static class NewWarehouseTemplate
                 MaxRows = 10000, // platform cap (Plan validation: 1-10000); queries limit at 5000 rows
                 Variables =
                 [
-                    new() { Name = "Balance", Type = OperationType.Decimal, Scope = OperationScope.Input },
-                    new() { Name = "MinStock", Type = OperationType.Decimal, Scope = OperationScope.Input },
-                    new() { Name = "ReorderPoint", Type = OperationType.Decimal, Scope = OperationScope.Input }
+                    // Nullable: aggregate inputs are NULL for items that never moved (LEFT JOIN sums)
+                    new() { Name = "Balance", Type = OperationType.Decimal, Scope = OperationScope.Input, Nullable = true },
+                    new() { Name = "MinStock", Type = OperationType.Decimal, Scope = OperationScope.Input, Nullable = true },
+                    new() { Name = "ReorderPoint", Type = OperationType.Decimal, Scope = OperationScope.Input, Nullable = true }
                 ],
                 Nodes = [start, ret]
             };

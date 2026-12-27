@@ -347,7 +347,7 @@ public static class EduMasterTemplate
             {
                 Name = name, EnglishName = english, Description = description,
                 Category = "تعليمي", Status = OperationStatus.Published, MaxRows = 10000, // حد المنصة: 1–10000
-                Variables = inputs.Select(i => new OperationVariable { Name = i.Name, Type = i.Type, Scope = OperationScope.Input }).ToList(),
+                Variables = inputs.Select(i => new OperationVariable { Name = i.Name, Type = i.Type, Scope = OperationScope.Input, Nullable = true }).ToList(), // تجميعات LEFT JOIN قد تكون NULL (صف بلا حركات)
                 Nodes = [start, ret]
             };
             x.D.ComplexOperations.Add(op);
@@ -395,7 +395,7 @@ public static class EduMasterTemplate
             Variables =
             [
                 new() { Name = "Net", Type = OperationType.Decimal, Scope = OperationScope.Input },
-                new() { Name = "LateDays", Type = OperationType.Decimal, Scope = OperationScope.Input },
+                new() { Name = "LateDays", Type = OperationType.Decimal, Scope = OperationScope.Input, Nullable = true },
                 new() { Name = "FeeOut", Type = OperationType.Decimal, Scope = OperationScope.Shared }
             ],
             Nodes = [lfStart, lfSet, lfRet]
@@ -422,12 +422,12 @@ public static class EduMasterTemplate
             Category = "تعليمي", Status = OperationStatus.Published, MaxRows = 10000,
             Variables =
             [
-                new() { Name = "Amount", Type = OperationType.Decimal, Scope = OperationScope.Input },
-                new() { Name = "DiscountPct", Type = OperationType.Decimal, Scope = OperationScope.Input },
-                new() { Name = "LateDays", Type = OperationType.Decimal, Scope = OperationScope.Input },
+                new() { Name = "Amount", Type = OperationType.Decimal, Scope = OperationScope.Input, Nullable = true },
+                new() { Name = "DiscountPct", Type = OperationType.Decimal, Scope = OperationScope.Input, Nullable = true },
+                new() { Name = "LateDays", Type = OperationType.Decimal, Scope = OperationScope.Input, Nullable = true },
                 new() { Name = "Net", Type = OperationType.Decimal, Scope = OperationScope.Local },
                 new() { Name = "FeeOut", Type = OperationType.Decimal, Scope = OperationScope.Shared },
-                new() { Name = "CallResult", Type = OperationType.String, Scope = OperationScope.Local },
+                new() { Name = "CallResult", Type = OperationType.Dictionary, Scope = OperationScope.Local }, // عقدة Call تُعيد قاموس المخرجات كاملًا
                 new() { Name = "Total", Type = OperationType.Decimal, Scope = OperationScope.Output }
             ],
             Nodes = [start, validate, setNet, callFee, setTotal, ret]

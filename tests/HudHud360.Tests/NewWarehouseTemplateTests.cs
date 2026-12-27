@@ -647,6 +647,12 @@ public sealed class NewWarehouseTemplateTests : IDisposable
         var outRow = _sys.Queries.Run(_admin, outQ).Rows.Single(r => Values.Text(r[0]) == CodeOf(zero));
         Assert.Equal(5m, Convert.ToDecimal(outRow[2] ?? 0m));
 
+        // an item with no movements at all still appears (SUM is NULL -> classified zero via COALESCE)
+        var idle = Item("صنف لم يتحرك", min: 10, reorder: 20);
+        var byCode2 = _sys.Queries.Run(_admin, st).Rows.ToDictionary(r => Values.Text(r[0]), r => r);
+        Assert.Equal("رصيد صفري", Values.Text(byCode2[CodeOf(idle)][8]));
+        Assert.Contains(CodeOf(idle), Codes("أصناف ذات رصيد صفري"));
+
         // dashboard alert grids + stock statement grid are wired to the queries
         var home = _sys.Context.Design.Screens.Single(s => s.Name == "NewWarehouseHome");
         var qids = home.AllComponents().SelectMany(c => c.Props.Values).ToList();

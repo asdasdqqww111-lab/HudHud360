@@ -703,7 +703,7 @@ public static class NewWarehouseTemplate
                 Description = description,
                 Category = "المخزون",
                 Status = OperationStatus.Published,
-                MaxRows = 100000,
+                MaxRows = 10000, // platform cap (Plan validation: 1-10000); queries limit at 5000 rows
                 Variables =
                 [
                     new() { Name = "Balance", Type = OperationType.Decimal, Scope = OperationScope.Input },

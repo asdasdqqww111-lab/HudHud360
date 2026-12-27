@@ -13,7 +13,7 @@ namespace HudHud360.Engines.Templates;
 /// <see cref="Json"/> serializer and <see cref="ArchiveTools"/> write the files, so the package is
 /// format-compatible with what the platform itself exports — this is the real, supported template
 /// import format, not a custom one. The resulting file is named
-/// <c>HudHud360-NewWarehouse-1.0.0.hh360</c> and imports through the standard import path
+/// <c>HudHud360-NewWarehouse-1.1.0.hh360</c> and imports through the standard import path
 /// (in the template library it appears under the name «مخزن جديد», in the «مستوردة» category).
 /// </summary>
 public static class NewWarehousePackageBuilder

@@ -23,14 +23,15 @@ public static class Program
         var smart = args.Length > 0 && args[0] == "smart";
         var hussein = args.Length > 0 && args[0] == "hussein";
         var husseinnew = args.Length > 0 && args[0] == "husseinnew";
-        var destination = args.Length > 0 && !edu && !smart && !hussein && !husseinnew
+        var makhzannew = args.Length > 0 && args[0] == "makhzannew";
+        var destination = args.Length > 0 && !edu && !smart && !hussein && !husseinnew && !makhzannew
             ? args[0]
             : args.Length > 1
                 ? args[1]
-                : Path.Combine("artifacts", husseinnew ? HusseinNewPackageBuilder.FileName : hussein ? HusseinWarehousePackageBuilder.FileName : smart ? SmartInventoryPackageBuilder.FileName : edu ? EduMasterPackageBuilder.FileName : NewWarehousePackageBuilder.FileName);
+                : Path.Combine("artifacts", makhzannew ? MakhzanNewPackageBuilder.FileName : husseinnew ? HusseinNewPackageBuilder.FileName : hussein ? HusseinWarehousePackageBuilder.FileName : smart ? SmartInventoryPackageBuilder.FileName : edu ? EduMasterPackageBuilder.FileName : NewWarehousePackageBuilder.FileName);
         try
         {
-            var (path, sha) = husseinnew ? HusseinNewPackageBuilder.Build(destination) : hussein ? HusseinWarehousePackageBuilder.Build(destination) : smart ? SmartInventoryPackageBuilder.Build(destination) : edu ? EduMasterPackageBuilder.Build(destination) : NewWarehousePackageBuilder.Build(destination);
+            var (path, sha) = makhzannew ? MakhzanNewPackageBuilder.Build(destination) : husseinnew ? HusseinNewPackageBuilder.Build(destination) : hussein ? HusseinWarehousePackageBuilder.Build(destination) : smart ? SmartInventoryPackageBuilder.Build(destination) : edu ? EduMasterPackageBuilder.Build(destination) : NewWarehousePackageBuilder.Build(destination);
             Console.WriteLine($"package: {Path.GetFullPath(path)}");
             Console.WriteLine($"sha256: {sha}");
             Console.WriteLine($"bytes: {new FileInfo(path).Length}");
@@ -44,7 +45,15 @@ public static class Program
             var manifestCompact = manifest.Replace(" ", "");
             var designCompact = design.Replace(" ", "");
             Require(manifestCompact.Contains("\"includesData\":false"), "manifest IncludesData=false");
-            if (husseinnew)
+            if (makhzannew)
+            {
+                Require(manifestCompact.Contains("\"templateId\":\"MakhzanNew\""), "manifest template id MakhzanNew");
+                Require(designCompact.Contains("\"derivedStock\""), "design contains derivedStock def");
+                Require(design.Contains("اعتماد تسوية الجرد"), "design contains stocktake adopt operation");
+                Require(design.Contains("MovementForm"), "design contains unified movement form");
+                Require(design.Contains("DisplayLabel"), "design contains item display label");
+            }
+            else if (husseinnew)
             {
                 Require(manifestCompact.Contains("\"templateId\":\"HusseinNew\""), "manifest template id HusseinNew");
                 Require(design.Contains("اعتماد مستند"), "design contains approve operation");

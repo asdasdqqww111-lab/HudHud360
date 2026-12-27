@@ -1,0 +1,64 @@
+name: Build Makhzan New template package
+
+# Builds the official .hh360 template package for the MakhzanNew template on a Windows
+# runner through the platform's own MakhzanNewPackageBuilder (tools/TemplatePackageBuilder),
+# validates the ZIP contents, and publishes it as a release asset. Trigger manually
+# (workflow_dispatch) or on pushes touching the template / guard / builder.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - "arena/**"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: windows-latest template package
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build and validate template package
+        shell: pwsh
+        run: dotnet run --project tools/TemplatePackageBuilder/HudHud360.TemplatePackageBuilder.csproj -c Release -- makhzannew artifacts/HudHud360-MakhzanNew-1.0.0.hh360
+
+      - name: Upload template package artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HudHud360-MakhzanNew-1.0.0.hh360
+          path: artifacts/HudHud360-MakhzanNew-1.0.0.hh360
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish package as release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: makhzan-new-template-1.0.0
+          name: "حزمة قالب مخزن نيو 1.0.0"
+          body: |
+            Official HudHud360 template package for the Makhzan New template
+            (HudHud360-MakhzanNew-1.0.0.hh360), built by CI through the platform's own
+            MakhzanNewPackageBuilder and validated on the runner (ZIP entries, manifest
+            format HudHud360.Package, IncludesData=false, derived-stock design present).
+            Import it through the platform manager (Import package / استيراد حزمة) or create
+            a system directly from the built-in Makhzan New template. Details and honest
+            acceptance status: docs/MakhzanNew-Report.md.
+          files: artifacts/HudHud360-MakhzanNew-1.0.0.hh360
+          fail_on_unmatched_files: true

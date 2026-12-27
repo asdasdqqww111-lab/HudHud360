@@ -158,9 +158,9 @@ public sealed class EduMasterTemplateTests : IDisposable
         // قاعدة Show/Hide على النموذج
         var attT = T(Attendance);
         var lateId = attT.Field("LateMinutes")!.Id;
-        var hidden = _sys.Rules.Evaluate(attT, new() { ["Status"] = "حاضر" }, RuleTrigger.FormLoad, _admin);
+        var hidden = _sys.Rules.Evaluate(attT, new Dictionary<string, object?> { ["Status"] = "حاضر" }, RuleTrigger.FormLoad, _admin);
         Assert.True(hidden.IsHidden(lateId));
-        var shown = _sys.Rules.Evaluate(attT, new() { ["Status"] = "متأخر" }, RuleTrigger.FieldChange, _admin);
+        var shown = _sys.Rules.Evaluate(attT, new Dictionary<string, object?> { ["Status"] = "متأخر" }, RuleTrigger.FieldChange, _admin);
         Assert.False(shown.IsHidden(lateId));
     }
 

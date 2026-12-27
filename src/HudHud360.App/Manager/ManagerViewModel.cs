@@ -541,7 +541,7 @@ public sealed partial class ManagerViewModel : ObservableObject
         Ui.Run(() =>
         {
             SystemDesign? design = null;
-            List<RoleTemplate>? roles = null;
+            List<Domain.Security.RoleTemplate>? roles = null;
             if (t.Id != "") { var resolved = P.DesignForTemplate(AppHost.S, t.Id); design = resolved.Design; roles = resolved.Roles; }
             new TemplatePreviewDialog(t, design, roles).ShowDialog();
         }, "معاينة القالب");

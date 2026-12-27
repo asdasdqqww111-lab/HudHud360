@@ -976,7 +976,7 @@ public static class HusseinNewTemplate
     // ================================================================== reports
     private static void Reports(Ctx x)
     {
-        void R(string name, string title, string table, string columns, ConditionNode? filter = null, string? sort = null, string? group = null, bool landscape = false, string? subtitle = null, bool grandTotals = false, string[]? signatures = null, string? header = null, string? footer = null)
+        void R(string name, string title, string table, string columns, ConditionNode? filter = null, string? sort = null, string? group = null, bool landscape = false, string? subtitle = null, bool grandTotals = false, List<string>? signatures = null, string? header = null, string? footer = null)
         {
             var t = x[table];
             var r = new ReportDef
@@ -1028,7 +1028,7 @@ public static class HusseinNewTemplate
 
         // سندات الصرف: حركات الصادر الأصلية بلقطات مستندها (رقم/تاريخ/طرف)، مصنفة بالمستند،
         // صيغ عرض رسمية لسند الصادر نفسه دون أي حركة إضافية. النسخة الملغاة من الحركات العكسية الموسومة.
-        string[] voucherSigs = ["إعداد", "أمين المخزن", "رئيس القسم", "المعتمد", "المستلم"];
+        List<string> voucherSigs = ["إعداد", "أمين المخزن", "رئيس القسم", "المعتمد", "المستلم"];
         R("RptIssueVoucher", "سند صرف", Movements,
             "DocumentNo,MovementDate,PartyName,ItemCode,ItemName,ItemType,Unit,Quantity,Notes",
             ConditionNode.Compare("MovementType", CompareOp.Equals, "صادر"),

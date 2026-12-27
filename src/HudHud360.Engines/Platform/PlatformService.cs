@@ -28,7 +28,7 @@ public sealed partial class PlatformService : IDisposable
     /// <summary>The single source of truth for the product version: the assembly version set by Directory.Build.props (Version).</summary>
     public static string AppVersion { get; } = FormatVersion(typeof(PlatformService).Assembly.GetName().Version);
 
-    private static string FormatVersion(Version? v) => v is null ? "1.2.0" : $"{v.Major}.{v.Minor}.{Math.Max(v.Build, 0)}";
+    private static string FormatVersion(Version? v) => v is null ? "1.2.1" : $"{v.Major}.{v.Minor}.{Math.Max(v.Build, 0)}";
     public Runtime.HudHudCoreEngine Engine { get; }
     private readonly global::System.Collections.Concurrent.ConcurrentDictionary<SystemServices,byte> _children = new();
     public void Dispose() => Engine.Dispose();

@@ -15,7 +15,7 @@ public sealed class SystemEntry
     public DateTime? LastOpenedAt { get; set; }
     public DateTime? LastBackupAt { get; set; }
     public int DesignVersion { get; set; }
-    public string AppVersion { get; set; } = "1.2.0";
+    public string AppVersion { get; set; } = "1.2.1";
     public bool IsFavorite { get; set; }
     public string IntegrityStatus { get; set; } = "";
     public DateTime? IntegrityCheckedAt { get; set; }

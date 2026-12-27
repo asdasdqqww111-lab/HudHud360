@@ -11,7 +11,7 @@ public sealed class BackupManifest
     public string SystemId { get; set; } = "";
     public string SystemName { get; set; } = "";
     public string CreatedAt { get; set; } = "";
-    public string AppVersion { get; set; } = "1.2.0";
+    public string AppVersion { get; set; } = "1.2.1";
     public int DesignVersion { get; set; }
     public int DatabaseVersion { get; set; }
     public string Kind { get; set; } = "manual";
@@ -30,7 +30,7 @@ public sealed class PackageManifest
     public SystemInfo Info { get; set; } = new();
     public int DesignVersion { get; set; }
     public int DatabaseVersion { get; set; }
-    public string AppVersion { get; set; } = "1.2.0";
+    public string AppVersion { get; set; } = "1.2.1";
     public string CreatedAt { get; set; } = "";
     public List<ArchiveFileEntry> Files { get; set; } = [];
 }
@@ -74,7 +74,7 @@ public sealed class PluginManifest
 {
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
-    public string Version { get; set; } = "1.2.0";
+    public string Version { get; set; } = "1.2.1";
     public string? Author { get; set; }
     public string? Description { get; set; }
     public string MinAppVersion { get; set; } = "0.1.0";

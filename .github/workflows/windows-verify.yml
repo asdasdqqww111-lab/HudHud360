@@ -172,6 +172,35 @@ jobs:
             throw
           }
 
+      - name: "Package · portable exe launch smoke (shipped binary starts)"
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $ver = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $zip = Join-Path $PWD "release\HudHud360-$ver-win-x64-portable.zip"
+          if (-not (Test-Path $zip)) { throw "Portable zip missing: $zip" }
+          $work = Join-Path $env:RUNNER_TEMP "hh-portable-smoke"
+          if (Test-Path $work) { Remove-Item $work -Recurse -Force }
+          Expand-Archive $zip -DestinationPath $work -Force
+          $exe = Get-ChildItem $work -Recurse -Filter "HudHud360.exe" | Select-Object -First 1
+          if (-not $exe) { throw "HudHud360.exe not found in portable zip" }
+          $proc = Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -PassThru
+          $deadline = (Get-Date).AddSeconds(90)
+          $ready = $false
+          while ((Get-Date) -lt $deadline) {
+            $proc.Refresh()
+            if ($proc.HasExited) { throw "Portable HudHud360.exe exited during startup with code $($proc.ExitCode)" }
+            if ($proc.MainWindowHandle -ne 0) { $ready = $true; break }
+            Start-Sleep -Seconds 2
+          }
+          if (-not $ready) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; throw "Portable HudHud360.exe produced no main window within 90s" }
+          Start-Sleep -Seconds 5
+          $proc.Refresh()
+          if ($proc.HasExited) { throw "Portable HudHud360.exe exited right after showing its window (code $($proc.ExitCode))" }
+          if ($proc.MainWindowTitle -notlike "*هدهد*" -and $proc.MainWindowTitle -notlike "*HudHud*") { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; throw "Portable exe main window title is not the app window: '$($proc.MainWindowTitle)'" }
+          Write-Host "PASS: shipped portable exe started and showed its main window (title: $($proc.MainWindowTitle))."
+          Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+
       # Inno Setup installer: compile installer/HudHud360.iss against the publish.ps1 output,
       # then silent-install / silent-uninstall on the runner and verify user data survives.
       # WPF launch after install still needs an interactive desktop (see WPF smoke note above).
@@ -214,13 +243,48 @@ jobs:
           New-Item -ItemType Directory -Force $dataDir | Out-Null
           $sentinel = Join-Path $dataDir "installer-test-sentinel.txt"
           Set-Content $sentinel "user data must survive uninstall" -Encoding UTF8
+          # Update path: run setup again over the existing install (same AppId).
+          # Program files are replaced in place; user data must survive untouched.
+          $uproc2 = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+          if ($uproc2.ExitCode -ne 0) { throw "Silent update (setup over existing install) failed with exit code $($uproc2.ExitCode)" }
+          if (-not (Test-Path $appExe)) { throw "HudHud360.exe missing after update-over-existing install" }
+          if (-not (Test-Path $sentinel)) { throw "User data sentinel deleted by the update install (data-loss defect)" }
+          Write-Host "PASS: update-over-existing install preserved app and user data."
           $unins = Join-Path (Split-Path $appExe) "unins000.exe"
           if (-not (Test-Path $unins)) { throw "unins000.exe missing next to $appExe" }
           $uproc = Start-Process -FilePath $unins -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
           if ($uproc.ExitCode -ne 0) { throw "Silent uninstall failed with exit code $($uproc.ExitCode)" }
           if (Test-Path $appExe) { throw "HudHud360.exe still present after uninstall" }
           if (-not (Test-Path $sentinel)) { throw "User data sentinel was deleted by uninstall (data-loss defect)" }
-          Write-Host "PASS: silent install, silent uninstall, exe removed, user data preserved."
+          Write-Host "PASS: silent install, silent update-over-existing, silent uninstall, exe removed, user data preserved."
+
+      - name: "Package · C# installer verify-only + headless install/update test"
+        shell: pwsh
+        run: |
+          $ver = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $zip = Join-Path $PWD "release\HudHud360-$ver-setup.zip"
+          if (-not (Test-Path $zip)) { throw "C# installer zip missing: $zip" }
+          $work = Join-Path $env:RUNNER_TEMP "hh-csharp-setup"
+          if (Test-Path $work) { Remove-Item $work -Recurse -Force }
+          Expand-Archive $zip -DestinationPath $work -Force
+          $setupExe = Get-ChildItem $work -Recurse -Filter "HudHud360-Setup.exe" | Select-Object -First 1
+          if (-not $setupExe) { throw "HudHud360-Setup.exe not found inside setup zip" }
+          $v = Start-Process -FilePath $setupExe.FullName -ArgumentList "--verify-only" -Wait -PassThru
+          if ($v.ExitCode -ne 0) { throw "C# installer --verify-only failed with exit code $($v.ExitCode)" }
+          Write-Host "PASS: C# installer payload verification (--verify-only)."
+          $root = Join-Path $env:LOCALAPPDATA "HudHud360"
+          $programExe = Join-Path $root "Program\HudHud360.exe"
+          $i1 = Start-Process -FilePath $setupExe.FullName -ArgumentList "--no-launch" -Wait -PassThru
+          if ($i1.ExitCode -ne 0) { throw "C# installer headless install failed with exit code $($i1.ExitCode)" }
+          if (-not (Test-Path $programExe)) { throw "Installed HudHud360.exe missing after C# installer run" }
+          $sentinel = Join-Path $root "csharp-installer-sentinel.txt"
+          Set-Content $sentinel "user data must survive C# installer update" -Encoding UTF8
+          $i2 = Start-Process -FilePath $setupExe.FullName -ArgumentList "--no-launch" -Wait -PassThru
+          if ($i2.ExitCode -ne 0) { throw "C# installer headless update failed with exit code $($i2.ExitCode)" }
+          if (-not (Test-Path $programExe)) { throw "HudHud360.exe missing after C# installer update" }
+          if (-not (Test-Path $sentinel)) { throw "User data sentinel deleted by C# installer update (data-loss defect)" }
+          if (-not (Test-Path (Join-Path $root ".previous-program"))) { throw "Rollback copy .previous-program missing after update" }
+          Write-Host "PASS: C# installer headless install + update, data preserved, rollback copy kept."
 
       - name: Office smoke generation (production code paths)
         shell: pwsh

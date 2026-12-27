@@ -9,7 +9,7 @@
 ; requires administrative install mode). It stays idle until consent is also given inside the app.
 
 #ifndef AppVersion
-  #define AppVersion "1.2.0"
+  #define AppVersion "1.2.1"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\artifacts\publish\HudHud360"

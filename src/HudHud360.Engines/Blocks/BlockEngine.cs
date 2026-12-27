@@ -809,7 +809,7 @@ public sealed class BlockEngine(SystemServices sys, Func<IEnumerable<BlockDefini
     {
         public const string FormatName = "HudHud360.Block";
         public string Format { get; set; } = FormatName;
-        public string AppVersion { get; set; } = "1.2.0";
+        public string AppVersion { get; set; } = "1.2.1";
         public BlockDefinition? Block { get; set; }
     }
 }

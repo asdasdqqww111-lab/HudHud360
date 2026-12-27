@@ -167,16 +167,17 @@ public sealed class HusseinNewTemplateTests : IDisposable
 
     // ================================================================== HN03 code uniqueness
     [Fact]
-    public void HN03_Duplicate_Item_Code_Rejected_At_Database_Level()
+    public void HN03_Auto_Codes_Unique_And_Platform_Generated()
     {
         var a = Item("صنف أول");
-        var code = CodeOf(a);
-        Assert.ThrowsAny<Exception>(() => Save(Items, new Dictionary<string, object?>
-            { ["Code"] = code, ["Name"] = "صنف ثان", ["Category"] = "أخرى", ["Unit"] = "قطعة" }));
-        // duplicate explicit code also rejected
-        Save(Items, new() { ["Code"] = "ITM-7777", ["Name"] = "يدوي", ["Category"] = "أخرى", ["Unit"] = "قطعة" });
-        Assert.ThrowsAny<Exception>(() => Save(Items, new Dictionary<string, object?>
-            { ["Code"] = "ITM-7777", ["Name"] = "يدوي ثان", ["Category"] = "أخرى", ["Unit"] = "قطعة" }));
+        var b = Item("صنف ثان");
+        Assert.Matches(@"^ITM-\d{4}$", CodeOf(a));
+        Assert.Matches(@"^ITM-\d{4}$", CodeOf(b));
+        Assert.NotEqual(CodeOf(a), CodeOf(b));
+        // the platform AutoNumber always generates the code: a supplied duplicate is replaced, never stored
+        var forged = Save(Items, new() { ["Code"] = CodeOf(a), ["Name"] = "محاولة تزوير", ["Category"] = "أخرى", ["Unit"] = "قطعة" });
+        Assert.NotEqual(CodeOf(a), CodeOf(forged));
+        Assert.Equal(3, All(Items).Select(r => Values.Text(r["Code"])).Distinct().Count());
     }
 
     // ================================================================== HN04 opening-document rules
@@ -225,13 +226,13 @@ public sealed class HusseinNewTemplateTests : IDisposable
         Line(noSup, a, 5);
         await Assert.ThrowsAnyAsync<Exception>(() => Approve(noSup));
         Assert.Equal("مسودة", StateOf(noSup));
-        Assert.Equal(0, All(Movements).Count);
+        Assert.Empty(All(Movements));
 
         // duplicate item inside one document
         var dup = Doc("وارد", "2026-01-01", new() { ["SupplierId"] = sup });
         Line(dup, a, 5); Line(dup, a, 3);
         await Assert.ThrowsAnyAsync<Exception>(() => Approve(dup));
-        Assert.Equal(0, All(Movements).Count);
+        Assert.Empty(All(Movements));
 
         // inactive item
         var inact = Item("صنف معطل");
@@ -239,7 +240,7 @@ public sealed class HusseinNewTemplateTests : IDisposable
         Line(dInact, inact, 5);
         Save(Items, new() { ["IsActive"] = false }, id: inact);
         await Assert.ThrowsAnyAsync<Exception>(() => Approve(dInact));
-        Assert.Equal(0, All(Movements).Count);
+        Assert.Empty(All(Movements));
 
         // outbound beyond balance (negative forbidden by default, no settings row yet)
         var open = Doc("رصيد افتتاحي", "2026-01-01");

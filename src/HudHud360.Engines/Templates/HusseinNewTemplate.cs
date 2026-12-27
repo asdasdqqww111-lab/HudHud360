@@ -219,7 +219,7 @@ public static class HusseinNewTemplate
         x.F(Settings, "SystemName").DefaultValue = "نظام حسين الجديد";
         x.F(Settings, "AllowNegativeStock").DefaultValue = "false"; // الافتراضي: منع الرصيد السالب
 
-        ReadOnly(x[Items], "Code", "BalanceCache", "CreatedAt", "UpdatedAt");
+        ReadOnly(x[Items], "Code", "CreatedAt", "UpdatedAt"); // BalanceCache يُقفل في النموذج فقط (العمليات تكتب فيه)
         ReadOnly(x[Suppliers], "Code");
         ReadOnly(x[Entities], "Code");
         ReadOnly(x[Movements], "MovementNumber", "CreatedAt", "UpdatedAt");
@@ -281,6 +281,10 @@ public static class HusseinNewTemplate
 
         var itemForm = DesignOps.GenerateForm(x.D, x[Items]);
         itemForm.Width = 800;
+        // الرصيد الذاكري للقراءة في البطاقة (يُكتب حصريًا بعمليات الاعتماد/الإلغاء)
+        foreach (var sec in itemForm.Sections)
+            foreach (var f in sec.Fields)
+                if (f.FieldId == x.F(Items, "BalanceCache").Id) f.ReadOnly = true;
         itemForm.ChildRelationIds = [x.Rel[$"{Movements}.Item"].Id, x.Rel[$"{StocktakeLines}.Item"].Id];
         byTable[Items] = itemForm;
 

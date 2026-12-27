@@ -1,5 +1,6 @@
 using HudHud360.Core.Common;
 using HudHud360.Core.Expressions;
+using HudHud360.Data.Schema;
 using HudHud360.Domain.Data;
 using HudHud360.Domain.Logic;
 using HudHud360.Domain.Security;

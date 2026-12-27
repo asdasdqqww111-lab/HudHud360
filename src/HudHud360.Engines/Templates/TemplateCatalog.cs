@@ -99,6 +99,10 @@ public static class TemplateCatalog
             Category = "تجارة", Icon = "🤖", Color = "#0B6E4F",
             Description = "نظام هدهد الذكي لإدارة المخزون: أصناف بباركود وموقع وتكلفة ومورد افتراضي، حركات وارد وصادر وتسويات معتمدة بأسباب موثّقة، رصيد مشتق دائمًا (وارد − صادر + صافي التسويات) بلا تخزين يدوي، منع رصيد سالب بإعداد حقيقي، لقطات صنف وتاريخ تسجيل تلقائيان، تنبيهات انخفاض مصنّفة وكشف تكرار (أسماء/باركودات)، فحص تنبيهات بمخطط كتل ومراجعة تسويات بسير عمل، 21 استعلامًا و18 تقريرًا ولوحة تحكم ذكية. هيكل فقط بلا بيانات تجريبية.",
             Build = SmartInventoryTemplate.Build },
+        new() { Id = HusseinWarehouseTemplate.Id, Name = HusseinWarehouseTemplate.Name, DefaultSystemName = HusseinWarehouseTemplate.SystemName,
+            Category = "تجارة", Icon = "🏭", Color = "#B45309",
+            Description = "مخزن حسين: نظام إدارة مخزون احترافي لمخزن واحد — أصناف تُعرَّف مرة واحدة مع منع تكرار مركب (اسم+نوع+وحدة)، وبطاقة حركة موحدة واحدة للوارد والصادر تتكيف مع نوع الحركة، وحالة حركة (نشطة/ملغاة) تُستبعد من الحسابات مع بقاء السجل التاريخي، ورصيد مشتق دائمًا (وارد − صادر)، ومنع رصيد سالب بإعداد حقيقي، وكشف مخزون بستة أعمدة دقيقة، ولوحة تحكم بثماني مؤشرات، و10 تقارير وبحث موحد ونسخ احتياطي واستعادة. هيكل فقط بلا بيانات تجريبية.",
+            Build = HusseinWarehouseTemplate.Build },
         // HH-011: this legacy id used to build a fourth, overlapping lightweight warehouse schema.
         // It now delegates to the canonical engine-backed warehouse template so there is exactly one
         // warehouse design to maintain; existing systems keep their own copied design untouched.

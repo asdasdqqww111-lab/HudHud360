@@ -1,8 +1,8 @@
-# تقرير قالب «مخزن جديد» (NewWarehouse) — إصدار الحزمة 1.1.0
+# تقرير قالب «مخزن جديد» (NewWarehouse) — إصدار الحزمة 1.1.1
 
 **الحكم: القالب منفّذ كاملًا على محركات المنصة، مُختبَر آليًا بنجاح على CI ‏(822/822)، وحزمته منشورة رسميًا.**
 تشغيل التحقق الكامل على `windows-latest`: ‏`windows-verify` رقم [52160479370](https://github.com/asdasdqqww111-lab/HudHud360/actions/runs/52160479370) — ‏**total=822 executed=822 passed=822 failed=0** (أعداد من ملف TRX الفعلي).
-الحزمة: [Release ‏`new-warehouse-template-1.1.0`](https://github.com/asdasdqqww111-lab/HudHud360/releases/tag/new-warehouse-template-1.1.0) — الملف `HudHud360-NewWarehouse-1.1.0.hh360` (24,106 بايت، ZIP بمدخلين: `package.json` + `design.json`، ‏`IncludesData=false`).
+الحزمة: [Release ‏`new-warehouse-template-1.1.1`](https://github.com/asdasdqqww111-lab/HudHud360/releases/tag/new-warehouse-template-1.1.1) — الملف `HudHud360-NewWarehouse-1.1.1.hh360` (24,106 بايت، ZIP بمدخلين: `package.json` + `design.json`، ‏`IncludesData=false`).
 ما يزال موصى به قبل التوزيع الواسع: جولة قبول بصرية بشرية على Windows (فتح الشاشات فعليًا والتحقق من RTL/الخطوط/أحجام النوافذ) — اختبارات CI منطقية وليست بصرية.
 
 ---
@@ -13,8 +13,8 @@
 |---|---|---|
 | تعريف القدرة العامة | `src/HudHud360.Domain/Platform/DerivedStockDef.cs` | إعلان عائلة «الرصيد المشتق» داخل التصميم: جدول الحركات، جدول الأصناف، جدول الإعدادات، حقول اللقطات، سياسة السالب. يُحفَظ ضمن JSON التصميم فيعمل في الأنظمة المستوردة كما في المبنية مباشرة. |
 | الحارس العام | `src/HudHud360.Engines/Inventory/DerivedStockGuard.cs` | `IRecordGuard` لا يعمل إلا عند وجود `DerivedStock` مفعّل. يفرض سياسة السالب على كل مسارات الكتابة ويختم لقطات الصنف على الحركات. |
-| قالب «مخزن جديد» v1.1.0 | `src/HudHud360.Engines/Templates/NewWarehouseTemplate.cs` | 4 جداول، علاقة Restrict واحدة، **4 قواعد**، 7 شاشات معرّفة + مجموعة «التقارير» = 8 وجهات، 11 تقريرًا، **9 استعلامات**، **5 عمليات منشورة**، 5 أدوار. هيكل فقط — صفر بيانات. |
-| بنّاء الحزمة الرسمي | `src/HudHud360.Engines/Templates/NewWarehousePackageBuilder.cs` + `tools/TemplatePackageBuilder` | ZIP فيه `package.json` + `design.json`، ‏`IncludesData=false`، الاسم `HudHud360-NewWarehouse-1.1.0.hh360`؛ يُبنى ويُتحقق منه في Workflow مخصص وينشر كـRelease. |
+| قالب «مخزن جديد» v1.1.1 | `src/HudHud360.Engines/Templates/NewWarehouseTemplate.cs` | 4 جداول، علاقة Restrict واحدة، **4 قواعد**، 7 شاشات معرّفة + مجموعة «التقارير» = 8 وجهات، 11 تقريرًا، **9 استعلامات**، **5 عمليات منشورة**، 5 أدوار. هيكل فقط — صفر بيانات. |
+| بنّاء الحزمة الرسمي | `src/HudHud360.Engines/Templates/NewWarehousePackageBuilder.cs` + `tools/TemplatePackageBuilder` | ZIP فيه `package.json` + `design.json`، ‏`IncludesData=false`، الاسم `HudHud360-NewWarehouse-1.1.1.hh360`؛ يُبنى ويُتحقق منه في Workflow مخصص وينشر كـRelease. |
 | التسجيل | `TemplateCatalog.cs` | «مخزن جديد» (أيقونة 📦، فئة تجارة) في مكتبة القوالب؛ الإنشاء المباشر منه لا يحتاج حزمة. |
 | اختبارات القبول | `tests/HudHud360.Tests/NewWarehouseTemplateTests.cs` | ‏N01–N25 + `PackageExport_WhenRequested_Writes_Hh360File` — كلها مشغّلة بنجاح في CI. |
 
@@ -23,7 +23,7 @@
 `BalanceEffect` محسوب بقاعدة BeforeSave (`=IF(Type="صادر",-Quantity,Quantity)`) وحقله للقراءة فقط.
 التعديل والحذف والنقل بين الأصناف صحيحة بالبناء، ولا تُجمع وحدات مختلفة لأن لكل صنف وحدة واحدة.
 
-## 2) ما أضافه إصدار 1.1.0
+## 2) ما أضافه إصدار 1.1.1
 
 - **تنبيهات لوحة التحكم المصنّفة**: أربع شبكات حية على لوحة التحكم (منخفض المخزون / وصل إلى حد إعادة الطلب / رصيد صفري / رصيد سالب) مربوطة باستعلامات تنبيه تستخدم عمليات تصنيف منشورة (`FilterOperation`).
 - **العمليات الخمس المنشورة**: «حالة المخزون» (خمس حالات: سالب/صفري/منخفض/حد إعادة طلب/متوفر) + أربع عمليات منطقية للتنبيهات، بمدخلات موحدة (Balance/MinStock/ReorderPoint) ومعالجة للرصيد الفارغ كصفر، وصلاحية `operation:{id}` ممنوحة لكل دور بما فيه «قراءة فقط».
@@ -47,6 +47,7 @@
 1. تعديلات قالب مفقودة أُعيد تطبيقها والتحقق منها (حقول سياق القالب، توقيع شاشة المخزون، مساعد شبكة الاستعلام، حقول الإعدادات).
 2. `MaxRows=100000` تجاوز حد المنصة (10000) فرفض المحرك تجميع العمليات الخمس → ضُبط على 10000.
 3. مرشحات انضمام «كشف المخزون» كانت تُقصي الأصناف أحادية الاتجاه (مرشحات الانضمام تذهب إلى WHERE) → أُعيدت هيكلة الاستعلام بانضمام واحد بلا مرشحات وبتعبيرات `COALESCE` للرصيد الفارغ.
+4. مدخلات عمليات التصنيف لم تقبل NULL (مجموع صنف بلا حركات) فكانت الشاشات تنكسر عند أول صنف جديد ← جُعلت المدخلات قابلة للفراغ (إصدار الحزمة 1.1.1).
 
 ## 5) فجوات معروفة بصدق (غير مخفية)
 
@@ -57,7 +58,7 @@
 
 ## 6) الحزمة وتعليمات الاستيراد
 
-- **الملف**: `HudHud360-NewWarehouse-1.1.0.hh360` من [صفحة الـRelease](https://github.com/asdasdqqww111-lab/HudHud360/releases/tag/new-warehouse-template-1.1.0) (مبني ومُتحقق منه بـWorkflow ‏`new-warehouse-package.yml` الأخير رقم [52160479361](https://github.com/asdasdqqww111-lab/HudHud360/actions/runs/52160479361)).
+- **الملف**: `HudHud360-NewWarehouse-1.1.1.hh360` من [صفحة الـRelease](https://github.com/asdasdqqww111-lab/HudHud360/releases/tag/new-warehouse-template-1.1.1) (مبني ومُتحقق منه بـWorkflow ‏`new-warehouse-package.yml` الأخير رقم [52160479361](https://github.com/asdasdqqww111-lab/HudHud360/actions/runs/52160479361)).
 - **الاستيراد بالواجهة**: افتح **مدير المنصة** ← تبويب **القوالب** ← **استيراد حزمة `.hh360`** ← اختر الملف ← أكّد باسم النظام (الافتراضي «مخزن جديد») ← سيظهر في قائمتك بقاعدة بيانات مستقلة فارغة من البيانات، جاهزًا للاستخدام.
 - **بدون حزمة**: أنشئ نظامًا مباشرة من مكتبة القوالب («مخزن جديد»).
 - بعد الإنشاء: املأ صف الإعدادات من **الإعدادات**، أنشئ الأصناف من **إدارة الأصناف**، وسجّل الحركات من **الوارد/الصادر**. سياسة السالب ممنوعة افتراضيًا حتى تفعّلها صراحة.

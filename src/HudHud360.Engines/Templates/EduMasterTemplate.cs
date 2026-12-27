@@ -427,7 +427,7 @@ public static class EduMasterTemplate
                 new() { Name = "LateDays", Type = OperationType.Decimal, Scope = OperationScope.Input },
                 new() { Name = "Net", Type = OperationType.Decimal, Scope = OperationScope.Local },
                 new() { Name = "FeeOut", Type = OperationType.Decimal, Scope = OperationScope.Shared },
-                new() { Name = "CallResult", Type = OperationType.Text, Scope = OperationScope.Local },
+                new() { Name = "CallResult", Type = OperationType.String, Scope = OperationScope.Local },
                 new() { Name = "Total", Type = OperationType.Decimal, Scope = OperationScope.Output }
             ],
             Nodes = [start, validate, setNet, callFee, setTotal, ret]

@@ -329,9 +329,10 @@ public sealed class HusseinWarehouseTemplateTests : IDisposable
         var byRecipient = RowsOf("الصادر حسب الجهة المستلمة").ToDictionary(r => Values.Text(r[0]), r => r);
         Assert.Equal(27m, Convert.ToDecimal(byRecipient["فرع صنعاء"][1] ?? 0m));
 
-        var top = RowsOf("الأصناف الأكثر حركة");
-        Assert.Equal("صنف التجميعات أ", Values.Text(top[0][0]));
-        Assert.Equal(3m, Convert.ToDecimal(top[0][1] ?? 0m)); // 3 حركات نشطة
+        var top = RowsOf("الأصناف الأكثر حركة").ToDictionary(r => Values.Text(r[0]), r => r);
+        Assert.Equal(3m, Convert.ToDecimal(top["صنف التجميعات أ"][1] ?? 0m)); // 3 حركات نشطة
+        Assert.Equal(2m, Convert.ToDecimal(top["صنف التجميعات ب"][1] ?? 0m));
+        Assert.Equal(100m, Convert.ToDecimal(top["صنف التجميعات أ"][2] ?? 0m)); // إجمالي الوارد المؤثر
 
         var daily = RowsOf("إجمالي الحركات اليومية").ToDictionary(r => Values.Text(r[0]), r => r);
         Assert.Equal(130m, Convert.ToDecimal(daily["2026-01-05"][1] ?? 0m));

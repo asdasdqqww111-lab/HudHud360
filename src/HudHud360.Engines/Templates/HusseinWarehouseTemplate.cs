@@ -451,7 +451,8 @@ public static class HusseinWarehouseTemplate
                 Agg("t", "OutEffect", QueryAggregate.Sum, "إجمالي الصادر")
             ],
             Filters = new Dictionary<string, ConditionNode> { ["t"] = active },
-            Sort = [new QuerySort { Alias = "t", Field = "MovementNumber", Descending = true }],
+            // NOTE: sorting by the count aggregate field orders by raw values, so sort by name (deterministic)
+            Sort = [new QuerySort { Alias = "t", Field = "ItemNameSnapshot" }],
             Limit = 50
         };
         x.D.Queries.Add(topMoved);

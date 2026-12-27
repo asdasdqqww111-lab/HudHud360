@@ -574,7 +574,9 @@ public static class MakhzanNewTemplate
         QueryJoin LeftJoin() => new() { Alias = "m", TableId = mv.Id, FromAlias = "t", RelationFieldId = x.Rel[$"{Movement}.ItemID"].ForeignKeyFieldId!, Kind = JoinKind.Left };
         var active = ConditionNode.Compare("Status", CompareOp.Equals, StatusActive);
 
-        // كشف المخزون: ستة أعمدة دقيقة بالترتيب المطلوب — العمود الأول ملصق «الرقم – الاسم» محسوب عند العرض (ItemLabel)
+        // كشف المخزون: الأعمدة الستة المطلوبة أولًا وبالترتيب — الأول ملصق «الرقم – الاسم» محسوب عند العرض (ItemLabel).
+        // يليها عمودا «رقم الصنف» و«الاسم منفصلًا» تقنيًا في الآخر: المنصة لا تتيح لعمود العملية إلا قراءة الأعمدة
+        // المختارة المُخرَجة من الاستعلام، فلا بد من إخراج الرقم والاسم كعمودين حتى يُبنى الملصق (انحراف موثق عن «ستة أعمدة حرفيًا»).
         var statement = new QueryDef
         {
             Name = "المخزون الحالي",
@@ -587,7 +589,9 @@ public static class MakhzanNewTemplate
                 Grp("t", "Unit", "الوحدة"),
                 Agg("m", "InEffect", QueryAggregate.Sum, "إجمالي الوارد"),
                 Agg("m", "OutEffect", QueryAggregate.Sum, "إجمالي الصادر"),
-                Agg("m", "BalanceEffect", QueryAggregate.Sum, "الكمية المتبقية")
+                Agg("m", "BalanceEffect", QueryAggregate.Sum, "الكمية المتبقية"),
+                Grp("t", "Code", "رقم الصنف"),
+                Grp("t", "Name", "الاسم منفصلًا")
             ],
             Sort = [new QuerySort { Alias = "t", Field = "Code" }],
             Limit = 5000

@@ -142,8 +142,10 @@ public sealed class MakhzanNewTemplateTests : IDisposable
         Assert.Equal(45m, OutOf(code));
         Assert.Equal(75m, BalOf(code));
         Assert.Equal(75m, LedgerOf(item));
-        // six columns only, and the name cell carries the unique code (similar-name disambiguation)
-        Assert.Equal(6, StatementRow(code).Length);
+        // six required columns lead in spec order; the name cell carries the unique code
+        // (two trailing technical columns exist because projections may only read selected
+        // columns — documented platform deviation), similar-name disambiguation intact
+        Assert.Equal(8, StatementRow(code).Length);
         Assert.Contains(code, Values.Text(StatementRow(code)[0]));
         Assert.Contains("صنف الحساب الأساسي", Values.Text(StatementRow(code)[0]));
 

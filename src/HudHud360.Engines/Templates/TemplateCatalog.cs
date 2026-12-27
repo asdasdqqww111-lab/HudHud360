@@ -109,7 +109,7 @@ public static class TemplateCatalog
             Build = HusseinNewTemplate.Build },
         new() { Id = MakhzanNewTemplate.Id, Name = MakhzanNewTemplate.Name, DefaultSystemName = MakhzanNewTemplate.SystemName,
             Category = "تجارة", Icon = "📦", Color = "#1D4ED8",
-            Description = "مخزن نيو: نظام مخزون إداري لمخزن واحد ببطاقة حركة موحدة للوارد والصادر تتكيف مع النوع، ورصيد مشتق دائمًا بحارس المنصة وسياسة سالب من الإعدادات، وأصناف برقم فريد ومنع تطابق كامل مع استقلال المتشابهات، ورصيد افتتاحي وتسويات جرد مصنفة، وكشف مخزون سداسي الأعمدة بالاسم المقترن برقمه، وتصحيح موثق بإلغاء ونسخ مرتبط، وسند صرف رسمي. هيكل فقط بلا بيانات تجريبية.",
+            Description = "مخزن نيو: نظام مخزون إداري لمخزن واحد ببطاقة حركة موحدة للوارد والصادر تتكيف مع النوع، ورصيد مشتق دائمًا بحارس المنصة وسياسة سالب من الإعدادات، وأصناف برقم فريد ومنع تطابق كامل مع استقلال المتشابهات، ورصيد افتتاحي وتسويات جرد مصنفة، وكشف مخزون يتصدّره الاسم مقترنًا برقمه ثم النوع والوحدة وإجمالي الوارد والصادر والكمية المتبقية، وتصحيح موثق بإلغاء ونسخ مرتبط، وسند صرف رسمي. هيكل فقط بلا بيانات تجريبية.",
             Build = MakhzanNewTemplate.Build },
         // HH-011: this legacy id used to build a fourth, overlapping lightweight warehouse schema.
         // It now delegates to the canonical engine-backed warehouse template so there is exactly one

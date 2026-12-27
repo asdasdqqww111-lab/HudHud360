@@ -1102,7 +1102,7 @@ public static class HusseinNewTemplate
         // ---- الأسطر
         AddRule("اشتراطات كمية سطر المستند", "BeforeSave: كمية الوارد/الصادر/الافتتاحي أكبر من صفر؛ وكمية التسوية غير صفرية عند وجودها.",
             lines, [RuleTrigger.BeforeSave], 1,
-            Br("LOOKUP(\"DocumentId\",\"DocType\")<>\"تسوية جرد\" AND (ISEMPTY(Quantity) OR Quantity<=0)",
+            Br("ISEMPTY(AdjustmentQty) AND LOOKUP(\"DocumentId\",\"DocType\")<>\"تسوية جرد\" AND (ISEMPTY(Quantity) OR Quantity<=0)",
                 Block("كمية السطر يجب أن تكون أكبر من صفر في مستندات الوارد والصادر والافتتاحي.")),
             Br("LOOKUP(\"DocumentId\",\"DocType\")=\"تسوية جرد\" AND ISNOTEMPTY(AdjustmentQty) AND AdjustmentQty=0",
                 Block("كمية التسوية لا يمكن أن تكون صفرًا — احذف السطر إن لم يوجد فرق.")));

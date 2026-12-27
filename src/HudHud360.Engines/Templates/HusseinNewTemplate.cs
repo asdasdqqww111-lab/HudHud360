@@ -716,7 +716,7 @@ public static class HusseinNewTemplate
         var vars = new List<OperationVariable>
         {
             IV("StocktakeId", T.Integer),
-            LV("Stk", T.Dictionary), LV("AdjDoc", T.Object), LV("D", T.Dictionary), LV("D2", T.Dictionary), LV("Mov2", T.Dictionary),
+            LV("Stk", T.Dictionary), LV("AdjDoc", T.Integer), LV("D", T.Dictionary), LV("D2", T.Dictionary), LV("Mov2", T.Dictionary),
             LV("Dets", T.List), LV("AllMovements", T.List), LV("AllDetsTmp", T.List), LV("CallOut", T.Dictionary),
             LV("Bal", T.Decimal), LV("AdjId", T.Integer)
         };
@@ -748,7 +748,7 @@ public static class HusseinNewTemplate
             ["StocktakeId"] = "[StocktakeId]", ["Reason"] = "\"فروقات الجرد المعتمدة من محضر الجرد\"",
             ["CreatedBy"] = "USER()", ["CreatedAt"] = "NOW()"
         });
-        var setAdjId = b.N(K.Set, "معرّف مستند التسوية", "[AdjDoc.id]", "AdjId");
+        var setAdjId = b.N(K.Set, "معرّف مستند التسوية", "[AdjDoc]", "AdjId"); // Create target = new record id (long)
         Ob.A(loopD, createAdj); Ob.L(createAdj, setAdjId);
 
         var loopD2 = b.N(K.ForEach, "كتابة أسطر التسوية للفروق", "[Dets]", "D2");

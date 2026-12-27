@@ -50,6 +50,8 @@ public static class NewWarehouseTemplate
         public readonly SystemDesign D = new();
         public readonly Dictionary<string, TableDef> T = [];
         public readonly Dictionary<string, RelationDef> Rel = [];
+        public readonly Dictionary<string, ComplexOperation> Ops = [];
+        public readonly Dictionary<string, QueryDef> Q = [];
         public TableDef this[string name] => T[name];
         public FieldDef F(string table, string field) => T[table].Field(field) ?? throw new InvalidOperationException($"{table}.{field}");
     }
@@ -103,11 +105,12 @@ public static class NewWarehouseTemplate
             "ItemCodeSnapshot|رقم الصنف|text;ItemNameSnapshot|اسم الصنف|text;ItemTypeSnapshot|نوع الصنف|text;UnitSnapshot|الوحدة|text;" +
             "Quantity|الكمية|dec*;BalanceEffect|الأثر على الرصيد|dec;" +
             "Supplier|المورد|text;Recipient|الجهة المستلمة|text;DocumentNumber|رقم المستند|text;Receiver|المستلم|text;Notes|ملاحظات|long",
-            "سجل واحد للوارد والصادر: شاشة «الوارد» تعرض النوع وارد وشاشة «الصادر» تعرض النوع صادر. الرصيد = مجموع الأثر الموقّع للحركات. لقطات بيانات الصنف تُملأ من الصنف عند اختياره، وتُحفظ كما سُجّلت عند تسجيل حركة لصنف غير مسجل. BalanceEffect يُحسب تلقائيًا ولا يُعدَّل يدويًا.");
+            "سجل واحد للوارد والصادر: شاشة «الوارد» تعرض النوع وارد وشاشة «الصادر» تعرض النوع صادر. الرصيد = مجموع الأثر الموقّع للحركات. لقطات بيانات الصنف تُملأ من الصنف عند اختياره، وتُحفظ كما سُجّلت عند تسجيل حركة لصنف غير مسجل. BalanceEffect يُحسب تلقائيًا ولا يُعدَّل يدويًا. الكمية تُحفظ كما أُدخلت (بما فيها الصفرية أو السالبة) دون أي تحويل تلقائي.");
         Table(x, Settings, "إعدادات المخزن", "🛠",
             "OrganizationName|اسم الجهة|text;WarehouseName|اسم المخزن|text;WarehouseManager|مسؤول المخزن|text;" +
-            "DefaultMinStock|الحد الافتراضي للمخزون|dec;AllowNegativeStock|السماح بالرصيد السالب|bool;Notes|ملاحظات|long",
-            "سجل إعدادات واحد نشط. «السماح بالرصيد السالب» مفعّل/معطّل فعليًا في المحرك: عند التعطيل (الافتراضي) تُرفض أي حركة تجعل رصيد صنف سالبًا في أي نقطة زمنية، مع عرض الأرقام.");
+            "DefaultMinStock|الحد الافتراضي للمخزون|dec;DefaultUnit|الوحدة الافتراضية|choice(قطعة/كيلوغرام/متر/لتر/عبوة/كرتون/طرد);" +
+            "AllowNegativeStock|السماح بالرصيد السالب|bool;PrintHeader|ترويسة الطباعة|text;PrintFooter|تذييل الطباعة|text;Notes|ملاحظات|long",
+            "سجل إعدادات واحد نشط. «السماح بالرصيد السالب» مفعّل/معطّل فعليًا في المحرك: عند التعطيل (الافتراضي) تُرفض أي حركة تجعل رصيد صنف سالبًا في أي نقطة زمنية، مع عرض الأرقام. ترويسة/تذييل الطباعة يظهران في تقارير النظام عند اختيار «إظهار الترويسة».");
         Table(x, OperationLog, "سجل العمليات", "🛡",
             "Action|الإجراء|text*;TargetTable|الجدول|text;TargetRecord|السجل|text;Details|التفاصيل|long;" +
             "OldValues|القيم السابقة|long;NewValues|القيم الجديدة|long;PerformedBy|المُجري|text;PerformedAt|وقت التنفيذ|datetime",
@@ -152,7 +155,7 @@ public static class NewWarehouseTemplate
         x.F(Items, "MinStock").Settings.Min = 0;
         x.F(Items, "ReorderPoint").Settings.Min = 0;
         x.F(Movement, "MovementNumber").Settings.AutoNumberPadding = 6;
-        x.F(Movement, "Quantity").Settings.Min = 0; // field hint; the >0 rule below is the enforcement
+        // Quantity intentionally has no Min: spec §12.9 accepts zero/negative quantities as entered.
         x.F(Movement, "MovementDate").DefaultValue = "=TODAY()";
         x.F(Settings, "DefaultMinStock").Settings.Min = 0;
         x.F(Settings, "AllowNegativeStock").DefaultValue = "false"; // spec default: negative balances forbidden
@@ -262,6 +265,15 @@ public static class NewWarehouseTemplate
         if (readOnly) { g.Props[PropKeys.AllowAdd] = "false"; g.Props[PropKeys.AllowDelete] = "false"; }
         return g;
     }
+    /// <summary>Read-only grid bound to a saved query (runtime renders query results with paging).</summary>
+    private static ComponentDef QueryGrid(string name, string title, QueryDef q, double x, double y, double w, double h)
+    {
+        var g = C(ComponentType.DataGrid, name, x, y, w, h, title);
+        g.Props[PropKeys.QueryId] = q.Id;
+        g.Props[PropKeys.PageSize] = "50";
+        return g;
+    }
+
     private static ComponentDef Kpi(string name, double kx, double ky, string text, TableDef t, AggregateKind agg, string? valueField, ConditionNode? filter, string icon)
     {
         var k = C(ComponentType.Kpi, name, kx, ky, 280, 110, text);
@@ -334,13 +346,13 @@ public static class NewWarehouseTemplate
         return s;
     }
 
-    private static ScreenDef StockScreen(Ctx x)
+    private static ScreenDef StockScreen(Ctx x, FormDef itemForm)
     {
         var s = Screen(x, "StockScreen", "المخزون", "∑", ScreenKind.Dashboard);
         var items = x[Items]; var mv = x[Movement];
         s.Components.Add(Title("المخزون"));
         s.Components.Add(Hint("lblHint", 104,
-            "الأرصدة تُحسب مباشرةً من حركات المخزون (وارد ناقص صادر) ولا تُخزَّن كقيمة قابلة للتعديل. كشف الأصناف بحالة المخزون في استعلام «كشف المخزون» وتقرير «المخزون الحالي»."));
+            "الأرصدة تُحسب مباشرةً من حركات المخزون (وارد ناقص صادر) ولا تُخزَّن كقيمة قابلة للتعديل. «كشف المخزون» أسفله يعرض لكل صنف: إجمالي الوارد والصادر والكمية المتبقية وحالة المخزون. النقر المزدوج على صنف في جدول الأصناف يفتح بطاقته مع سجل حركاته."));
         ConditionNode Type(string v) => ConditionNode.Compare("Type", CompareOp.Equals, v);
         var kIn = Kpi("kpiIn", 20, 160, "إجمالي الوارد", mv, AggregateKind.Sum, "Quantity", Type(TypeIn), "📥");
         var kOut = Kpi("kpiOut", 310, 160, "إجمالي الصادر", mv, AggregateKind.Sum, "Quantity", Type(TypeOut), "📤");
@@ -357,8 +369,9 @@ public static class NewWarehouseTemplate
         byMonth.Props[PropKeys.ValueFieldId] = mv.Field("Quantity")!.Id; byMonth.Props[PropKeys.GroupFieldId] = mv.Field("MovementDate")!.Id;
         byMonth.Props[PropKeys.ChartType] = "Line"; byMonth.Props[PropKeys.Period] = "month";
         s.Components.AddRange([kIn, kOut, kNet, kMov, kItems, byType, byMonth]);
-        s.Components.Add(Grid("gridItems", items, null, 20, 730, 1160, 300, columns: "Code,Name,ItemType,Unit,MinStock,ReorderPoint,Notes", readOnly: true));
-        s.Height = 1060;
+        s.Components.Add(QueryGrid("gridStockStatement", "كشف المخزون — لكل صنف: الوارد والصادر والمتبقي والحالة", x.Q["كشف المخزون"], 20, 730, 1160, 300));
+        s.Components.Add(Grid("gridItems", items, itemForm, 20, 1050, 1160, 300, columns: "Code,Name,ItemType,Unit,MinStock,ReorderPoint,Notes", readOnly: true));
+        s.Height = 1380;
         Z(s);
         return s;
     }

@@ -16,17 +16,19 @@ public static class Program
 {
     public static int Main(string[] args)
     {
-        // Optional selector: first arg "edu" builds the educational EduMaster package instead of
-        // the default New Warehouse package. Any other first arg is treated as the destination path.
+        // Optional selector: first arg "edu" builds the educational EduMaster package, "smart" builds
+        // the Smart Inventory package, instead of the default New Warehouse package. Any other first
+        // arg is treated as the destination path.
         var edu = args.Length > 0 && args[0] == "edu";
-        var destination = args.Length > 0 && !edu
+        var smart = args.Length > 0 && args[0] == "smart";
+        var destination = args.Length > 0 && !edu && !smart
             ? args[0]
             : args.Length > 1
                 ? args[1]
-                : Path.Combine("artifacts", edu ? EduMasterPackageBuilder.FileName : NewWarehousePackageBuilder.FileName);
+                : Path.Combine("artifacts", smart ? SmartInventoryPackageBuilder.FileName : edu ? EduMasterPackageBuilder.FileName : NewWarehousePackageBuilder.FileName);
         try
         {
-            var (path, sha) = edu ? EduMasterPackageBuilder.Build(destination) : NewWarehousePackageBuilder.Build(destination);
+            var (path, sha) = smart ? SmartInventoryPackageBuilder.Build(destination) : edu ? EduMasterPackageBuilder.Build(destination) : NewWarehousePackageBuilder.Build(destination);
             Console.WriteLine($"package: {Path.GetFullPath(path)}");
             Console.WriteLine($"sha256: {sha}");
             Console.WriteLine($"bytes: {new FileInfo(path).Length}");
@@ -40,7 +42,16 @@ public static class Program
             var manifestCompact = manifest.Replace(" ", "");
             var designCompact = design.Replace(" ", "");
             Require(manifestCompact.Contains("\"includesData\":false"), "manifest IncludesData=false");
-            if (edu)
+            if (smart)
+            {
+                Require(manifestCompact.Contains("\"templateId\":\"SmartInventory\""), "manifest template id SmartInventory");
+                Require(designCompact.Contains("\"derivedStock\""), "design contains derivedStock def");
+                Require(design.Contains("StockMovements"), "design contains StockMovements table");
+                Require(design.Contains("AdjustmentReason"), "design contains adjustment reason field");
+                Require(design.Contains("BlockGraphs") || designCompact.Contains("\"blockGraphs\""), "design contains block graphs");
+                Require(design.Contains("Workflows") || designCompact.Contains("\"workflows\""), "design contains workflows");
+            }
+            else if (edu)
             {
                 Require(manifestCompact.Contains("\"templateId\":\"EduMaster\""), "manifest template id EduMaster");
                 Require(designCompact.Contains("\"derivedStock\""), "design contains derivedStock def");

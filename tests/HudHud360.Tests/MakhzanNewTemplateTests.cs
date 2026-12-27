@@ -15,7 +15,8 @@ namespace HudHud360.Tests;
 /// Acceptance tests for «مخزن نيو» (MakhzanNew): ONE unified movement card (party + quantity
 /// fields adapt to وارد/صادر with purge), direct ledger movements under the platform
 /// derived-stock guard (EffectiveQuantity zero for cancelled), item identity independent of
-/// identical names with exact-match (name+type+unit) blocked at the database, the spec
+/// identical names with exact-match (name+type+unit) blocked at the database, its first
+/// statement column being a projected «code – name» label, the spec
 /// arithmetic backbone (§23.2): in 100 / out 30 / in 20 / out 15 → 120/45/75 then an edit
 /// and a cancellation re-derive to 130/30/100, classified opening/adjustment movements with
 /// the exact six-column stock statement, guarded stocktake adoption, and documented
@@ -112,8 +113,8 @@ public sealed class MakhzanNewTemplateTests : IDisposable
         Assert.Equal(7, d.Tables.Count);
         Assert.Equal(7, d.Screens.Count);
         Assert.Equal(12, d.Reports.Count);
-        Assert.Equal(7, d.ComplexOperations.Count); // 4 classify + capture + adopt + copy-correction
-        Assert.Equal(10, d.Queries.Count);
+        Assert.Equal(8, d.ComplexOperations.Count); // label projection + 4 classify + capture + adopt + copy-correction
+        Assert.Equal(11, d.Queries.Count);
         Assert.True(d.DerivedStock?.Enabled == true);
         Assert.Equal("EffectiveQuantity", d.DerivedStock!.QuantityField); // guard reads the cancel-aware quantity
         Assert.Equal(4, MakhzanNewTemplate.Build().Roles.Count);
@@ -311,7 +312,9 @@ public sealed class MakhzanNewTemplateTests : IDisposable
         var after = Get(Movement, m);
         Assert.Equal("صنف اللقطات", Values.Text(after["ItemNameSnapshot"])); // history untouched
         Assert.Equal("مورد اللقطات", Values.Text(after["SupplierNameSnapshot"]));
-        Assert.Contains(CodeOf(a), Values.Text(Get(Items, a)["DisplayLabel"])); // label follows code + new name
+        var label = Values.Text(StatementRow(CodeOf(a))[0]); // projected label follows code + new name
+        Assert.Contains(CodeOf(a), label);
+        Assert.Contains("صنف اللقطات (معدّلة)", label);
     }
 
     // ================================================================== MN09 inactive item behavior

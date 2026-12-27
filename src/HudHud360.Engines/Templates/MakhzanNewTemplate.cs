@@ -104,7 +104,7 @@ public static class MakhzanNewTemplate
         Table(x, Items, "الأصناف", "📦",
             "Code|رقم الصنف|auto(ITM-)!;Name|اسم الصنف|text*;Category|نوع الصنف|choice(منتج/مادة خام/قطع غيار/مستهلكات/أخرى)*;" +
             "Unit|الوحدة|choice(قطعة/علبة/كرتون/كيلوغرام/لتر/متر/حزمة/طرد)*;Barcode|الباركود|text!;MinStock|الحد الأدنى للمخزون|dec;" +
-            "DisplayLabel|اسم الصنف مع رقمه|text;StoragePlace|مكان التخزين|text;IsActive|نشط|bool;Description|وصف الصنف|long;" +
+            "StoragePlace|مكان التخزين|text;IsActive|نشط|bool;Description|وصف الصنف|long;" +
             "Notes|ملاحظات|long;CreatedAt|تاريخ الإنشاء|datetime;UpdatedAt|تاريخ آخر تعديل|datetime",
             "سجل مركزي للأصناف: يُعرَّف كل صنف مرة واحدة بمعرّف داخلي ثابت ورقم صنف تلقائي فريد (ITM-0001…) لا يتغير أبدًا — حتى إن تشابهت الأسماء تمامًا (الاسم وحده ليس معرّفًا). التطابق الكامل (الاسم+النوع+الوحدة) ممنوع بفهرس فريد على مستوى قاعدة البيانات؛ أما تشابه الاسم مع اختلاف النوع أو الوحدة فمسموح مع وجوب التمييز بالرقم. «اسم الصنف مع رقمه» حقل عرض محسوب آليًا يُستخدم في كشف المخزون. الرصيد لا يُخزَّن هنا: يُشتق دائمًا من الحركات النشطة. حذف صنف له حركات ممنوع — عطّله بدلًا من حذفه؛ والتعطيل يمنع حركات جديدة ويبقي التاريخ ظاهرًا. لا تُغيّر وحدة صنف له حركات مؤثرة (أنشئ صنفًا مستقلًا بالوحدة الجديدة).");
 
@@ -209,13 +209,13 @@ public static class MakhzanNewTemplate
         ReadOnly(x[Movement], "MovementNumber", "ItemCodeSnapshot", "ItemNameSnapshot", "ItemTypeSnapshot", "UnitSnapshot",
             "Quantity", "EffectiveQuantity", "BalanceEffect", "InEffect", "OutEffect", "SupplierNameSnapshot", "RecipientNameSnapshot",
             "CreatedAt", "UpdatedAt");
-        ReadOnly(x[Items], "Code", "DisplayLabel", "CreatedAt", "UpdatedAt");
+        ReadOnly(x[Items], "Code", "CreatedAt", "UpdatedAt");
         ReadOnly(x[Suppliers], "Code");
         ReadOnly(x[Entities], "Code");
         ReadOnly(x[Stocktakes], "DocNo", "CreatedAt", "UpdatedAt");
         ReadOnly(x[StocktakeLines], "ItemCode", "ItemName", "ItemType", "Unit", "DiffQty");
 
-        Order(x[Items], "Code", "Name", "DisplayLabel", "Category", "Unit", "Barcode", "MinStock", "StoragePlace", "IsActive", "Description", "CreatedAt", "UpdatedAt", "Notes");
+        Order(x[Items], "Code", "Name", "Category", "Unit", "Barcode", "MinStock", "StoragePlace", "IsActive", "Description", "CreatedAt", "UpdatedAt", "Notes");
         Order(x[Suppliers], "Code", "Name", "Phone", "ContactPerson", "Address", "IsActive", "Notes");
         Order(x[Entities], "Code", "Name", "EntityType", "ContactPerson", "Phone", "IsActive", "Notes");
         Order(x[Movement], "MovementNumber", "Type", "MovementClass", "Status", "MovementDate", "ItemID",
@@ -367,8 +367,24 @@ public static class MakhzanNewTemplate
     }
     private static OperationNode BalHead(Ob b) => b.Nodes.Find(nd => nd.Target == "Bal" && nd.Kind == K.Set)!;
 
+    /// <summary>Projection op for the stock statement's first column: «الكود – الاسم», always current
+    /// (computed per row after SQL, so it never depends on the auto-code stamping order).</summary>
+    private static void LabelOp(Ctx x)
+    {
+        var b = new Ob();
+        var start = b.Start();
+        var ret = b.Ret("CONCAT(COALESCE([Code],\"\"),\" – \",COALESCE([Name],\"\"))");
+        Ob.L(start, ret);
+        var codeVar = IV("Code", T.Text); codeVar.Nullable = true;
+        var nameVar = IV("Name", T.Text); nameVar.Nullable = true;
+        NewOp(x, "ItemLabel", "ملصق الصنف (الرقم – الاسم)", "ItemLabel",
+            "عملية إسقاط عرض داخلية لكشف المخزون: تجمع رقم الصنف واسمه في ملصق واحد «ITM-0001 – مسامير» لتمييز الأصناف المتشابهة الاسم. لا تكتب بيانات.",
+            [codeVar, nameVar], b.Nodes);
+    }
+
     private static void StockOperations(Ctx x)
     {
+        LabelOp(x);
         ClassifyOps(x);
         CaptureOp(x);
         AdoptOp(x);
@@ -558,7 +574,7 @@ public static class MakhzanNewTemplate
         QueryJoin LeftJoin() => new() { Alias = "m", TableId = mv.Id, FromAlias = "t", RelationFieldId = x.Rel[$"{Movement}.ItemID"].ForeignKeyFieldId!, Kind = JoinKind.Left };
         var active = ConditionNode.Compare("Status", CompareOp.Equals, StatusActive);
 
-        // كشف المخزون: ستة أعمدة دقيقة بالترتيب المطلوب — اسم الصنف يحمل رقمه (DisplayLabel الفريد لكل صنف)
+        // كشف المخزون: ستة أعمدة دقيقة بالترتيب المطلوب — العمود الأول ملصق «الرقم – الاسم» محسوب عند العرض (ItemLabel)
         var statement = new QueryDef
         {
             Name = "المخزون الحالي",
@@ -566,14 +582,14 @@ public static class MakhzanNewTemplate
             Joins = [LeftJoin()],
             Columns =
             [
-                Grp("t", "DisplayLabel", "اسم الصنف"),
+                new QueryColumn { Caption = "اسم الصنف", Operation = new OperationBinding { OperationId = x.Ops["ItemLabel"].OperationId, Inputs = { ["Code"] = "t.Code", ["Name"] = "t.Name" } } },
                 Grp("t", "Category", "نوع الصنف"),
                 Grp("t", "Unit", "الوحدة"),
                 Agg("m", "InEffect", QueryAggregate.Sum, "إجمالي الوارد"),
                 Agg("m", "OutEffect", QueryAggregate.Sum, "إجمالي الصادر"),
                 Agg("m", "BalanceEffect", QueryAggregate.Sum, "الكمية المتبقية")
             ],
-            Sort = [new QuerySort { Alias = "t", Field = "DisplayLabel" }],
+            Sort = [new QuerySort { Alias = "t", Field = "Code" }],
             Limit = 5000
         };
         x.D.Queries.Add(statement); x.Q[statement.Name] = statement;
@@ -887,7 +903,7 @@ public static class MakhzanNewTemplate
             },
             new RuleBranch
             {
-                Condition = ConditionNode.Expr("MovementClass=\"تسوية زيادة\" OR MovementClass=\"تسوية نقص\""),
+                Condition = ConditionNode.Expr("(MovementClass=\"تسوية زيادة\" OR MovementClass=\"تسوية نقص\") AND ISEMPTY(Reason)"),
                 Effects = [new RuleEffect { Type = RuleEffectType.BlockSave, Message = "التسوية تحتاج سببًا واضحًا في حقل «السبب»." }]
             }]
         });
@@ -1013,14 +1029,13 @@ public static class MakhzanNewTemplate
 
         x.D.Rules.Add(new RuleDef
         {
-            Name = "تسمية عرض الصنف وحساب الفرق وختم التواريخ", Description = "BeforeSave: «اسم الصنف مع رقمه» = الرقم – الاسم عند كل حفظ صنف؛ وفرق الجرد = الفعلي − الدفتري؛ وختم آخر تعديل للصنف والمحضر وسطر الجرد.",
+            Name = "ختم آخر تعديل للصنف", Description = "BeforeSave: ختم «آخر تعديل» للصنف عند كل حفظ. (ملصق «الرقم – الاسم» يُحسب عند العرض في كشف المخزون بعملية إسقاط ItemLabel لأن الكود التلقائي يُختم بعد القواعد).",
             TableId = x[Items].Id, Triggers = [RuleTrigger.BeforeSave], Priority = 1,
             Branches = [new RuleBranch
             {
                 Condition = null,
                 Effects =
                 [
-                    new RuleEffect { Type = RuleEffectType.SetValue, Target = x.F(Items, "DisplayLabel").Id, Value = "=CONCAT(Code,\" – \",Name)" },
                     new RuleEffect { Type = RuleEffectType.SetValue, Target = x.F(Items, "UpdatedAt").Id, Value = "=NOW()" }
                 ]
             }]

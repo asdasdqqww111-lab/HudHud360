@@ -51,7 +51,7 @@ public static class Program
                 Require(designCompact.Contains("\"derivedStock\""), "design contains derivedStock def");
                 Require(design.Contains("اعتماد تسوية الجرد"), "design contains stocktake adopt operation");
                 Require(design.Contains("MovementForm"), "design contains unified movement form");
-                Require(design.Contains("DisplayLabel"), "design contains item display label");
+                Require(design.Contains("ItemLabel"), "design contains item label projection op");
             }
             else if (husseinnew)
             {

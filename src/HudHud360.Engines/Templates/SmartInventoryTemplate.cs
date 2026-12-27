@@ -419,7 +419,7 @@ public static class SmartInventoryTemplate
         Alert("أصناف ذات رصيد صفري", "IsZero");
         Alert("أصناف ذات رصيد سالب", "IsNegative");
 
-        QueryColumn[] LedgerColumns() =>
+        List<QueryColumn> LedgerColumns() =>
         [
             new() { Alias = "t", Field = "MovementNumber", Caption = "رقم الحركة" },
             new() { Alias = "t", Field = "MovementDate", Caption = "تاريخ الحركة" },
@@ -434,11 +434,11 @@ public static class SmartInventoryTemplate
             new() { Alias = "t", Field = "DocumentNumber", Caption = "رقم المستند" },
             new() { Alias = "t", Field = "Receiver", Caption = "المستلم" }
         ];
-        var histSort = new[]
-        {
-            new QuerySort { Alias = "t", Field = "MovementDate" },
-            new QuerySort { Alias = "t", Field = "MovementNumber" }
-        };
+        List<QuerySort> histSort =
+        [
+            new() { Alias = "t", Field = "MovementDate" },
+            new() { Alias = "t", Field = "MovementNumber" }
+        ];
         // item ledger: all movements chronologically
         var hist = new QueryDef
         {

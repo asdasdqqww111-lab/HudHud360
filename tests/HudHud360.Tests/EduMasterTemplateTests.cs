@@ -74,8 +74,11 @@ public sealed class EduMasterTemplateTests : IDisposable
     private long BookMv(string type, long book, double qty, string date = "2026-02-01") =>
         Save(BookMovements, new() { ["Type"] = type, ["BookID"] = book, ["MovementDate"] = date, ["Quantity"] = qty, ["BorrowerName"] = "طالب اختبار" });
     private string BookCode(long book) => Values.Text(Get(Books, book)["Code"]);
-    private long SaveSettings(bool allowNegative) =>
+    private long SaveSettings(bool allowNegative)
+    {
         _settingsId = Save(Settings, new() { ["AcademyName"] = "الأكاديمية", ["AllowNegativeStock"] = allowNegative }, id: _settingsId);
+        return _settingsId.Value;
+    }
 
     private List<object?[]> RunQuery(string name, UserSession? s = null) =>
         _sys.Queries.Run(s ?? _admin, _sys.Context.Design.Queries.Single(q => q.Name == name)).Rows;
@@ -92,9 +95,9 @@ public sealed class EduMasterTemplateTests : IDisposable
         var d = _sys.Context.Design;
         Assert.Equal(11, d.Tables.Count);
         Assert.Equal(7, d.Relations.Count);
-        Assert.Contains(d.Relations, r => r.DeleteAction == ReferentialAction.Cascade);   // طالب ← حضور/نتائج
-        Assert.Contains(d.Relations, r => r.DeleteAction == ReferentialAction.SetNull);   // معلم ← فصول
-        Assert.Contains(d.Relations, r => r.DeleteAction == ReferentialAction.Restrict);
+        Assert.Contains(d.Relations, r => r.OnDelete == ReferentialAction.Cascade);   // طالب ← حضور/نتائج
+        Assert.Contains(d.Relations, r => r.OnDelete == ReferentialAction.SetNull);   // معلم ← فصول
+        Assert.Contains(d.Relations, r => r.OnDelete == ReferentialAction.Restrict);
         Assert.Equal(12, d.Screens.Count);
         Assert.Equal(2, d.Screens.Count(s => s.Kind == ScreenKind.Dashboard));            // الرئيسية + المكتبة
         Assert.Equal(10, d.Reports.Count);

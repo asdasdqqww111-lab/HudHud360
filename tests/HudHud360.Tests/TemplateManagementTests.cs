@@ -222,7 +222,7 @@ public class TemplateManagementTests : IDisposable
     [Fact]
     public void TemplateManagement_RequiresPlatformAdmin()
     {
-        var user = _env.NewPlatformUser("مستخدم عادي");
+        var user = _env.NewPlatformUser("ordinaryuser");
         var tpl = TemplateCatalog.All[0];
         Assert.Throws<PermissionDeniedException>(() => _env.Platform.DeleteTemplate(user, tpl.Id));
         Assert.Throws<PermissionDeniedException>(() => _env.Platform.RenameTemplate(user, tpl.Id, "محاولة"));

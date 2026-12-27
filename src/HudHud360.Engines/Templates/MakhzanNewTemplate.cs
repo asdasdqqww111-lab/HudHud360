@@ -375,8 +375,8 @@ public static class MakhzanNewTemplate
         var start = b.Start();
         var ret = b.Ret("CONCAT(COALESCE([Code],\"\"),\" – \",COALESCE([Name],\"\"))");
         Ob.L(start, ret);
-        var codeVar = IV("Code", T.Text); codeVar.Nullable = true;
-        var nameVar = IV("Name", T.Text); nameVar.Nullable = true;
+        var codeVar = IV("Code", T.String); codeVar.Nullable = true;
+        var nameVar = IV("Name", T.String); nameVar.Nullable = true;
         NewOp(x, "ItemLabel", "ملصق الصنف (الرقم – الاسم)", "ItemLabel",
             "عملية إسقاط عرض داخلية لكشف المخزون: تجمع رقم الصنف واسمه في ملصق واحد «ITM-0001 – مسامير» لتمييز الأصناف المتشابهة الاسم. لا تكتب بيانات.",
             [codeVar, nameVar], b.Nodes);

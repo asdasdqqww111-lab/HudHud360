@@ -716,7 +716,7 @@ public static class HusseinNewTemplate
         var vars = new List<OperationVariable>
         {
             IV("StocktakeId", T.Integer),
-            LV("Stk", T.Dictionary), LV("AdjDoc", T.Dictionary), LV("D", T.Dictionary), LV("D2", T.Dictionary), LV("Mov2", T.Dictionary),
+            LV("Stk", T.Dictionary), LV("AdjDoc", T.Object), LV("D", T.Dictionary), LV("D2", T.Dictionary), LV("Mov2", T.Dictionary),
             LV("Dets", T.List), LV("AllMovements", T.List), LV("AllDetsTmp", T.List), LV("CallOut", T.Dictionary),
             LV("Bal", T.Decimal), LV("AdjId", T.Integer)
         };

@@ -144,10 +144,16 @@ public sealed class NewWarehouseTemplateTests : IDisposable
         Assert.Contains(NavTargetType.Audit, navTargets);   // «سجل التدقيق»
         Assert.Equal(11, d.Reports.Count);
         Assert.All(d.Reports, r => Assert.NotNull(d.Table(r.TableId)));
-        Assert.Equal(5, d.Queries.Count);
+        Assert.Equal(9, d.Queries.Count);
         Assert.Contains(d.Queries, q => q.Name == "رصيد الصنف");
         Assert.Contains(d.Queries, q => q.Name == "كشف المخزون");
-        Assert.Equal(5, d.Rules.Count);
+        Assert.Contains(d.Queries, q => q.Name == "أصناف منخفضة المخزون");
+        Assert.Contains(d.Queries, q => q.Name == "أصناف وصلت إلى حد إعادة الطلب");
+        Assert.Contains(d.Queries, q => q.Name == "أصناف ذات رصيد صفري");
+        Assert.Contains(d.Queries, q => q.Name == "أصناف ذات رصيد سالب");
+        Assert.Contains(d.Queries.Single(q => q.Name == "كشف المخزون").Columns, c => c.Operation is not null);
+        Assert.Equal(5, d.ComplexOperations.Count); // stock status + 4 alert classifiers
+        Assert.Equal(4, d.Rules.Count);
         Assert.Equal(5, _sys.Users.Roles().Count(r => !r.BuiltIn));
         // inbound/outbound forms preset the movement type (typed screens over one movements log)
         var inForm = d.Forms.Single(f => f.Name == "InboundForm");
@@ -200,6 +206,7 @@ public sealed class NewWarehouseTemplateTests : IDisposable
             Assert.NotNull(sys.Context.Design.Table(Movement));
             Assert.Equal(7, sys.Context.Design.Screens.Count);
             Assert.Equal(11, sys.Context.Design.Reports.Count);
+            Assert.Equal(9, sys.Context.Design.Queries.Count);
             Assert.True(sys.Context.Design.DerivedStock?.Enabled == true); // policy def survives serialization
             Assert.Equal(0, sys.Records.Count(admin, sys.Context.Design.Table(Movement)!)); // clean, no data
         }
@@ -293,15 +300,27 @@ public sealed class NewWarehouseTemplateTests : IDisposable
     }
 
     [Fact]
-    public void N10_Quantity_Type_And_ItemData_Rules_Block_Invalid_Movements()
+    public void N10_Zero_And_Negative_Quantities_Are_Accepted_As_Entered()
     {
-        var item = Item("صنف قواعد");
-        Assert.ThrowsAny<HudHudException>(() => Mv("وارد", item, 0));       // zero quantity: blocked by documented policy
-        Assert.ThrowsAny<HudHudException>(() => Mv("وارد", item, -3));      // negative quantity: blocked, never sign-flipped
+        var item = Item("صنف كميات مرنة");
+        // spec §12.9: a zero quantity is a valid movement, saved exactly as entered
+        var zero = Mv("وارد", item, 0);
+        Assert.Equal(0m, Convert.ToDecimal(Get(Movement, zero)["BalanceEffect"]));
+
+        // negative quantities are likewise preserved as entered (never sign-flipped);
+        // the negative-balance guard still applies, so enable the setting to isolate the quantity policy
+        SaveSettings(true);
+        var negIn = Mv("وارد", item, -3, "2026-01-11");
+        Assert.Equal(-3m, Convert.ToDecimal(Get(Movement, negIn)["Quantity"]));
+        Assert.Equal(-3m, Convert.ToDecimal(Get(Movement, negIn)["BalanceEffect"]));
+        var negOut = Mv("صادر", item, -2, "2026-01-12");
+        Assert.Equal(2m, Convert.ToDecimal(Get(Movement, negOut)["BalanceEffect"])); // صادر of -2 = +2 effect, as entered
+
         Assert.ThrowsAny<HudHudException>(() => Save(Movement, new() { ["ItemID"] = item, ["Quantity"] = 5d, ["MovementDate"] = "2026-01-10" })); // type required
         Assert.ThrowsAny<HudHudException>(() => Save(Movement, new() { ["Type"] = "وارد", ["Quantity"] = 5d, ["MovementDate"] = "2026-01-10" })); // needs registered item or snapshot name
-        Assert.Equal(0, Count(Movement));
+        Assert.Equal(3, Count(Movement));
     }
+
 
     // ================================================================== N11–N14 negative-balance policy (engine guard)
     [Fact]
@@ -578,6 +597,78 @@ public sealed class NewWarehouseTemplateTests : IDisposable
         }
         finally { _env.Close(sys2); }
     }
+
+    [Fact]
+    public void N25_Alert_Queries_Classify_Items_And_Stock_Statement_Shows_Status()
+    {
+        var low = Item("صنف منخفض التنبيه", min: 10, reorder: 20);
+        Mv("وارد", low, 5, "2026-01-01");                       // balance 5  -> low (0 < 5 <= min)
+        var reo = Item("صنف إعادة الطلب التنبيه", min: 10, reorder: 20);
+        Mv("وارد", reo, 15, "2026-01-01");                      // balance 15 -> reorder (min < 15 <= reorder)
+        var zero = Item("صنف صفري التنبيه", min: 10, reorder: 20);
+        Mv("وارد", zero, 5, "2026-01-01"); Mv("صادر", zero, 5, "2026-01-02"); // balance 0 -> zero
+        var ok = Item("صنف متوفر التنبيه", min: 10, reorder: 20);
+        Mv("وارد", ok, 50, "2026-01-01");                       // balance 50 -> available
+
+        HashSet<string> Codes(string query)
+        {
+            var q = _sys.Context.Design.Queries.Single(x => x.Name == query);
+            return _sys.Queries.Run(_admin, q).Rows.Select(r => Values.Text(r[0])).ToHashSet(StringComparer.Ordinal);
+        }
+        Assert.Contains(CodeOf(low), Codes("أصناف منخفضة المخزون"));
+        Assert.Contains(CodeOf(reo), Codes("أصناف وصلت إلى حد إعادة الطلب"));
+        Assert.Contains(CodeOf(zero), Codes("أصناف ذات رصيد صفري"));
+        Assert.DoesNotContain(CodeOf(ok), Codes("أصناف منخفضة المخزون"));
+        Assert.DoesNotContain(CodeOf(low), Codes("أصناف وصلت إلى حد إعادة الطلب"));
+
+        // while negative balances are forbidden the negative list stays empty
+        Assert.Empty(Codes("أصناف ذات رصيد سالب"));
+        SaveSettings(true);
+        var neg = Item("صنف سالب التنبيه", min: 10, reorder: 20);
+        Mv("صادر", neg, 4, "2026-01-03");                       // balance -4 -> negative
+        Assert.Contains(CodeOf(neg), Codes("أصناف ذات رصيد سالب"));
+
+        // stock statement: per-item totals + derived balance + operation status column
+        var st = _sys.Context.Design.Queries.Single(x => x.Name == "كشف المخزون");
+        var byCode = _sys.Queries.Run(_admin, st).Rows.ToDictionary(r => Values.Text(r[0]), r => r);
+        Assert.Equal(50m, Convert.ToDecimal(byCode[CodeOf(ok)][6] ?? 0m));   // إجمالي الوارد
+        Assert.Equal(0m, Convert.ToDecimal(byCode[CodeOf(ok)][7] ?? 0m));    // إجمالي الصادر (none -> null/0)
+        Assert.Equal(50m, Convert.ToDecimal(byCode[CodeOf(ok)][8] ?? 0m));   // الكمية المتبقية
+        Assert.Equal("متوفر", Values.Text(byCode[CodeOf(ok)][10]));
+        Assert.Equal("منخفض", Values.Text(byCode[CodeOf(low)][10]));
+        Assert.Equal("وصل إلى حد إعادة الطلب", Values.Text(byCode[CodeOf(reo)][10]));
+        Assert.Equal("رصيد صفري", Values.Text(byCode[CodeOf(zero)][10]));
+        Assert.Equal("رصيد سالب", Values.Text(byCode[CodeOf(neg)][10]));
+
+        // dashboard alert grids + stock statement grid are wired to the queries
+        var home = _sys.Context.Design.Screens.Single(s => s.Name == "NewWarehouseHome");
+        var qids = home.AllComponents().SelectMany(c => c.Props.Values).ToList();
+        foreach (var n in new[] { "أصناف منخفضة المخزون", "أصناف وصلت إلى حد إعادة الطلب", "أصناف ذات رصيد صفري", "أصناف ذات رصيد سالب" })
+            Assert.Contains(_sys.Context.Design.Queries.Single(q => q.Name == n).Id, qids);
+        var stock = _sys.Context.Design.Screens.Single(s => s.Name == "StockScreen");
+        Assert.Contains(stock.AllComponents(), c => c.Props.TryGetValue(PropKeys.QueryId, out var v) && v == st.Id);
+        Assert.NotNull(stock.FindComponent("gridItems")); // item-card grid kept (double-click opens the item ledger)
+
+        // a read-only role can run the operation-bound queries (operation keys granted to every role)
+        var role = _sys.Users.FindRole("قراءة فقط")!;
+        var name = "ro" + Math.Abs("قراءة فقط".GetHashCode()) % 100000;
+        _sys.Users.SaveUser(_admin, new UserAccount { UserName = name, DisplayName = "قارئ", RoleIds = [role.Id] }, "User@12345");
+        var reader = _sys.Login(name, "User@12345");
+        Assert.NotNull(_sys.Queries.Run(reader, st));
+        Assert.NotNull(_sys.Queries.Run(reader, _sys.Context.Design.Queries.Single(q => q.Name == "أصناف منخفضة المخزون")));
+    }
+
+    [Fact]
+    public void PackageExport_WhenRequested_Writes_Hh360File()
+    {
+        var dest = Environment.GetEnvironmentVariable("HH360_PACKAGE_OUT");
+        if (string.IsNullOrWhiteSpace(dest)) return; // local runs: the round-trip is covered by N05/N06
+        var (path, sha) = NewWarehousePackageBuilder.Build(dest);
+        Assert.True(File.Exists(path));
+        Assert.Equal(64, sha.Length);
+        Assert.True(new FileInfo(path).Length > 0);
+    }
+
 
     private static string CodeOf2(SystemServices sys, long item) =>
         Values.Text(sys.Context.Repository.Get(sys.Context.Design.Table(Items)!, item)!["Code"]);

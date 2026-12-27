@@ -18,8 +18,8 @@ namespace HudHud360.Engines.Templates;
 /// </summary>
 public static class NewWarehousePackageBuilder
 {
-    public const string Version = "1.0.0";
-    public const string FileName = "HudHud360-NewWarehouse-1.0.0.hh360";
+    public const string Version = "1.1.0";
+    public const string FileName = "HudHud360-NewWarehouse-1.1.0.hh360";
 
     /// <summary>Builds the package ZIP at <paramref name="destination"/> and returns (path, sha256).</summary>
     public static (string Path, string Sha256) Build(string destination)
@@ -37,7 +37,7 @@ public static class NewWarehousePackageBuilder
         {
             SystemId = NewWarehouseTemplate.Id,
             Name = NewWarehouseTemplate.Name,
-            Description = "نظام مخزن واحد محلي بالكامل: إدارة أصناف، حركات وارد وصادر، رصيد مشتق من الحركات (لا يُخزّن)، منع رصيد سالب بإعداد حقيقي، تقارير وبطاقة صنف وبحث موحّد وإعدادات ونسخ احتياطي واستعادة. هيكل فقط بلا بيانات تجريبية.",
+            Description = "نظام مخزن واحد محلي بالكامل: إدارة أصناف، حركات وارد وصادر، رصيد مشتق من الحركات (لا يُخزّن)، منع رصيد سالب بإعداد حقيقي، تنبيهات مخزون مصنّفة في لوحة التحكم، تقارير وبطاقة صنف وبحث موحّد وإعدادات ونسخ احتياطي واستعادة. هيكل فقط بلا بيانات تجريبية.",
             Color = "#F5A623",
             Icon = "📦",
             HasLogo = false,

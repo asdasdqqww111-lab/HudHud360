@@ -125,6 +125,20 @@ jobs:
           path: tests/HudHud360.Tests/TestResults/results.trx
           if-no-files-found: warn
 
+      - name: Export NewWarehouse template package (.hh360)
+        shell: pwsh
+        env:
+          HH360_PACKAGE_OUT: "${{ github.workspace }}/HudHud360-NewWarehouse-1.1.0.hh360"
+        run: dotnet test tests/HudHud360.Tests/HudHud360.Tests.csproj -c Release --no-build --filter "FullyQualifiedName~PackageExport_WhenRequested_Writes_Hh360File"
+
+      - name: Upload NewWarehouse template package
+        uses: actions/upload-artifact@v4
+        with:
+          name: newwarehouse-package
+          path: HudHud360-NewWarehouse-1.1.0.hh360
+          if-no-files-found: warn
+
+
       # WPF smoke needs an interactive desktop; GitHub Windows runners may or may not provide one,
       # so this step is allowed to fail without masking the build/test/packaging results above.
       - name: WPF smoke (best effort on hosted runner)

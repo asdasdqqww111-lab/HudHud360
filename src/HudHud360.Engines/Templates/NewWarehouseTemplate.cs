@@ -25,8 +25,10 @@ namespace HudHud360.Engines.Templates;
 /// Stock-status policy (documented, configurable per item via MinStock/ReorderPoint):
 /// balance &lt; 0 → «رصيد سالب», = 0 → «رصيد صفري», ≤ reorder point → «وصل إلى حد إعادة الطلب»,
 /// ≤ minimum → «منخفض», otherwise «متوفر». Set ReorderPoint &gt;= MinStock for distinct states;
-/// ReorderPoint = 0 disables the reorder state (zero is classified before it). Quantity policy:
-/// movement quantities must be &gt; 0 (rule-enforced).
+/// ReorderPoint = 0 disables the reorder state (zero is classified before it). Quantity policy
+/// (spec §12.9): zero and negative quantities are accepted exactly as entered — never converted
+/// or sign-flipped; BalanceEffect stays signed (+وارد / −صادر of the entered quantity) and the
+/// negative-balance guard still applies on the resulting balance.
 /// </summary>
 public static class NewWarehouseTemplate
 {
@@ -70,11 +72,11 @@ public static class NewWarehouseTemplate
         Relations(x);
         Tune(x);
         var forms = Forms(x);
-        var screens = Screens(x, forms);
-        Reports(x);
+        StockOperations(x);   // status + alert-classification operations (queries bind to them)
         Queries(x);
+        Reports(x);
+        var screens = Screens(x, forms);
         Rules(x);
-        StockStatusOperation(x);
         Navigation(x, screens);
         return new TemplateResult { Design = d, Roles = Roles(x) };
     }
@@ -162,7 +164,7 @@ public static class NewWarehouseTemplate
         Order(x[Items], "Code", "Name", "ItemType", "Unit", "MinStock", "ReorderPoint", "IsActive", "Notes");
         Order(x[Movement], "MovementNumber", "MovementDate", "Type", "ItemID", "ItemCodeSnapshot", "ItemNameSnapshot", "ItemTypeSnapshot", "UnitSnapshot",
             "Quantity", "BalanceEffect", "Supplier", "Recipient", "DocumentNumber", "Receiver", "Notes");
-        Order(x[Settings], "OrganizationName", "WarehouseName", "WarehouseManager", "DefaultMinStock", "AllowNegativeStock", "Notes");
+        Order(x[Settings], "OrganizationName", "WarehouseName", "WarehouseManager", "DefaultMinStock", "DefaultUnit", "AllowNegativeStock", "PrintHeader", "PrintFooter", "Notes");
         Order(x[OperationLog], "PerformedAt", "Action", "TargetTable", "TargetRecord", "PerformedBy", "Details", "OldValues", "NewValues");
 
         x[Items].DisplayFieldId = x.F(Items, "Name").Id;
@@ -284,7 +286,7 @@ public static class NewWarehouseTemplate
         sc["items"] = ItemsScreen(x, forms.Item);
         sc["in"] = MovementScreen(x, "InboundScreen", "الوارد", "📥", forms.Inbound, TypeIn);
         sc["out"] = MovementScreen(x, "OutboundScreen", "الصادر", "📤", forms.Outbound, TypeOut);
-        sc["stock"] = StockScreen(x);
+        sc["stock"] = StockScreen(x, forms.Item);
         sc["search"] = SearchScreen(x, forms.Movement);
         sc["settings"] = SettingsScreen(x, forms.ByTable[Settings]);
         sc["dashboard"] = Dashboard(x, sc);
@@ -386,7 +388,7 @@ public static class NewWarehouseTemplate
         s.Components.Add(Btn("btnRefresh", 950, 16, 160, "⟳ تحديث البيانات", A(ActionType.Refresh, ("Target", "grid"))));
         s.Components.Add(Hint("lblHint", 730,
             "«السماح بالرصيد السالب» إعداد حقيقي: عند إيقافه (الافتراضي) يرفض المحرك أي حركة تجعل رصيد صنف سالبًا. فحص سلامة النظام الكامل متاح من مدير الأنظمة (زر «فحص السلامة»)."));
-        if (s.FindComponent("grid") is { } g) g.Props[PropKeys.Columns] = "OrganizationName,WarehouseName,WarehouseManager,DefaultMinStock,AllowNegativeStock,Notes";
+        if (s.FindComponent("grid") is { } g) g.Props[PropKeys.Columns] = "OrganizationName,WarehouseName,WarehouseManager,DefaultMinStock,DefaultUnit,AllowNegativeStock,Notes";
         s.Height = 790;
         Z(s);
         return s;
@@ -397,6 +399,8 @@ public static class NewWarehouseTemplate
         var s = Screen(x, "NewWarehouseHome", "الرئيسية", "📊", ScreenKind.Dashboard);
         var items = x[Items]; var mv = x[Movement];
         s.Components.Add(Title("لوحة التحكم"));
+        s.Components.Add(Btn("btnPrint", 1010, 14, 170, "🖨 طباعة كشف المخزون",
+            A(ActionType.Print, ("ReportId", x.D.Reports.Single(r => r.Name == "RptCurrentStock").Id))));
         ConditionNode Type(string v) => ConditionNode.Compare("Type", CompareOp.Equals, v);
         var kItems = Kpi("kpiItems", 20, 110, "إجمالي الأصناف", items, AggregateKind.Count, null, ConditionNode.Compare("IsActive", CompareOp.Equals, "true"), "📦");
         var kIn = Kpi("kpiIn", 310, 110, "إجمالي الوارد", mv, AggregateKind.Sum, "Quantity", Type(TypeIn), "📥");
@@ -415,11 +419,15 @@ public static class NewWarehouseTemplate
         byMonth.Props[PropKeys.TableId] = mv.Id; byMonth.Props[PropKeys.Aggregate] = nameof(AggregateKind.Sum);
         byMonth.Props[PropKeys.ValueFieldId] = mv.Field("Quantity")!.Id; byMonth.Props[PropKeys.GroupFieldId] = mv.Field("MovementDate")!.Id;
         byMonth.Props[PropKeys.ChartType] = "Line"; byMonth.Props[PropKeys.Period] = "month";
-        var recent = Grid("gridRecent", mv, null, 20, 712, 1160, 190, columns: "MovementNumber,MovementDate,Type,ItemNameSnapshot,Quantity,BalanceEffect", readOnly: true);
         s.Components.Add(Hint("lblAlerts", 660,
-            "أعداد الأصناف منخفضة المخزون والواصلة إلى حد إعادة الطلب والصفرية والسالبة مصنّفة في استعلام «كشف المخزون» وتقرير «المخزون الحالي» — اضغط بطاقة أو زرًا للانتقال."));
+            "تنبيهات المخزون — مصنّفة تلقائيًّا من الأرصدة الفعلية (وارد ناقص صادر) مقابل الحد الأدنى وحد إعادة الطلب لكل صنف:"));
+        s.Components.Add(QueryGrid("gridLow", "أصناف منخفضة المخزون", x.Q["أصناف منخفضة المخزون"], 20, 716, 570, 170));
+        s.Components.Add(QueryGrid("gridReorder", "أصناف وصلت إلى حد إعادة الطلب", x.Q["أصناف وصلت إلى حد إعادة الطلب"], 610, 716, 570, 170));
+        s.Components.Add(QueryGrid("gridZero", "أصناف ذات رصيد صفري", x.Q["أصناف ذات رصيد صفري"], 20, 898, 570, 170));
+        s.Components.Add(QueryGrid("gridNegative", "أصناف ذات رصيد سالب", x.Q["أصناف ذات رصيد سالب"], 610, 898, 570, 170));
+        var recent = Grid("gridRecent", mv, null, 20, 1090, 1160, 190, columns: "MovementNumber,MovementDate,Type,ItemNameSnapshot,Quantity,BalanceEffect", readOnly: true);
         s.Components.AddRange([kItems, kIn, kOut, kNet, kMov, byType, byMonth, recent]);
-        double bx = 20; const double by = 920;
+        double bx = 20; const double by = 1300;
         void Nav(string name, string text, string key, double w = 160)
         {
             var b = Btn(name, bx, by, w, text, A(ActionType.OpenScreen, ("ScreenId", sc[key].Id)));
@@ -431,7 +439,7 @@ public static class NewWarehouseTemplate
         Nav("btnGoStock", "∑ المخزون", "stock");
         Nav("btnGoSearch", "🔍 البحث", "search");
         Nav("btnGoSettings", "🛠 الإعدادات", "settings");
-        s.Height = 980;
+        s.Height = 1380;
         Z(s);
         return s;
     }
@@ -515,29 +523,85 @@ public static class NewWarehouseTemplate
         x.D.Queries.Add(Totals("إجمالي الوارد للصنف", TypeIn, "إجمالي الوارد"));
         x.D.Queries.Add(Totals("إجمالي الصادر للصنف", TypeOut, "إجمالي الصادر"));
 
-        // stock statement: per-item balance with its thresholds (status text via the «حالة المخزون» operation)
+        // stock statement: per-item in/out totals, derived balance, thresholds, and the status
+        // text computed by the «حالة المخزون» operation column (evaluated after grouping).
+        OperationBinding StockInputs() => new()
+        {
+            OperationId = x.Ops["StockStatus"].OperationId,
+            Inputs = { ["Balance"] = "m.BalanceEffect", ["MinStock"] = "t.MinStock", ["ReorderPoint"] = "t.ReorderPoint" }
+        };
+        QueryColumn Grp(string alias, string field, string caption) => new() { Alias = alias, Field = field, GroupBy = true, Caption = caption };
         var statement = new QueryDef
         {
             Name = "كشف المخزون",
             TableId = items.Id,
             Joins =
             [
+                new QueryJoin { Alias = "mi", TableId = mv.Id, FromAlias = "t", RelationFieldId = x.Rel[$"{Movement}.ItemID"].ForeignKeyFieldId!, Kind = JoinKind.Left },
+                new QueryJoin { Alias = "mo", TableId = mv.Id, FromAlias = "t", RelationFieldId = x.Rel[$"{Movement}.ItemID"].ForeignKeyFieldId!, Kind = JoinKind.Left },
                 new QueryJoin { Alias = "m", TableId = mv.Id, FromAlias = "t", RelationFieldId = x.Rel[$"{Movement}.ItemID"].ForeignKeyFieldId!, Kind = JoinKind.Left }
             ],
+            Filters = new Dictionary<string, ConditionNode>
+            {
+                ["mi"] = ConditionNode.Compare("Type", CompareOp.Equals, TypeIn),
+                ["mo"] = ConditionNode.Compare("Type", CompareOp.Equals, TypeOut)
+            },
             Columns =
             [
-                new QueryColumn { Alias = "t", Field = "Code", GroupBy = true, Caption = "رقم الصنف" },
-                new QueryColumn { Alias = "t", Field = "Name", GroupBy = true, Caption = "اسم الصنف" },
-                new QueryColumn { Alias = "t", Field = "ItemType", GroupBy = true, Caption = "نوع الصنف" },
-                new QueryColumn { Alias = "t", Field = "Unit", GroupBy = true, Caption = "الوحدة" },
-                new QueryColumn { Alias = "t", Field = "MinStock", GroupBy = true, Caption = "الحد الأدنى" },
-                new QueryColumn { Alias = "t", Field = "ReorderPoint", GroupBy = true, Caption = "حد إعادة الطلب" },
-                new QueryColumn { Alias = "m", Field = "BalanceEffect", Aggregate = QueryAggregate.Sum, Caption = "الكمية المتبقية" }
+                Grp("t", "Code", "رقم الصنف"),
+                Grp("t", "Name", "اسم الصنف"),
+                Grp("t", "ItemType", "نوع الصنف"),
+                Grp("t", "Unit", "الوحدة"),
+                Grp("t", "MinStock", "الحد الأدنى"),
+                Grp("t", "ReorderPoint", "حد إعادة الطلب"),
+                new QueryColumn { Alias = "mi", Field = "Quantity", Aggregate = QueryAggregate.Sum, Caption = "إجمالي الوارد" },
+                new QueryColumn { Alias = "mo", Field = "Quantity", Aggregate = QueryAggregate.Sum, Caption = "إجمالي الصادر" },
+                new QueryColumn { Alias = "m", Field = "BalanceEffect", Aggregate = QueryAggregate.Sum, Caption = "الكمية المتبقية" },
+                Grp("t", "Notes", "ملاحظات"),
+                new QueryColumn { Caption = "حالة المخزون", Operation = StockInputs() }
             ],
             Sort = [new QuerySort { Alias = "t", Field = "Code" }],
             Limit = 5000
         };
         x.D.Queries.Add(statement);
+        x.Q[statement.Name] = statement;
+
+        // alert lists for the dashboard: same shape, rows classified by a boolean operation
+        void Alert(string name, string opKey)
+        {
+            var q = new QueryDef
+            {
+                Name = name,
+                TableId = items.Id,
+                FilterOperation = new OperationBinding
+                {
+                    OperationId = x.Ops[opKey].OperationId,
+                    Inputs = { ["Balance"] = "m.BalanceEffect", ["MinStock"] = "t.MinStock", ["ReorderPoint"] = "t.ReorderPoint" }
+                },
+                Joins =
+                [
+                    new QueryJoin { Alias = "m", TableId = mv.Id, FromAlias = "t", RelationFieldId = x.Rel[$"{Movement}.ItemID"].ForeignKeyFieldId!, Kind = JoinKind.Left }
+                ],
+                Columns =
+                [
+                    Grp("t", "Code", "رقم الصنف"),
+                    Grp("t", "Name", "اسم الصنف"),
+                    Grp("t", "ItemType", "نوع الصنف"),
+                    Grp("t", "Unit", "الوحدة"),
+                    Grp("t", "MinStock", "الحد الأدنى"),
+                    Grp("t", "ReorderPoint", "حد إعادة الطلب"),
+                    new QueryColumn { Alias = "m", Field = "BalanceEffect", Aggregate = QueryAggregate.Sum, Caption = "الكمية المتبقية" }
+                ],
+                Sort = [new QuerySort { Alias = "t", Field = "Code" }],
+                Limit = 5000
+            };
+            x.D.Queries.Add(q);
+            x.Q[name] = q;
+        }
+        Alert("أصناف منخفضة المخزون", "IsLow");
+        Alert("أصناف وصلت إلى حد إعادة الطلب", "IsReorder");
+        Alert("أصناف ذات رصيد صفري", "IsZero");
+        Alert("أصناف ذات رصيد سالب", "IsNegative");
 
         // item ledger: movements in chronological order (secondary: padded movement number = insertion order)
         var hist = new QueryDef
@@ -578,17 +642,7 @@ public static class NewWarehouseTemplate
 
         x.D.Rules.Add(new RuleDef
         {
-            Name = "الكمية أكبر من الصفر", TableId = mv.Id, Triggers = [RuleTrigger.BeforeSave], Priority = 2,
-            Branches = [new RuleBranch
-            {
-                Condition = ConditionNode.Compare("Quantity", CompareOp.LessOrEqual, "0"),
-                Effects = [new RuleEffect { Type = RuleEffectType.BlockSave, Message = "الكمية يجب أن تكون أكبر من الصفر؛ لا تُقبل الكميات الصفرية أو السالبة في الحركات (سياسة المخزن الموثقة)." }]
-            }]
-        });
-
-        x.D.Rules.Add(new RuleDef
-        {
-            Name = "نوع الحركة مطلوب", TableId = mv.Id, Triggers = [RuleTrigger.BeforeSave], Priority = 3,
+            Name = "نوع الحركة مطلوب", TableId = mv.Id, Triggers = [RuleTrigger.BeforeSave], Priority = 2,
             Branches = [new RuleBranch
             {
                 Condition = ConditionNode.Compare("Type", CompareOp.IsEmpty, null),
@@ -599,7 +653,7 @@ public static class NewWarehouseTemplate
         // A movement must identify its item either by relation or by snapshot text (unregistered items).
         x.D.Rules.Add(new RuleDef
         {
-            Name = "بيانات الصنف مطلوبة", TableId = mv.Id, Triggers = [RuleTrigger.BeforeSave], Priority = 4,
+            Name = "بيانات الصنف مطلوبة", TableId = mv.Id, Triggers = [RuleTrigger.BeforeSave], Priority = 3,
             Branches = [new RuleBranch
             {
                 Condition = ConditionNode.All(
@@ -611,7 +665,7 @@ public static class NewWarehouseTemplate
 
         x.D.Rules.Add(new RuleDef
         {
-            Name = "تأكيد تسجيل الحركة", TableId = mv.Id, Triggers = [RuleTrigger.AfterSave], Priority = 5,
+            Name = "تأكيد تسجيل الحركة", TableId = mv.Id, Triggers = [RuleTrigger.AfterSave], Priority = 4,
             Branches = [new RuleBranch
             {
                 Condition = null,
@@ -620,32 +674,55 @@ public static class NewWarehouseTemplate
         });
     }
 
-    // ================================================================== stock-status operation (pure, reusable)
-    private static void StockStatusOperation(Ctx x)
+    // ================================================================== stock operations (pure, reusable)
+    // Bound from queries (status column / alert filters); every role gets "operation:{id}" in Roles().
+    private static void StockOperations(Ctx x)
     {
-        var start = new OperationNode { Kind = OperationKind.Start, Name = "بداية" };
-        var ret = new OperationNode
+        ComplexOperation Make(string key, string name, string english, string description, string returnExpression, string returnName)
         {
-            Kind = OperationKind.Return, Name = "الحالة",
-            Expression = "IF([Balance]<0,\"رصيد سالب\",IF([Balance]=0,\"رصيد صفري\",IF([Balance]<=[MinStock],\"منخفض\",IF([Balance]<=[ReorderPoint],\"وصل إلى حد إعادة الطلب\",\"متوفر\"))))"
-        };
-        start.Next = ret.Id;
-        x.D.ComplexOperations.Add(new ComplexOperation
-        {
-            Name = "حالة المخزون",
-            EnglishName = "StockStatus",
-            Description = "تصنيف حالة مخزون صنف من رصيده وحدوده: سالب ← صفري ← حد إعادة الطلب ← منخفض ← متوفر. اضبط حد إعادة الطلب أكبر من أو مساويًا للحد الأدنى لتمييز الحالات؛ وقيمة حد إعادة الطلب صفرًا تُلغي حالة حد إعادة الطلب.",
-            Category = "المخزون",
-            Status = OperationStatus.Published,
-            Variables =
-            [
-                new() { Name = "Balance", Type = OperationType.Decimal, Scope = OperationScope.Input },
-                new() { Name = "MinStock", Type = OperationType.Decimal, Scope = OperationScope.Input },
-                new() { Name = "ReorderPoint", Type = OperationType.Decimal, Scope = OperationScope.Input }
-            ],
-            Nodes = [start, ret]
-        });
+            var start = new OperationNode { Kind = OperationKind.Start, Name = "بداية" };
+            var ret = new OperationNode { Kind = OperationKind.Return, Name = returnName, Expression = returnExpression };
+            start.Next = ret.Id;
+            var op = new ComplexOperation
+            {
+                Name = name,
+                EnglishName = english,
+                Description = description,
+                Category = "المخزون",
+                Status = OperationStatus.Published,
+                MaxRows = 100000,
+                Variables =
+                [
+                    new() { Name = "Balance", Type = OperationType.Decimal, Scope = OperationScope.Input },
+                    new() { Name = "MinStock", Type = OperationType.Decimal, Scope = OperationScope.Input },
+                    new() { Name = "ReorderPoint", Type = OperationType.Decimal, Scope = OperationScope.Input }
+                ],
+                Nodes = [start, ret]
+            };
+            x.D.ComplexOperations.Add(op);
+            x.Ops[key] = op;
+            return op;
+        }
+
+        Make("StockStatus", "حالة المخزون", "StockStatus",
+            "تصنيف حالة مخزون صنف من رصيده وحدوده: سالب ← صفري ← منخفض ← حد إعادة الطلب ← متوفر. اضبط حد إعادة الطلب أكبر من أو مساويًا للحد الأدنى لتمييز الحالات؛ وقيمة حد إعادة الطلب صفرًا تُلغي حالة حد إعادة الطلب.",
+            "IF([Balance]<0,\"رصيد سالب\",IF([Balance]=0,\"رصيد صفري\",IF([Balance]<=[MinStock],\"منخفض\",IF([Balance]<=[ReorderPoint],\"وصل إلى حد إعادة الطلب\",\"متوفر\"))))",
+            "الحالة");
+
+        Make("IsLow", "صنف منخفض المخزون؟", "IsLowStock",
+            "مرشح تنبيه لوحة التحكم: رصيد موجب لا يتجاوز الحد الأدنى للمخزون.",
+            "[Balance]>0 AND [Balance]<=[MinStock]", "النتيجة");
+        Make("IsReorder", "صنف وصل إلى حد إعادة الطلب؟", "IsReorderPoint",
+            "مرشح تنبيه لوحة التحكم: رصيد موجب فوق الحد الأدنى ولا يتجاوز حد إعادة الطلب.",
+            "[Balance]>0 AND [Balance]>[MinStock] AND [Balance]<=[ReorderPoint]", "النتيجة");
+        Make("IsZero", "صنف ذو رصيد صفري؟", "IsZeroBalance",
+            "مرشح تنبيه لوحة التحكم: الرصيد صفر تمامًا.",
+            "[Balance]=0", "النتيجة");
+        Make("IsNegative", "صنف ذو رصيد سالب؟", "IsNegativeBalance",
+            "مرشح تنبيه لوحة التحكم: الرصيد سالب (لا يظهر إلا عند السماح بالرصيد السالب من الإعدادات).",
+            "[Balance]<0", "النتيجة");
     }
+
 
     // ================================================================== navigation
     private static void Navigation(Ctx x, Dictionary<string, ScreenDef> sc)
@@ -673,8 +750,9 @@ public static class NewWarehouseTemplate
     private static List<RoleTemplate> Roles(Ctx x)
     {
         Dictionary<string, TablePermission> All(TablePermission p) => x.T.Keys.ToDictionary(k => k, _ => p);
+        var opKeys = x.Ops.Values.Select(o => "operation:" + o.OperationId).ToArray();
         RoleTemplate Role(string name, string description, SystemPermission sys, Dictionary<string, TablePermission> tables, params string[] keys) =>
-            new() { Name = name, Description = description, System = sys, TablesByName = tables, Actions = keys.ToDictionary(k => k, _ => true) };
+            new() { Name = name, Description = description, System = sys, TablesByName = tables, Actions = keys.Concat(opKeys).ToDictionary(k => k, _ => true) };
         void Set(Dictionary<string, TablePermission> t, TablePermission p, params string[] names) { foreach (var n in names) t[n] = p; }
 
         var admin = All(Full);
@@ -693,7 +771,7 @@ public static class NewWarehouseTemplate
         [
             Role("مدير النظام", "إدارة كل بيانات وإعدادات المخزن والنسخ الاحتياطي داخل هذا النظام فقط (الاستعادة لدى مدير المنصة فقط)؛ ليس مديراً للمنصة.",
                 SystemPermission.Run | SystemPermission.ManageUsers | SystemPermission.Backup | SystemPermission.ViewAudit | SystemPermission.ExportAudit | SystemPermission.ManageTasks | SystemPermission.DesignReports | SystemPermission.ManageReports,
-                admin, "newwarehouse:doc.in", "newwarehouse:doc.out", "newwarehouse:itemcard", "newwarehouse:integrity"),
+                admin, "newwarehouse:doc.in", "newwarehouse:doc.out", "newwarehouse:itemcard"),
             Role("أمين المخزن", "إدارة الأصناف وتسجيل وتعديل وحذف كل حركات الوارد والصادر والإعدادات.",
                 SystemPermission.Run | SystemPermission.ManageTasks, keeper, "newwarehouse:doc.in", "newwarehouse:doc.out", "newwarehouse:itemcard"),
             Role("مسؤول الوارد", "تسجيل حركات الوارد والأصناف. ملاحظة: الوارد والصادر في سجل واحد، فلا يفصل المحرك صلاحيات الحذف حسب النوع.",

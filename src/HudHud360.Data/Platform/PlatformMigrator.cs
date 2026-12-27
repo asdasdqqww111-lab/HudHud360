@@ -62,6 +62,11 @@ public static class PlatformMigrator
             """,
             "CREATE TABLE report_template_versions (id INTEGER PRIMARY KEY AUTOINCREMENT, template_id TEXT NOT NULL, version INTEGER NOT NULL, json TEXT NOT NULL, sha256 TEXT NOT NULL, created_at TEXT NOT NULL, created_by TEXT)",
         ]),
+        (6, [
+            // 1.2: permanent deletion of shipped templates (built-in catalog / plugin) via tombstone rows.
+            // The installed template definitions are never modified; systems created from a template are unaffected.
+            "CREATE TABLE hidden_templates (TemplateId TEXT PRIMARY KEY, HiddenAt TEXT NOT NULL)",
+        ]),
     ];
 
     public static int LatestVersion => Migrations[^1].Version;

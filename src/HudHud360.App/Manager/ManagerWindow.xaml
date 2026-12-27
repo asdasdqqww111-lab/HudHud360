@@ -210,11 +210,24 @@
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top"><Button Style="{StaticResource SectionRefresh}"/><TextBlock Text="القوالب" Style="{StaticResource Hh.Title}"/></DockPanel>
                     <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hh.MutedText}" Margin="0,0,0,8"
-                               Text="قوالب جاهزة قابلة للتعديل الكامل وبدون أي بيانات تجريبية. يمكنك حفظ أي نظام كقالب خاص من قائمة «المزيد»."/>
+                               Text="قوالب جاهزة قابلة للتعديل الكامل وبدون أي بيانات تجريبية. يمكنك حفظ أي نظام كقالب خاص من قائمة «المزيد». أي قالب — حتى الأساسي المرفق — يمكن حذفه نهائياً ولن يعود بعد إعادة التشغيل أو التحديث (ويمكن استعادته من زر الاستعادة)؛ الأنظمة المنشأة منه وبياناتك لا تتأثر إطلاقاً."/>
                     <WrapPanel DockPanel.Dock="Top">
                         <Button Content="＋ إنشاء نظام من القالب المحدد" Style="{StaticResource Hh.PrimaryButton}" Command="{Binding CreateFromTemplateCommand}" IsEnabled="{Binding SelectedTemplate, Converter={x:Static local:Converters.HasSelection}}"/>
-                        <Button Content="حذف القالب الخاص" Style="{StaticResource Hh.DangerButton}" Command="{Binding DeleteTemplateCommand}" IsEnabled="{Binding SelectedTemplate.Custom, FallbackValue=False}"/>
+                        <Button Content="👁 معاينة" ToolTip="عرض بنية القالب: الجداول والحقول والشاشات والأدوار" Command="{Binding PreviewTemplateCommand}" IsEnabled="{Binding SelectedTemplate, Converter={x:Static local:Converters.HasSelection}}"/>
+                        <Button Content="✎ تعديل" ToolTip="فتح القالب في الاستوديو وتطبيق التعديلات عليه" Command="{Binding EditTemplateCommand}" IsEnabled="{Binding SelectedTemplate, Converter={x:Static local:Converters.HasSelection}}"/>
+                        <Button Content="⧉ نسخ" ToolTip="نسخة خاصة مستقلة قابلة للتعديل" Command="{Binding DuplicateTemplateCommand}" IsEnabled="{Binding SelectedTemplate, Converter={x:Static local:Converters.HasSelection}}"/>
+                        <Button Content="✎ إعادة تسمية" Command="{Binding RenameTemplateCommand}" IsEnabled="{Binding SelectedTemplate, Converter={x:Static local:Converters.HasSelection}}"/>
+                        <Button Content="⬇ تصدير" ToolTip="حفظ القالب كحزمة .hh360 قابلة للاستيراد على أي جهاز" Command="{Binding ExportTemplateCommand}" IsEnabled="{Binding SelectedTemplate, Converter={x:Static local:Converters.HasSelection}}"/>
+                        <Button Content="📥 استيراد قالب" ToolTip="استيراد حزمة قالب .hh360" Command="{Binding ImportTemplateCommand}"/>
+                        <Button Content="♻ استعادة الأساسي المحذوف" ToolTip="إعادة القوالب الأساسية التي حُذفت نهائياً إلى القائمة" Command="{Binding RestoreTemplatesCommand}"/>
+                        <Button Content="🗑 حذف القالب نهائياً" Style="{StaticResource Hh.DangerButton}" ToolTip="حذف دائم: حتى القوالب الأساسية لا تعود بعد إعادة التشغيل أو التحديث" Command="{Binding DeleteTemplateCommand}" IsEnabled="{Binding SelectedTemplate, Converter={x:Static local:Converters.HasSelection}}"/>
                     </WrapPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,6,0,0">
+                        <TextBlock Text="بحث:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBox Text="{Binding TemplateSearch, UpdateSourceTrigger=PropertyChanged}" MinWidth="220" AutomationProperties.Name="بحث في القوالب"/>
+                        <TextBlock Text="التصنيف:" VerticalAlignment="Center" Margin="14,0,6,0"/>
+                        <ComboBox ItemsSource="{Binding TemplateCategories}" SelectedItem="{Binding SelectedTemplateCategory}" MinWidth="170" AutomationProperties.Name="تصنيف القوالب"/>
+                    </DockPanel>
                     <ListBox ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}" Margin="0,8,0,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ScrollViewer.CanContentScroll="False" ItemsPanel="{StaticResource Tiles}" AutomationProperties.Name="قوالب الأنظمة" MouseDoubleClick="Template_DoubleClick">
                         <ListBox.ItemTemplate>

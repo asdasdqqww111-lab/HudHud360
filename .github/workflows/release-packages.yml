@@ -1,0 +1,88 @@
+name: Release packages (tag)
+
+# On a version tag (vX.Y.Z) build the full Windows package set through the same
+# pipeline as windows-verify.yml (scripts/publish.ps1 + Inno Setup compile) and
+# attach the outputs to a GitHub Release:
+#   HudHud360-<ver>-win-x64-portable.zip  (self-contained portable, no SDK needed)
+#   HudHud360-<ver>-setup.zip             (embedded C# installer)
+#   HudHud360-<ver>-setup.exe             (Inno Setup installer)
+#   checksums-<ver>.txt                   (SHA-256 of every package)
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: windows-latest release packages
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Package (scripts/publish.ps1 - portable + installer)
+        shell: pwsh
+        run: |
+          ./scripts/publish.ps1
+          if ($LASTEXITCODE -ne 0) { throw "publish.ps1 exited with code $LASTEXITCODE" }
+
+      - name: Inno Setup compile (installer/HudHud360.iss)
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $ver = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            $found = Get-ChildItem "C:\Program Files*\Inno Setup 6\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($found) { $iscc = $found.FullName }
+          }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found after innosetup install" }
+          $pubDir = Join-Path $PWD "artifacts\publish\HudHud360"
+          if (-not (Test-Path $pubDir)) { throw "Publish output not found: $pubDir (publish.ps1 must run first)" }
+          & $iscc "/DAppVersion=$ver" "/DPublishDir=$pubDir" "installer\HudHud360.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed (exit $LASTEXITCODE)" }
+          $exe = Get-ChildItem -Path $PWD -Recurse -Filter "HudHud360-$ver-setup.exe" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notlike "*\release\*" } | Select-Object -First 1
+          if (-not $exe) { throw "Inno Setup output HudHud360-$ver-setup.exe not found" }
+          $dest = Join-Path $PWD "release\$($exe.Name)"
+          Copy-Item $exe.FullName $dest -Force
+          $hash = (Get-FileHash $dest -Algorithm SHA256).Hash
+          "$hash  $($exe.Name)" | Add-Content (Join-Path $PWD "release\checksums-$ver.txt")
+          Write-Host "Inno installer: $($exe.Name) SHA256=$hash"
+
+      - name: Publish GitHub Release with packages
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: "HudHud 360 ${{ github.ref_name }}"
+          body: |
+            ## HudHud 360 — حزمة إصدار Windows x64
+
+            **الملفات المرفقة:**
+            - `HudHud360-<ver>-win-x64-portable.zip` — نسخة محمولة ذاتية التشغيل (self-contained)؛ فك الضغط وشغّل `HudHud360.exe` مباشرة، بلا حاجة لـ .NET SDK أو اتصال بالإنترنت. البيانات تُحفظ في مجلد `HudHud360Data` بجوار الـexe.
+            - `HudHud360-<ver>-setup.zip` — مثبّت C#‎ المدمج.
+            - `HudHud360-<ver>-setup.exe` — مثبّت Inno Setup.
+            - `checksums-<ver>.txt` — بصمات SHA-256 لكل ملف.
+
+            **جديد في 1.2.0 — إدارة قوالب متكاملة:** حذف دائم لأي قالب (بما فيه الأساسي المرفق — سجل إخفاء موثوق في قاعدة المنصة، يبقى بعد إعادة التشغيل والتحديث حتى الاستعادة الصريحة، ولا يمس الأنظمة المنشأة منه)، بحث وتصنيف ومعاينة وتعديل ونسخ وإعادة تسمية وتصدير/استيراد قوالب من مدير القوالب.
+
+            بُنيت الحزم آليًا على Windows runner عبر `scripts/publish.ps1` وبوابة الاختبارات الداخلية وترجمة Inno — نفس خط أنابيب التحقق في `windows-verify.yml`. تفاصيل التحقق وحدوده التفاعلية (Not Run) في تقرير الإصدار بالمستودع: `docs/Release-Report-1.2.0.md`.
+          files: |
+            release/*.zip
+            release/*.exe
+            release/checksums-*.txt
+          fail_on_unmatched_files: true

@@ -28,7 +28,7 @@ public sealed partial class PlatformService : IDisposable
     /// <summary>The single source of truth for the product version: the assembly version set by Directory.Build.props (Version).</summary>
     public static string AppVersion { get; } = FormatVersion(typeof(PlatformService).Assembly.GetName().Version);
 
-    private static string FormatVersion(Version? v) => v is null ? "1.1.0" : $"{v.Major}.{v.Minor}.{Math.Max(v.Build, 0)}";
+    private static string FormatVersion(Version? v) => v is null ? "1.2.0" : $"{v.Major}.{v.Minor}.{Math.Max(v.Build, 0)}";
     public Runtime.HudHudCoreEngine Engine { get; }
     private readonly global::System.Collections.Concurrent.ConcurrentDictionary<SystemServices,byte> _children = new();
     public void Dispose() => Engine.Dispose();
@@ -141,6 +141,7 @@ public sealed partial class PlatformService : IDisposable
         }
         if (templateId.StartsWith("plugin:"))
         {
+            if (HiddenTemplateIds().Contains(templateId)) throw new HudHudException(ErrorCategory.NotFound, "القالب غير موجود.");
             var parts = templateId.Split(':', 3);
             var plugin = PluginsCore().FirstOrDefault(p => p.Id == parts.ElementAtOrDefault(1) && p.Enabled) ?? throw new HudHudException(ErrorCategory.NotFound, "الإضافة غير موجودة أو معطلة.");
             var pt = Json.Deserialize<PluginManifest>(plugin.ManifestJson).Templates.FirstOrDefault(t => t.Id == parts.ElementAtOrDefault(2)) ?? throw new HudHudException(ErrorCategory.NotFound, "القالب غير موجود في الإضافة.");
@@ -157,6 +158,10 @@ public sealed partial class PlatformService : IDisposable
                 return (cp.Design, cp.Roles);
             }
         }
+        // A built-in template the administrator deleted permanently stays deleted: its definition ships with
+        // the program, so a tombstone row in the platform database makes resolution fail here - across
+        // restarts and updates - until the template is explicitly restored.
+        if (HiddenTemplateIds().Contains(templateId)) throw new HudHudException(ErrorCategory.NotFound, "القالب غير موجود.");
         var tpl = TemplateCatalog.Find(templateId) ?? throw new HudHudException(ErrorCategory.NotFound, "القالب غير موجود.");
         var r = tpl.Build();
         return (r.Design, r.Roles);
@@ -809,12 +814,178 @@ public sealed partial class PlatformService : IDisposable
         return db.Templates.AsNoTracking().Where(t => t.Category != "_temp").OrderBy(t => t.Name).ToList();
     }
 
-    internal void DeleteTemplateCore(string id)
+    private HashSet<string> HiddenTemplateIds()
     {
         using var db = Db();
-        var e = db.Templates.Find(id);
-        if (e is null) return;
-        db.Templates.Remove(e); db.SaveChanges();
+        return db.HiddenTemplates.AsNoTracking().Select(x => x.TemplateId).ToHashSet();
+    }
+
+    internal List<string> HiddenTemplatesCore()
+    {
+        using var db = Db();
+        return db.HiddenTemplates.AsNoTracking().OrderBy(x => x.TemplateId).Select(x => x.TemplateId).ToList();
+    }
+
+    /// <summary>Deletes a template for good. A custom template (a platform database row) is removed outright.
+    /// A built-in catalog template or a plugin template ships inside the installed files and must never be
+    /// modified there, so a tombstone row is recorded instead: the template disappears from every listing and
+    /// can no longer be resolved - across restarts and updates - until an administrator restores it.
+    /// Systems already created from the template are never touched.</summary>
+    internal void DeleteTemplateCore(string id)
+    {
+        var key = id.StartsWith("custom:") ? id[7..] : id;
+        using (var db = Db())
+        {
+            var e = db.Templates.Find(key);
+            if (e is not null) { db.Templates.Remove(e); db.SaveChanges(); LogEvent("Info", "حذف", $"تم حذف القالب «{e.Name}»", null); return; }
+        }
+        if (TemplateCatalog.Find(key) is not null || id.StartsWith("plugin:"))
+        {
+            using var db = Db();
+            if (db.HiddenTemplates.Find(key) is null)
+            {
+                db.HiddenTemplates.Add(new HiddenTemplateEntry { TemplateId = key, HiddenAt = DateTime.Now });
+                db.SaveChanges();
+            }
+            LogEvent("Info", "حذف", $"تم حذف قالب النظام «{key}» نهائياً (يبقى مخفياً حتى تتم استعادته)", null);
+        }
+    }
+
+    /// <summary>Brings back a built-in or plugin template that was permanently deleted (removes its tombstone).</summary>
+    internal void RestoreBuiltInTemplateCore(string id)
+    {
+        var key = id.StartsWith("custom:") ? id[7..] : id;
+        using var db = Db();
+        var e = db.HiddenTemplates.Find(key);
+        if (e is not null) { db.HiddenTemplates.Remove(e); db.SaveChanges(); }
+    }
+
+    /// <summary>Renames a template. A custom template is renamed in place. Renaming a built-in template
+    /// materializes an editable custom copy under the new name (the shipped definition is never modified) and
+    /// returns the copy's id; plugin templates refuse renaming with guidance to copy first.</summary>
+    internal string RenameTemplateCore(string id, string newName)
+    {
+        if (string.IsNullOrWhiteSpace(newName)) throw new HudHudException(ErrorCategory.Validation, "اسم القالب مطلوب.");
+        var key = id.StartsWith("custom:") ? id[7..] : id;
+        using (var db = Db())
+        {
+            var tracked = db.Templates.Find(key);
+            if (tracked is not null && tracked.Category != "_temp")
+            {
+                tracked.Name = newName.Trim();
+                db.SaveChanges();
+                return key;
+            }
+        }
+        if (id.StartsWith("plugin:"))
+            throw new HudHudException(ErrorCategory.Validation, "قوالب الإضافات لا يمكن إعادة تسميتها مباشرة؛ انسخ القالب أولاً ثم أعد تسمية النسخة.");
+        if (TemplateCatalog.Find(key) is null) throw new HudHudException(ErrorCategory.NotFound, "القالب غير موجود.");
+        return DuplicateTemplateCore(key, newName.Trim());
+    }
+
+    /// <summary>Copies any template (custom, built-in or plugin) into a new editable custom template and returns
+    /// its id. The copy is fully independent: editing either template later never affects the other, nor any system.</summary>
+    internal string DuplicateTemplateCore(string id, string? newName = null)
+    {
+        var key = id.StartsWith("custom:") ? id[7..] : id;
+        string sourceName, sourceDescription, category;
+        CustomTemplatePayload payload;
+        using (var db = Db())
+        {
+            var e = db.Templates.AsNoTracking().FirstOrDefault(x => x.Id == key && x.Category != "_temp");
+            if (e is not null)
+            {
+                payload = Json.Deserialize<CustomTemplatePayload>(e.Json);
+                sourceName = e.Name; sourceDescription = e.Description ?? ""; category = e.Category;
+            }
+            else if (id.StartsWith("plugin:"))
+            {
+                var (p, roles) = DesignForTemplateCore(id);
+                var meta = PluginTemplatesCore().FirstOrDefault(t => t.Id == id);
+                payload = new CustomTemplatePayload { Design = p, Roles = roles };
+                sourceName = meta.Name ?? "قالب إضافة";
+                sourceDescription = meta.Description ?? "";
+                category = string.IsNullOrWhiteSpace(meta.Category) ? "قوالبي" : meta.Category;
+            }
+            else
+            {
+                var tpl = TemplateCatalog.Find(key) ?? throw new HudHudException(ErrorCategory.NotFound, "القالب غير موجود.");
+                var (d, r) = DesignForTemplateCore(key);
+                payload = new CustomTemplatePayload { Design = d, Roles = r, Color = tpl.Color, Icon = tpl.Icon ?? "▦" };
+                sourceName = tpl.Name; sourceDescription = tpl.Description;
+                category = string.IsNullOrWhiteSpace(tpl.Category) ? "قوالبي" : tpl.Category;
+            }
+        }
+        var name = UniqueTemplateName(string.IsNullOrWhiteSpace(newName) ? $"{sourceName} (نسخة)" : newName.Trim());
+        return SaveTemplateInternal(name, sourceDescription, category, payload, false);
+    }
+
+    private string UniqueTemplateName(string name)
+    {
+        using var db = Db();
+        var names = db.Templates.AsNoTracking().Where(t => t.Category != "_temp").Select(t => t.Name).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
+        var candidate = name;
+        for (var i = 2; names.Contains(candidate); i++) candidate = $"{name} ({i})";
+        return candidate;
+    }
+
+    /// <summary>Exports any template (custom, built-in or plugin) as a design-only package (.hh360) that can be
+    /// imported as a template on another device. No system data is ever included.</summary>
+    internal string ExportTemplateCore(string templateId, string destination)
+    {
+        var (design, roles) = DesignForTemplateCore(templateId);
+        var key = templateId.StartsWith("custom:") ? templateId[7..] : templateId;
+        var tName = "قالب هدهد"; var tDesc = ""; var tColor = "#C9A227"; var tIcon = "▦";
+        using (var db = Db())
+        {
+            var e = db.Templates.AsNoTracking().FirstOrDefault(x => x.Id == key);
+            if (e is not null)
+            {
+                tName = e.Name; tDesc = e.Description ?? "";
+                var p = Json.Deserialize<CustomTemplatePayload>(e.Json); tColor = p.Color; tIcon = p.Icon;
+            }
+        }
+        if (TemplateCatalog.Find(key) is { } tpl) { tName = tpl.Name; tDesc = tpl.Description; tColor = tpl.Color; tIcon = tpl.Icon ?? "▦"; }
+        else if (templateId.StartsWith("plugin:") && PluginTemplatesCore().FirstOrDefault(t => t.Id == templateId) is { } meta && meta.Name is not null)
+        { tName = meta.Name; tDesc = meta.Description ?? ""; }
+        var info = new SystemInfo { Name = tName, Description = string.IsNullOrWhiteSpace(tDesc) ? null : tDesc, Color = tColor, Icon = tIcon, TemplateId = templateId };
+        var manifest = new PackageManifest { IncludesData = false, Info = Json.DeepClone(info), CreatedAt = Now(), AppVersion = AppVersion, DatabaseVersion = SystemDbInitializer.CurrentVersion, DesignVersion = 0 };
+        Directory.CreateDirectory(Paths.Temp);
+        var tmpZip = Path.Combine(Paths.Temp, $"tpl_{Stamp()}_{Guid.NewGuid():N}.zip");
+        try
+        {
+            using (var fs = File.Create(tmpZip))
+            using (var zip = new ZipArchive(fs, ZipArchiveMode.Create))
+            {
+                ArchiveTools.AddText(zip, "design.json", Json.Serialize(new CustomTemplatePayload { Design = design, Roles = roles, Color = tColor, Icon = tIcon }, false));
+                ArchiveTools.AddText(zip, "package.json", Json.Serialize(manifest));
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(destination))!);
+            File.Move(tmpZip, destination, true);
+        }
+        finally
+        {
+            SqliteDb.ReleaseAll();
+            if (File.Exists(tmpZip)) File.Delete(tmpZip);
+        }
+        LogEvent("Info", "تصدير", $"تم تصدير القالب «{tName}»", null);
+        return destination;
+    }
+
+    /// <summary>Imports a design-only package (.hh360) as a custom template and returns the new template id.
+    /// Packages that include system data are refused here - they must be imported as systems.</summary>
+    internal string ImportTemplateCore(string file)
+    {
+        var m = InspectPackageCore(file);
+        if (m.IncludesData) throw new HudHudException(ErrorCategory.Validation, "هذه الحزمة تحتوي بيانات نظام كاملة وليست قالب تصميم؛ استوردها من زر استيراد النظام.");
+        CustomTemplatePayload payload;
+        using (var zip = ZipFile.OpenRead(file)) payload = Json.Deserialize<CustomTemplatePayload>(ArchiveTools.ReadText(zip, "design.json")!);
+        var issues = Data.Schema.DesignValidator.Validate(payload.Design);
+        if (issues.Count > 0) throw new HudHudException(ErrorCategory.Validation, "التصميم داخل الحزمة غير صالح:\n" + string.Join("\n", issues));
+        var name = UniqueTemplateName(string.IsNullOrWhiteSpace(m.Info.Name) ? "قالب مستورد" : m.Info.Name.Trim());
+        var id = SaveTemplateInternal(name, m.Info.Description, "مستوردة", payload, false);
+        LogEvent("Info", "استيراد", $"تم استيراد القالب «{name}»", null);
+        return id;
     }
 
     // ------------------------------------------------------------------ personal block library

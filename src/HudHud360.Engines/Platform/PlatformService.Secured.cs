@@ -216,6 +216,55 @@ public sealed partial class PlatformService
         Sec.Audit(s, "حذف قالب", target: id);
     }
 
+    /// <summary>Built-in/plugin template ids the administrator deleted permanently (tombstones). They stay
+    /// deleted across restarts and updates until restored with <see cref="RestoreBuiltInTemplate"/>.</summary>
+    public List<string> HiddenTemplates(PlatformSession s) { Sec.DemandAdmin(s, "عرض القوالب المحذوفة"); return HiddenTemplatesCore(); }
+
+    public void RestoreBuiltInTemplate(PlatformSession s, string id)
+    {
+        Sec.DemandAdmin(s, "استعادة قالب أساسي", target: id);
+        RestoreBuiltInTemplateCore(id);
+        Sec.Audit(s, "استعادة قالب أساسي", target: id);
+    }
+
+    /// <summary>Renames a template and returns the effective template id (a renamed built-in/plugin template
+    /// becomes a new editable custom template, whose id is returned).</summary>
+    public string RenameTemplate(PlatformSession s, string id, string newName)
+    {
+        Sec.DemandAdmin(s, "إعادة تسمية قالب", target: id);
+        var result = RenameTemplateCore(id, newName);
+        Sec.Audit(s, "إعادة تسمية قالب", target: id, details: newName);
+        return result;
+    }
+
+    /// <summary>Copies any template into a new editable custom template and returns its id.</summary>
+    public string DuplicateTemplate(PlatformSession s, string id, string? newName = null)
+    {
+        Sec.DemandAdmin(s, "نسخ قالب", target: id);
+        var result = DuplicateTemplateCore(id, newName);
+        Sec.Audit(s, "نسخ قالب", target: id, details: newName ?? "(افتراضي)");
+        return result;
+    }
+
+    /// <summary>Exports any template as a design-only package (.hh360) that can be imported as a template elsewhere.</summary>
+    public string ExportTemplate(PlatformSession s, string id, string destination)
+    {
+        Sec.DemandAdmin(s, "تصدير قالب", target: id);
+        var result = ExportTemplateCore(id, destination);
+        Sec.Audit(s, "تصدير قالب", target: id, details: Path.GetFileName(destination));
+        return result;
+    }
+
+    /// <summary>Imports a design-only package (.hh360) as a custom template and returns its id. Packages that
+    /// include system data are refused — they must be imported as systems.</summary>
+    public string ImportTemplate(PlatformSession s, string file)
+    {
+        Sec.DemandAdmin(s, "استيراد قالب", target: Path.GetFileName(file));
+        var result = ImportTemplateCore(file);
+        Sec.Audit(s, "استيراد قالب", target: Path.GetFileName(file));
+        return result;
+    }
+
     public IEnumerable<BlockDefinition> LibraryBlocks(PlatformSession s) { Sec.DemandAdmin(s, "عرض مكتبة الكتل"); return LibraryBlocksCore(); }
 
     public void SaveBlock(PlatformSession s, BlockDefinition def)

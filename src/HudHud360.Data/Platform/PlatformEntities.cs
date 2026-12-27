@@ -15,7 +15,7 @@ public sealed class SystemEntry
     public DateTime? LastOpenedAt { get; set; }
     public DateTime? LastBackupAt { get; set; }
     public int DesignVersion { get; set; }
-    public string AppVersion { get; set; } = "1.1.0";
+    public string AppVersion { get; set; } = "1.2.0";
     public bool IsFavorite { get; set; }
     public string IntegrityStatus { get; set; } = "";
     public DateTime? IntegrityCheckedAt { get; set; }
@@ -36,6 +36,19 @@ public sealed class TemplateEntry
     public string Json { get; set; } = "";
     public bool BuiltIn { get; set; }
     public DateTime CreatedAt { get; set; }
+}
+
+/// <summary>
+/// Tombstone for a template that ships with the product (built-in catalog or plugin) and that the
+/// administrator permanently deleted. The template definition itself stays in the installed files
+/// (never touched); the row only makes the platform treat the template as gone — in listings, in
+/// the creation dialog and when resolving a template id — across restarts and updates, until the
+/// administrator explicitly restores it. Systems already created from the template are unaffected.
+/// </summary>
+public sealed class HiddenTemplateEntry
+{
+    public string TemplateId { get; set; } = "";
+    public DateTime HiddenAt { get; set; }
 }
 
 public sealed class BlockLibraryEntry

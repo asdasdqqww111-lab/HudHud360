@@ -45,6 +45,8 @@ public sealed partial class ManagerViewModel : ObservableObject
     public ObservableCollection<SystemCardViewModel> Systems { get; } = [];
     public ObservableCollection<SystemCardViewModel> RecentSystems { get; } = [];
     public ObservableCollection<TemplateItem> Templates { get; } = [];
+    public ObservableCollection<string> TemplateCategories { get; } = [];
+    private readonly List<TemplateItem> _allTemplates = [];
     public ObservableCollection<BlockDefinition> LibraryBlocks { get; } = [];
     public ObservableCollection<BackupRecord> Backups { get; } = [];
     public ObservableCollection<PluginEntry> Plugins { get; } = [];
@@ -59,6 +61,9 @@ public sealed partial class ManagerViewModel : ObservableObject
     [ObservableProperty] private bool _highContrast;
     [ObservableProperty] private int _unreadCount;
     [ObservableProperty] private TemplateItem? _selectedTemplate;
+    [ObservableProperty] private string _templateSearch = "";
+    [ObservableProperty] private string _selectedTemplateCategory = "الكل";
+    [ObservableProperty] private int _hiddenTemplateCount;
     [ObservableProperty] private BackupRecord? _selectedBackup;
     [ObservableProperty] private BlockDefinition? _selectedBlock;
     [ObservableProperty] private PluginEntry? _selectedPlugin;
@@ -230,11 +235,21 @@ public sealed partial class ManagerViewModel : ObservableObject
             switch (Section)
             {
                 case 1:
-                    Templates.Clear();
-                    Templates.Add(new TemplateItem("", "نظام فارغ", "ابدأ من الصفر وصمم كل شيء بنفسك.", "أساسي", "＋", false));
-                    foreach (var t in TemplateCatalog.All) Templates.Add(new TemplateItem(t.Id, t.Name, t.Description, t.Category, t.Icon, false));
-                    foreach (var t in P.CustomTemplates(AppHost.S)) Templates.Add(new TemplateItem("custom:" + t.Id, t.Name, t.Description ?? "", t.Category, "★", true));
-                    foreach (var t in P.PluginTemplates(AppHost.S)) Templates.Add(new TemplateItem(t.Id, t.Name, t.Description ?? "", t.Category, "🧩", false));
+                    _allTemplates.Clear();
+                    _allTemplates.Add(new TemplateItem("", "نظام فارغ", "ابدأ من الصفر وصمم كل شيء بنفسك.", "أساسي", "＋", false));
+                    var hidden = P.HiddenTemplates(AppHost.S).ToHashSet();
+                    HiddenTemplateCount = hidden.Count;
+                    foreach (var t in TemplateCatalog.All)
+                        if (!hidden.Contains(t.Id)) _allTemplates.Add(new TemplateItem(t.Id, t.Name, t.Description, t.Category, t.Icon, false));
+                    foreach (var t in P.CustomTemplates(AppHost.S)) _allTemplates.Add(new TemplateItem("custom:" + t.Id, t.Name, t.Description ?? "", t.Category, "★", true));
+                    foreach (var t in P.PluginTemplates(AppHost.S))
+                        if (!hidden.Contains(t.Id)) _allTemplates.Add(new TemplateItem(t.Id, t.Name, t.Description ?? "", t.Category, "🧩", false));
+                    var categories = _allTemplates.Select(t => t.Category).Distinct().ToList();
+                    TemplateCategories.Clear();
+                    TemplateCategories.Add("الكل");
+                    foreach (var c in categories) if (c != "الكل") TemplateCategories.Add(c);
+                    if (!TemplateCategories.Contains(SelectedTemplateCategory)) SelectedTemplateCategory = "الكل";
+                    ApplyTemplateFilter();
                     break;
                 case 2: LibraryBlocks.Clear(); foreach (var b in P.LibraryBlocks(AppHost.S)) LibraryBlocks.Add(b); break;
                 case 3: Backups.Clear(); foreach (var b in P.Backups(AppHost.S)) Backups.Add(b); break;
@@ -244,6 +259,34 @@ public sealed partial class ManagerViewModel : ObservableObject
                 case 7: OnPropertyChanged(nameof(AgentConsent)); OnPropertyChanged(nameof(AgentStatus)); break;
             }
         }, "تحديث القسم");
+    }
+
+    partial void OnTemplateSearchChanged(string value) => ApplyTemplateFilter();
+
+    partial void OnSelectedTemplateCategoryChanged(string value) => ApplyTemplateFilter();
+
+    /// <summary>Rebuilds the visible template list from the full (hidden-aware) list by applying the
+    /// current search text and category filter, keeping the current selection when it stays visible.</summary>
+    private void ApplyTemplateFilter()
+    {
+        var keep = SelectedTemplate?.Id;
+        Templates.Clear();
+        foreach (var t in _allTemplates)
+        {
+            if (SelectedTemplateCategory != "الكل" && t.Category != SelectedTemplateCategory) continue;
+            if (!string.IsNullOrWhiteSpace(TemplateSearch)
+                && !t.Name.Contains(TemplateSearch, StringComparison.CurrentCultureIgnoreCase)
+                && !t.Description.Contains(TemplateSearch, StringComparison.CurrentCultureIgnoreCase)
+                && !t.Category.Contains(TemplateSearch, StringComparison.CurrentCultureIgnoreCase)) continue;
+            Templates.Add(t);
+        }
+        SelectedTemplate = keep is null ? null : Templates.FirstOrDefault(t => t.Id == keep);
+    }
+
+    private void ClearTemplateFilter()
+    {
+        TemplateSearch = "";
+        SelectedTemplateCategory = "الكل";
     }
 
     public void RefreshNotifications()
@@ -262,7 +305,7 @@ public sealed partial class ManagerViewModel : ObservableObject
 
     private void CreateFrom(TemplateItem? preset)
     {
-        var dlg = new NewSystemDialog(Templates.Count > 0 ? Templates : BuildTemplateList(), preset);
+        var dlg = new NewSystemDialog(_allTemplates.Count > 0 ? _allTemplates : BuildTemplateList(), preset);
         if (dlg.ShowDialog() != true || dlg.Request is null) return;
         var req = dlg.Request;
         Ui.Run(() =>
@@ -492,11 +535,198 @@ public sealed partial class ManagerViewModel : ObservableObject
 
     // ---------------- templates / blocks / backups / plugins ----------------
     [RelayCommand]
+    private void PreviewTemplate()
+    {
+        if (SelectedTemplate is not { } t) return;
+        Ui.Run(() =>
+        {
+            SystemDesign? design = null;
+            List<RoleTemplate>? roles = null;
+            if (t.Id != "") { var resolved = P.DesignForTemplate(AppHost.S, t.Id); design = resolved.Design; roles = resolved.Roles; }
+            new TemplatePreviewDialog(t, design, roles).ShowDialog();
+        }, "معاينة القالب");
+    }
+
+    [RelayCommand]
+    private void EditTemplate()
+    {
+        if (SelectedTemplate is not { } t || t.Id == "") { Ui.Info("اختر قالباً لتحريره أولاً."); return; }
+        if (t.Id.StartsWith("plugin:")) { Ui.Info("قوالب الإضافات للقراءة فقط هنا؛ انسخ القالب أولاً ثم حرّر النسخة."); return; }
+        Ui.Run(() => OpenTemplateEditor(t), "تحرير القالب");
+    }
+
+    /// <summary>Opens a template for editing in the Studio: a throwaway draft system is created from the
+    /// template, and when the Studio window closes the user decides whether the edits are saved back into
+    /// the template; the draft system is then deleted either way. Built-in templates are never edited in
+    /// place — an editable custom copy is materialized first and only the copy receives the edits.</summary>
+    private void OpenTemplateEditor(TemplateItem t)
+    {
+        var materialized = !t.Custom;
+        var customItemId = t.Id;
+        var customKey = t.Custom ? t.Id["custom:".Length..] : null;
+        if (materialized)
+        {
+            customKey = P.DuplicateTemplate(AppHost.S, t.Id, t.Name);
+            customItemId = "custom:" + customKey;
+            Ui.Info($"القالب الأساسي «{t.Name}» لا يُعدَّل في مكانه؛ أُنشئت نسخة خاصة قابلة للتعديل بنفس الاسم وفُتحت في الاستوديو.\nحفظ التعديلات عند الإغلاق سيُحدّث النسخة الخاصة فقط، وسيبقى القالب الأساسي كما هو.");
+        }
+        var draftName = UniqueDraftName(t.Name);
+        var draft = P.CreateSystem(AppHost.S, new NewSystemRequest { Name = draftName, Description = $"مسودة تحرير القالب «{t.Name}» — تُحذف تلقائياً عند إغلاق الاستوديو", TemplateId = customItemId });
+        try
+        {
+            var session = SystemSessions.Acquire(draft.SystemId);
+            if (session is null) { P.DeleteSystem(AppHost.S, draft.SystemId, draftName, false); return; }
+            if (!session.User.Has(Domain.Security.SystemPermission.Design))
+            {
+                SystemSessions.Release(session);
+                P.DeleteSystem(AppHost.S, draft.SystemId, draftName, false);
+                Ui.Error("حسابك لا يملك صلاحية التصميم في هذا النظام.", "صلاحية غير كافية");
+                return;
+            }
+            var studio = new Studio.StudioWindow(session);
+            studio.Closed += (_, _) =>
+            {
+                string? savedItemId = null;
+                var discarded = false;
+                try
+                {
+                    if (Ui.Confirm($"حفظ تعديلات القالب «{t.Name}»؟\n\nتأكد أنك ضغطت «حفظ» داخل الاستوديو قبل الإغلاق.\nاختر «حفظ في القالب» لتطبيق التعديلات على القالب، أو «تجاهل» لإبقاء القالب كما هو.\nفي الحالتين ستُحذف مسودة التحرير المؤقتة.", "حفظ تعديلات القالب", yes: "حفظ في القالب", no: "تجاهل"))
+                    {
+                        var reopened = SystemSessions.Acquire(draft.SystemId);
+                        if (reopened is not null)
+                        {
+                            try
+                            {
+                                var newKey = P.SaveSystemAsTemplate(AppHost.S, reopened.Sys, reopened.User, t.Name, t.Description, t.Category);
+                                if (customKey is not null) P.DeleteTemplate(AppHost.S, customKey);
+                                savedItemId = "custom:" + newKey;
+                            }
+                            finally { SystemSessions.Release(reopened); }
+                        }
+                    }
+                    else discarded = true;
+                }
+                catch (Exception ex) { Ui.Error(ex.Message, "حفظ القالب"); }
+                finally
+                {
+                    try { P.DeleteSystem(AppHost.S, draft.SystemId, draftName, false); } catch { }
+                    if (discarded && materialized && customKey is not null) { try { P.DeleteTemplate(AppHost.S, customKey); } catch { } }
+                    ReloadSystems();
+                    ClearTemplateFilter(); RefreshSection();
+                    if (savedItemId is not null)
+                    {
+                        SelectedTemplate = Templates.FirstOrDefault(x => x.Id == savedItemId);
+                        Ui.Info($"تم حفظ تعديلات القالب «{t.Name}» بنجاح.");
+                    }
+                }
+            };
+            studio.Show();
+            SystemSessions.Release(session);
+        }
+        catch
+        {
+            try { P.DeleteSystem(AppHost.S, draft.SystemId, draftName, false); } catch { }
+            throw;
+        }
+    }
+
+    private string UniqueDraftName(string templateName)
+    {
+        var existing = P.Systems(AppHost.S).Select(s => s.Name).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
+        var candidate = $"✎ مسودة: {templateName}";
+        for (var i = 2; existing.Contains(candidate); i++) candidate = $"✎ مسودة: {templateName} ({i})";
+        return candidate;
+    }
+
+    [RelayCommand]
+    private void DuplicateTemplate()
+    {
+        if (SelectedTemplate is not { } t || t.Id == "") { Ui.Info("اختر قالباً لنسخه أولاً."); return; }
+        var name = Ui.Prompt("نسخ قالب", "اسم النسخة الجديدة:", t.Name + " (نسخة)");
+        if (string.IsNullOrWhiteSpace(name)) return;
+        Ui.Run(() =>
+        {
+            var newId = P.DuplicateTemplate(AppHost.S, t.Id, name.Trim());
+            ClearTemplateFilter(); RefreshSection();
+            SelectedTemplate = Templates.FirstOrDefault(x => x.Id == "custom:" + newId);
+            Ui.Info("تم نسخ القالب بنجاح. النسخة مستقلة تماماً عن الأصل.");
+        }, "نسخ القالب");
+    }
+
+    [RelayCommand]
+    private void RenameTemplate()
+    {
+        if (SelectedTemplate is not { } t || t.Id == "") { Ui.Info("اختر قالباً لإعادة تسميته أولاً."); return; }
+        if (t.Id.StartsWith("plugin:")) { Ui.Info("قوالب الإضافات لا يمكن إعادة تسميتها مباشرة؛ انسخ القالب أولاً ثم أعد تسمية النسخة."); return; }
+        var name = Ui.Prompt("إعادة تسمية القالب", "الاسم الجديد:", t.Name);
+        if (string.IsNullOrWhiteSpace(name) || string.Equals(name.Trim(), t.Name, StringComparison.CurrentCultureIgnoreCase)) return;
+        Ui.Run(() =>
+        {
+            var effective = P.RenameTemplate(AppHost.S, t.Id, name.Trim());
+            ClearTemplateFilter(); RefreshSection();
+            var itemId = t.Custom ? t.Id : "custom:" + effective;
+            SelectedTemplate = Templates.FirstOrDefault(x => x.Id == itemId);
+            Ui.Info(t.Custom
+                ? "تمت إعادة تسمية القالب."
+                : $"أُنشئت نسخة خاصة قابلة للتعديل باسم «{name.Trim()}»؛ القالب الأساسي بقي كما هو في قائمة القوالب ويمكنك حذفه نهائياً متى شئت.");
+        }, "إعادة تسمية القالب");
+    }
+
+    [RelayCommand]
+    private void ExportTemplate()
+    {
+        if (SelectedTemplate is not { } t || t.Id == "") { Ui.Info("اختر قالباً لتصديره أولاً."); return; }
+        var f = Ui.SaveFile("حزمة قالب هدهد|*.hh360", t.Name + ".hh360", "تصدير قالب");
+        if (f is null) return;
+        Ui.Run(() => { P.ExportTemplate(AppHost.S, t.Id, f); Ui.Info($"تم تصدير القالب «{t.Name}» إلى:\n{f}"); }, "تصدير القالب");
+    }
+
+    [RelayCommand]
+    private void ImportTemplate()
+    {
+        var f = Ui.OpenFile("حزمة هدهد|*.hh360", "استيراد قالب");
+        if (f is null) return;
+        Ui.Run(() =>
+        {
+            var id = P.ImportTemplate(AppHost.S, f);
+            ClearTemplateFilter(); RefreshSection();
+            SelectedTemplate = Templates.FirstOrDefault(x => x.Id == "custom:" + id);
+            Ui.Info("تم استيراد القالب بنجاح. يمكنك الآن إنشاء نظام منه أو تعديله.");
+        }, "استيراد قالب");
+    }
+
+    [RelayCommand]
+    private void RestoreTemplates()
+    {
+        Ui.Run(() =>
+        {
+            var hidden = P.HiddenTemplates(AppHost.S);
+            if (hidden.Count == 0) { Ui.Info("لا توجد قوالب أساسية محذوفة لاستعادتها."); return; }
+            var names = hidden.Select(id => TemplateCatalog.Find(id)?.Name ?? id);
+            if (!Ui.Confirm($"استعادة القوالب المحذوفة نهائياً التالية؟\n\n{string.Join("\n", names)}\n\nستعود إلى قائمة القوالب ويمكن استخدامها فوراً.", "استعادة القوالب", yes: "استعادة")) return;
+            foreach (var id in hidden) P.RestoreBuiltInTemplate(AppHost.S, id);
+            ClearTemplateFilter(); RefreshSection();
+            Ui.Info("تمت استعادة القوالب المحذوفة بنجاح.");
+        }, "استعادة القوالب");
+    }
+
+    [RelayCommand]
     private void DeleteTemplate()
     {
-        if (SelectedTemplate is not { Custom: true } t) { Ui.Info("يمكن حذف القوالب الخاصة فقط."); return; }
-        if (!Ui.Confirm($"حذف القالب «{t.Name}»؟", danger: true, yes: "حذف")) return;
-        Ui.Run(() => { P.DeleteTemplate(AppHost.S, t.Id["custom:".Length..]); RefreshSection(); });
+        if (SelectedTemplate is not { } t || t.Id == "") { Ui.Info("اختر قالباً لحذفه أولاً."); return; }
+        var message = t.Custom
+            ? $"حذف القالب الخاص «{t.Name}» نهائياً؟\n\nسيختفي من قائمة القوالب فوراً ولن يمكن استعادته.\nالأنظمة التي أُنشئت منه وبياناتها لن تتأثر إطلاقاً."
+            : t.Id.StartsWith("plugin:")
+                ? $"حذف قالب الإضافة «{t.Name}»؟\n\nسيُخفى نهائياً من القوالب ولن يعود بعد إعادة التشغيل أو التحديث، وتبقى الإضافة نفسها كما هي.\nالأنظمة التي أُنشئت منه لن تتأثر."
+                : $"«{t.Name}» قالب أساسي مرفق مع البرنامج.\n\nحذفه نهائي: سيختفي من القوالب ولن يعود بعد إعادة التشغيل أو التحديث، حتى تستعيده صراحة من زر «استعادة الأساسي المحذوف».\nالأنظمة التي أُنشئت منه وبياناتك لن تتأثر إطلاقاً.\n\nمتابعة الحذف النهائي؟";
+        if (!Ui.Confirm(message, "حذف قالب نهائي", danger: true, yes: "حذف نهائي")) return;
+        Ui.Run(() =>
+        {
+            if (t.Custom) P.DeleteTemplate(AppHost.S, t.Id["custom:".Length..]);
+            else P.DeleteTemplate(AppHost.S, t.Id);
+            RefreshSection();
+            Ui.Info($"تم حذف القالب «{t.Name}» نهائياً.");
+        }, "حذف القالب");
     }
 
     [RelayCommand]

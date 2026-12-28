@@ -1097,6 +1097,43 @@ public static class MakhzanNewTemplate
         b.Events["Click"] = [.. steps];
         return b;
     }
+    // شريط إدخال بيانات شبكة: شريط الشبكة المضغوط (compact) لا يعرض الإضافة/الفتح/الحذف/البحث بنفسه —
+    // الشاشة تزوّدها (نمط منصّة GenerateListScreen). بلا هذه الأزرار والخانات لا وسيلة إدخال من الواجهة.
+    private static void EntryBar(ScreenDef s, TableDef t, FormDef form, string grid, double x, double y, string addText, string prefix,
+        string? presetField = null, string? presetValue = null, double addW = 170)
+    {
+        var bx = x;
+        void AddBtn(string name, string text, double w, params ActionStep[] steps)
+        {
+            s.Components.Add(Btn(name, bx, y, w, text, steps));
+            bx += w + 8;
+        }
+        var addParams = new List<(string K, string V)> { ("TableId", t.Id), ("FormId", form.Id) };
+        if (presetField is not null)
+            addParams.Add(("Values", Json.Serialize(new Dictionary<string, string> { [presetField] = presetValue ?? "" }, false)));
+        AddBtn("btnAdd" + prefix, "➕ " + addText, addW,
+            A(ActionType.Add, addParams.ToArray()), A(ActionType.Refresh, ("Target", grid)));
+        AddBtn("btnOpen" + prefix, "✎ فتح", 120,
+            A(ActionType.OpenRecord, ("TableId", t.Id), ("FormId", form.Id)), A(ActionType.Refresh, ("Target", grid)));
+        AddBtn("btnDel" + prefix, "🗑 حذف", 110,
+            A(ActionType.Delete, ("TableId", t.Id)), A(ActionType.Refresh, ("Target", grid)));
+    }
+
+    private static ComponentDef SearchBox(string name, string grid, double x, double y, double w, string placeholder)
+    {
+        var b = C(ComponentType.SearchBox, name, x, y, w, 36);
+        b.Props[PropKeys.TargetComponent] = grid;
+        b.Props[PropKeys.Placeholder] = placeholder;
+        return b;
+    }
+
+    private static ComponentDef SectionLabel(string name, double x, double y, double w, string text)
+    {
+        var l = C(ComponentType.Label, name, x, y, w, 30, text);
+        l.Props[PropKeys.FontSize] = "15"; l.Props[PropKeys.FontWeight] = "Bold";
+        return l;
+    }
+
     private static ComponentDef Title(string text)
     {
         var l = C(ComponentType.Label, "lblTitle", 20, 12, 1160, 40, text);
@@ -1169,12 +1206,23 @@ public static class MakhzanNewTemplate
             ConditionNode.Compare("Type", CompareOp.Equals, TypeIn), "📥")); kx += 292;
         s.Components.Add(Kpi("kpiOut", kx, 60, "حركات الصادر", x[Movement], AggregateKind.Count, null,
             ConditionNode.Compare("Type", CompareOp.Equals, TypeOut), "📤"));
-        s.Components.Add(QueryGrid("gridLow", "أصناف منخفضة الرصيد", x.Q["أصناف منخفضة الرصيد"], 20, 190, 570, 180));
-        s.Components.Add(QueryGrid("gridNeg", "أصناف ذات رصيد سالب", x.Q["أصناف ذات رصيد سالب"], 610, 190, 570, 180));
-        s.Components.Add(QueryGrid("gridRecent", "أحدث الحركات", x.Q["سجل الحركات"], 20, 384, 570, 180));
-        s.Components.Add(QueryGrid("gridTop", "الأصناف الأكثر حركة", x.Q["الأصناف الأكثر حركة"], 610, 384, 570, 180));
-        double bx = 20; const double by = 580;
-        void Nav(string name, string text, string key, double w = 200)
+        // إدخال سريع من اللوحة: بطاقات إجراءات تفتح بطاقة الحركة/الصنف مباشرة (النوع مهيأ للوارد/الصادر)
+        s.Components.Add(Btn("btnQuickIn", 20, 184, 280, "📥 حركة وارد جديدة",
+            A(ActionType.Add, ("TableId", x[Movement].Id), ("FormId", forms.Movement.Id),
+                ("Values", Json.Serialize(new Dictionary<string, string> { ["Type"] = TypeIn }, false)))));
+        s.Components.Add(Btn("btnQuickOut", 308, 184, 280, "📤 حركة صادر جديدة",
+            A(ActionType.Add, ("TableId", x[Movement].Id), ("FormId", forms.Movement.Id),
+                ("Values", Json.Serialize(new Dictionary<string, string> { ["Type"] = TypeOut }, false)))));
+        s.Components.Add(Btn("btnQuickItem", 596, 184, 280, "📦 صنف جديد",
+            A(ActionType.Add, ("TableId", x[Items].Id), ("FormId", forms.Item.Id))));
+        s.Components.Add(Btn("btnQuickParty", 884, 184, 296, "🏢 الموردون والجهات",
+            A(ActionType.OpenScreen, ("ScreenId", "__items"))));
+        s.Components.Add(QueryGrid("gridLow", "أصناف منخفضة الرصيد", x.Q["أصناف منخفضة الرصيد"], 20, 234, 570, 180));
+        s.Components.Add(QueryGrid("gridNeg", "أصناف ذات رصيد سالب", x.Q["أصناف ذات رصيد سالب"], 610, 234, 570, 180));
+        s.Components.Add(QueryGrid("gridRecent", "أحدث الحركات", x.Q["سجل الحركات"], 20, 428, 570, 180));
+        s.Components.Add(QueryGrid("gridTop", "الأصناف الأكثر حركة", x.Q["الأصناف الأكثر حركة"], 610, 428, 570, 180));
+        double bx = 20; const double by = 624;
+        void Nav(string name, string text, string key, double w = 186)
         {
             s.Components.Add(Btn(name, bx, by, w, text, A(ActionType.OpenScreen, ("ScreenId", "__" + key))));
             bx += w + 8;
@@ -1185,7 +1233,7 @@ public static class MakhzanNewTemplate
         Nav("btnGoLedger", "📜 السجل والجرد", "ledger");
         Nav("btnGoReports", "📊 التقارير والبحث", "reports");
         Nav("btnGoSettings", "🛠 الإعدادات", "settings");
-        s.Height = 660;
+        s.Height = 706;
         Z(s);
         return s;
     }
@@ -1194,15 +1242,21 @@ public static class MakhzanNewTemplate
     {
         var s = Screen(x, "ItemsScreen", "إدارة الأصناف", "📦");
         s.Components.Add(Title("إدارة الأصناف — ميّز المتشابهات برقم الصنف دائمًا"));
-        s.Components.Add(Grid("gridItems", x[Items], forms.Item, 20, 60, 1160, 300,
+        EntryBar(s, x[Items], forms.Item, "gridItems", 20, 58, "صنف جديد", "Item");
+        s.Components.Add(SearchBox("txtSearchItem", "gridItems", 660, 58, 520, "🔍 ابحث برقم الصنف أو الاسم أو النوع أو الوحدة أو الباركود..."));
+        s.Components.Add(Grid("gridItems", x[Items], forms.Item, 20, 104, 1160, 240,
             columns: "Code,Name,Category,Unit,Barcode,MinStock,StoragePlace,IsActive"));
-        s.Components.Add(Hint("lblSimilar", 372,
-            "تنبيه الأسماء المتشابهة: يجوز تكرار الاسم مع اختلاف النوع أو الوحدة أو المواصفات — كل صنف مميز برقمه الفريد (ITM-####) ومعرّفه الداخلي، ولا تُدمج أرصدة المتشابهات أبدًا. التطابق الكامل (الاسم+النوع+الوحدة) ممنوع آليًا. ابحث عن أي صنف بالرقم أو الاسم أو النوع أو الوحدة أو الباركود من شريط الشبكة. بطاقة الصنف تحمل سجل حركاته كاملًا."));
-        s.Components.Add(Grid("gridSup", x[Suppliers], forms.ByTable[Suppliers], 20, 432, 570, 180,
+        s.Components.Add(Hint("lblSimilar", 352,
+            "تنبيه الأسماء المتشابهة: يجوز تكرار الاسم مع اختلاف النوع أو الوحدة أو المواصفات — كل صنف مميز برقمه الفريد (ITM-####) ومعرّفه الداخلي، ولا تُدمج أرصدة المتشابهات أبدًا. التطابق الكامل (الاسم+النوع+الوحدة) ممنوع آليًا. للإدخال والتحرير: أزرار «صنف جديد / فتح / حذف» أعلى كل شبكة (أو النقر المزدوج على الصف لفتح بطاقته). بطاقة الصنف تحمل سجل حركاته كاملًا."));
+        s.Components.Add(SectionLabel("lblSup", 20, 408, 570, "الموردون"));
+        EntryBar(s, x[Suppliers], forms.ByTable[Suppliers], "gridSup", 20, 440, "مورد جديد", "Sup", addW: 150);
+        s.Components.Add(SectionLabel("lblEnt", 610, 408, 570, "الجهات المستلمة"));
+        EntryBar(s, x[Entities], forms.ByTable[Entities], "gridEnt", 610, 440, "جهة جديدة", "Ent", addW: 150);
+        s.Components.Add(Grid("gridSup", x[Suppliers], forms.ByTable[Suppliers], 20, 484, 570, 170,
             columns: "Code,Name,Phone,ContactPerson,IsActive"));
-        s.Components.Add(Grid("gridEnt", x[Entities], forms.ByTable[Entities], 610, 432, 570, 180,
+        s.Components.Add(Grid("gridEnt", x[Entities], forms.ByTable[Entities], 610, 484, 570, 170,
             columns: "Code,Name,EntityType,ContactPerson,Phone,IsActive"));
-        s.Height = 640;
+        s.Height = 690;
         Z(s);
         return s;
     }
@@ -1211,20 +1265,29 @@ public static class MakhzanNewTemplate
     {
         var s = Screen(x, "MovementsScreen", "إدارة حركات المخزون", "↔");
         s.Components.Add(Title("إدارة حركات المخزون — بطاقة موحدة للوارد والصادر"));
-        double bx = 20; const double by = 58;
-        void ActBtn(string name, string text, double w, params ActionStep[] steps)
-        {
-            s.Components.Add(Btn(name, bx, by, w, text, steps));
-            bx += w + 8;
-        }
-        ActBtn("btnCorrect", "♻ نسخ الحركة المحددة كتصحيحية", 290,
+        // إدخال مباشر: «وارد جديد/صادر جديد» يفتحان البطاقة الموحدة بالنوع مهيأً لإدخال فوري
+        s.Components.Add(Btn("btnAddIn", 20, 58, 170, "📥 وارد جديد",
+            A(ActionType.Add, ("TableId", x[Movement].Id), ("FormId", forms.Movement.Id),
+                ("Values", Json.Serialize(new Dictionary<string, string> { ["Type"] = TypeIn }, false))),
+            A(ActionType.Refresh, ("Target", "gridMoves"))));
+        s.Components.Add(Btn("btnAddOut", 198, 58, 170, "📤 صادر جديد",
+            A(ActionType.Add, ("TableId", x[Movement].Id), ("FormId", forms.Movement.Id),
+                ("Values", Json.Serialize(new Dictionary<string, string> { ["Type"] = TypeOut }, false))),
+            A(ActionType.Refresh, ("Target", "gridMoves"))));
+        s.Components.Add(Btn("btnOpenMove", 376, 58, 130, "✎ فتح الحركة",
+            A(ActionType.OpenRecord, ("TableId", x[Movement].Id), ("FormId", forms.Movement.Id)),
+            A(ActionType.Refresh, ("Target", "gridMoves"))));
+        s.Components.Add(Btn("btnDelMove", 514, 58, 130, "🗑 حذف الحركة",
+            A(ActionType.Delete, ("TableId", x[Movement].Id)), A(ActionType.Refresh, ("Target", "gridMoves"))));
+        s.Components.Add(Btn("btnCorrect", 652, 58, 290, "♻ نسخ الحركة المحددة كتصحيحية",
             A(ActionType.RunComplexOperation, ("OperationId", x.Ops["CopyCorrection"].OperationId),
-                ("Args", "MovementId=$recordId"), ("Refresh", "true"), ("ShowResult", "true")));
-        ActBtn("btnPrintVoucher", "🖨 طباعة سندات الصرف", 220,
-            A(ActionType.Print, ("ReportId", x.D.Reports.Single(r => r.Name == "RptIssueVoucher").Id)));
-        s.Components.Add(Hint("lblMoves", 104,
+                ("Args", "MovementId=$recordId"), ("Refresh", "true"), ("ShowResult", "true"))));
+        s.Components.Add(Btn("btnPrintVoucher", 950, 58, 230, "🖨 طباعة سندات الصرف",
+            A(ActionType.Print, ("ReportId", x.D.Reports.Single(r => r.Name == "RptIssueVoucher").Id))));
+        s.Components.Add(SearchBox("txtSearchMoves", "gridMoves", 20, 102, 520, "🔍 ابحث برقم الحركة أو السند أو الصنف أو الطرف..."));
+        s.Components.Add(Hint("lblMoves", 146,
             "بطاقة واحدة تتكيف مع النوع: الوارد يُظهر المورد و«الكمية الواردة»، والصادر يُظهر الجهة المستلمة و«الكمية الصادرة». التصحيح الموثق للحركات المؤثرة: غيّر الحالة إلى «ملغاة» مع «سبب الإلغاء» واحفظ، ثم حدّدها واضغط «نسخ الحركة المحددة كتصحيحية» فتُنشأ حركة نشطة جديدة مرتبطة بالأصلية — لا تُحذف حركة أبدًا. رصيد البداية: حركة وارد بتصنيف «رصيد افتتاحي» من هذه البطاقة."));
-        s.Components.Add(Grid("gridMoves", x[Movement], forms.Movement, 20, 160, 1160, 330,
+        s.Components.Add(Grid("gridMoves", x[Movement], forms.Movement, 20, 198, 1160, 290,
             columns: "MovementNumber,Type,MovementClass,Status,MovementDate,ItemCodeSnapshot,ItemNameSnapshot,UnitSnapshot,Quantity,DocumentNumber"));
         s.Height = 520;
         Z(s);
@@ -1263,12 +1326,16 @@ public static class MakhzanNewTemplate
             A(ActionType.RunComplexOperation, ("OperationId", x.Ops["Adopt"].OperationId),
                 ("Args", "StocktakeId=$recordId"), ("Refresh", "true"), ("ShowResult", "true")));
         s.Components.Add(Hint("lblLedger", 104,
-            "دفتر الحركات للمراجعة والبحث (بالرقم أو السند أو الصنف أو الطرف). الجرد: أنشئ محضرًا (أسفل)، حدّده واضغط «التقاط الدفتري»، حرّر «الكمية الفعلية» في تفاصيل المحضر داخل بطاقته (الفارغ = لم يُجرد) مع سبب كل فرق، ثم «اعتماد تسوية المحضر المحدد» — أي حركة للصنف بعد الالتقاط توقف الاعتماد حتى إعادة المراجعة."));
+            "دفتر الحركات للمراجعة والبحث (بالرقم أو السند أو الصنف أو الطرف). الجرد: أنشئ محضرًا بزر «محضر جرد جديد» أسفل، حدّده واضغط «التقاط الدفتري»، حرّر «الكمية الفعلية» في تفاصيل المحضر داخل بطاقته (الفارغ = لم يُجرد) مع سبب كل فرق، ثم «اعتماد تسوية المحضر المحدد» — أي حركة للصنف بعد الالتقاط توقف الاعتماد حتى إعادة المراجعة."));
         s.Components.Add(QueryGrid("gridLedger", "سجل الحركات", x.Q["سجل الحركات"], 20, 160, 1160, 230));
-        s.Components.Add(Grid("gridStk", x[Stocktakes], forms.Stocktake, 20, 404, 570, 210,
+        s.Components.Add(SectionLabel("lblStk", 20, 402, 570, "محاضر الجرد"));
+        EntryBar(s, x[Stocktakes], forms.Stocktake, "gridStk", 20, 434, "محضر جرد جديد", "Stk", addW: 190);
+        s.Components.Add(SearchBox("txtSearchStk", "gridStk", 20, 478, 570, "🔍 ابحث في محاضر الجرد..."));
+        s.Components.Add(SectionLabel("lblDiffs", 610, 402, 570, "فروقات الجرد (بعد الالتقاط)"));
+        s.Components.Add(Grid("gridStk", x[Stocktakes], forms.Stocktake, 20, 522, 570, 170,
             columns: "DocNo,DocDate,State,CountedBy,CapturedAt,ApprovedAt"));
-        s.Components.Add(QueryGrid("gridDiffs", "فروقات الجرد", x.Q["فروقات الجرد"], 610, 404, 570, 210));
-        s.Height = 640;
+        s.Components.Add(QueryGrid("gridDiffs", "فروقات الجرد", x.Q["فروقات الجرد"], 610, 522, 570, 170));
+        s.Height = 730;
         Z(s);
         return s;
     }
@@ -1306,12 +1373,14 @@ public static class MakhzanNewTemplate
         s.Components.Add(Btn("btnBackup", 640, 16, 140, "نسخ احتياطي", A(ActionType.Backup)));
         s.Components.Add(Btn("btnRestore", 790, 16, 150, "استعادة نسخة",
             A(ActionType.Confirm, ("Message", "ستستعيد نسخة احتياطية وتحل محل البيانات الحالية بعد إنشاء نسخة أمان تلقائية. متابعة؟")), A(ActionType.RestoreBackup)));
-        var g = Grid("gridSettings", x[Settings], form, 20, 60, 1160, 240,
+        EntryBar(s, x[Settings], form, "gridSettings", 20, 58, "إعدادات جديدة", "Settings");
+        s.Components.Add(SearchBox("txtSearchSettings", "gridSettings", 560, 58, 620, "🔍 ابحث في الإعدادات..."));
+        var g = Grid("gridSettings", x[Settings], form, 20, 104, 1160, 210,
             columns: "SystemName,WarehouseName,WarehouseManager,DefaultMinStock,DefaultUnit,AllowNegativeStock,PrintHeader,PrintFooter");
         s.Components.Add(g);
-        s.Components.Add(Hint("lblSettings", 314,
+        s.Components.Add(Hint("lblSettings", 322,
             "«السماح بالرصيد السالب» سياسة تنفيذية يفرضها محرك المنصة على كل مسارات الكتابة (الافتراضي: منع — تُرفض الحركة التي تجعل أي رصيد سالبًا تاريخيًا). بلا صف إعدادات تُعامَل السياسة كمنع. النسخ الاحتياطي التلقائي كل 24 ساعة من إعدادات النظام؛ الاستعادة تنشئ نسخة أمان قبل الاستبدال وقد تفقد ما حُفظ بعد النسخة المستعادة — يُسجَّل ذلك في سجل التدقيق."));
-        s.Height = 380;
+        s.Height = 420;
         Z(s);
         return s;
     }

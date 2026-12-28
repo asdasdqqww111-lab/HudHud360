@@ -5,6 +5,7 @@ using HudHud360.Data.Schema;
 using HudHud360.Domain.Data;
 using HudHud360.Domain.Logic;
 using HudHud360.Domain.Security;
+using HudHud360.Domain.Ui;
 using HudHud360.Engines.System;
 using HudHud360.Engines.Templates;
 using Xunit;
@@ -489,5 +490,103 @@ public sealed class MakhzanNewTemplateTests : IDisposable
             Assert.All(sys.Context.Design.Tables, t => Assert.Equal(0, sys.Records.Count(admin, t)));
         }
         finally { _env.Close(sys); }
+    }
+
+    // ================================================================== MN17 entry controls on every editable grid
+    // Regression guard: compact grid toolbars hide Add/Open/Delete/Search by design ("the screen
+    // supplies them") — a screen that forgets them leaves the user with nothing to enter data with.
+    [Fact]
+    public void MN17_Every_Editable_Grid_Has_Add_Open_Delete_And_Search()
+    {
+        var d = _sys.Context.Design;
+        ScreenDef Scr(string n) => d.Screens.Single(s => s.Name == n);
+        ComponentDef Cmp(ScreenDef s, string n)
+        {
+            var c = s.FindComponent(n);
+            Assert.NotNull(c);
+            return c!;
+        }
+        Dictionary<string, string> Preset(ActionStep step) =>
+            System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(step.Params["Values"])!;
+
+        void Entry(string screenName, string prefix, string tableName, string gridName)
+        {
+            var s = Scr(screenName);
+            var t = T(tableName);
+            var formId = d.Forms.First(f => f.TableId == t.Id).Id;
+
+            var add = Cmp(s, "btnAdd" + prefix).Events["Click"];
+            var addStep = Assert.Single(add, a => a.Type == ActionType.Add);
+            Assert.Equal(t.Id, addStep.Params["TableId"]);
+            Assert.Equal(formId, addStep.Params["FormId"]);
+            Assert.Contains(add, a => a.Type == ActionType.Refresh && a.Params["Target"] == gridName);
+
+            var open = Cmp(s, "btnOpen" + prefix).Events["Click"];
+            Assert.Contains(open, a => a.Type == ActionType.OpenRecord && a.Params["FormId"] == formId && a.Params["TableId"] == t.Id);
+
+            var del = Cmp(s, "btnDel" + prefix).Events["Click"];
+            Assert.Contains(del, a => a.Type == ActionType.Delete && a.Params["TableId"] == t.Id);
+
+            var search = Cmp(s, "txtSearch" + prefix);
+            Assert.Equal(ComponentType.SearchBox, search.Type);
+            Assert.Equal(gridName, search.Props[PropKeys.TargetComponent]);
+            Assert.False(string.IsNullOrWhiteSpace(search.Props[PropKeys.Placeholder]));
+
+            var grid = Cmp(s, gridName);
+            Assert.Equal(t.Id, grid.Props[PropKeys.TableId]);
+            Assert.Equal(formId, grid.Props[PropKeys.FormId]);
+        }
+
+        Entry("ItemsScreen", "Item", Items, "gridItems");
+        Entry("ItemsScreen", "Sup", Suppliers, "gridSup");
+        Entry("ItemsScreen", "Ent", Entities, "gridEnt");
+        Entry("SettingsScreen", "Settings", Settings, "gridSettings");
+        Entry("LedgerScreen", "Stk", Stocktakes, "gridStk");
+
+        // movements: dedicated preset-type add buttons + open/delete/search
+        var ms = Scr("MovementsScreen");
+        var mt = T(Movement);
+        var mForm = d.Forms.First(f => f.TableId == mt.Id).Id;
+        foreach (var (btn, val) in new[] { ("btnAddIn", "وارد"), ("btnAddOut", "صادر") })
+        {
+            var steps = Cmp(ms, btn).Events["Click"];
+            var step = Assert.Single(steps, a => a.Type == ActionType.Add);
+            Assert.Equal(mForm, step.Params["FormId"]);
+            Assert.Equal(val, Preset(step)["Type"]);
+            Assert.Contains(steps, a => a.Type == ActionType.Refresh && a.Params["Target"] == "gridMoves");
+        }
+        Assert.Contains(Cmp(ms, "btnOpenMove").Events["Click"], a => a.Type == ActionType.OpenRecord && a.Params["FormId"] == mForm);
+        Assert.Contains(Cmp(ms, "btnDelMove").Events["Click"], a => a.Type == ActionType.Delete && a.Params["TableId"] == mt.Id);
+        Assert.Equal("gridMoves", Cmp(ms, "txtSearchMoves").Props[PropKeys.TargetComponent]);
+
+        // dashboard quick-entry cards open the same forms with the type preset
+        var dash = Scr("DashboardScreen");
+        foreach (var (btn, val) in new[] { ("btnQuickIn", "وارد"), ("btnQuickOut", "صادر") })
+        {
+            var step = Assert.Single(Cmp(dash, btn).Events["Click"], a => a.Type == ActionType.Add);
+            Assert.Equal(mForm, step.Params["FormId"]);
+            Assert.Equal(val, Preset(step)["Type"]);
+        }
+        var itemForm = d.Forms.First(f => f.TableId == T(Items).Id).Id;
+        Assert.Contains(Cmp(dash, "btnQuickItem").Events["Click"], a => a.Type == ActionType.Add && a.Params["FormId"] == itemForm);
+        Assert.Contains(Cmp(dash, "btnQuickParty").Events["Click"], a => a.Type == ActionType.OpenScreen && a.Params["ScreenId"] == Scr("ItemsScreen").Id);
+    }
+
+    // ================================================================== MN18 no orphan editable grid on any screen
+    [Fact]
+    public void MN18_No_Orphan_Editable_Grid_On_Any_Screen()
+    {
+        var d = _sys.Context.Design;
+        foreach (var s in d.Screens)
+        {
+            foreach (var g in s.Components.Where(c => c.Type == ComponentType.DataGrid
+                        && c.Props.TryGetValue(PropKeys.TableId, out var tid) && !string.IsNullOrWhiteSpace(tid)
+                        && c.Props.TryGetValue(PropKeys.FormId, out var fid) && !string.IsNullOrWhiteSpace(fid)))
+            {
+                var hasAdd = s.Components.SelectMany(c => c.Events.Values).SelectMany(e => e)
+                    .Any(a => a.Type == ActionType.Add && a.Params.TryGetValue("TableId", out var at) && at == g.Props[PropKeys.TableId]);
+                Assert.True(hasAdd, $"Screen {s.Name}: grid {g.Name} has no Add button on the same screen");
+            }
+        }
     }
 }

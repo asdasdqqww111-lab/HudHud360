@@ -12,13 +12,13 @@ namespace HudHud360.Engines.Templates;
 /// the other template builders byte-for-byte in structure: the platform's own <see cref="Json"/>
 /// serializer and <see cref="ArchiveTools"/> write the files, so the package is format-compatible
 /// with what the platform itself exports. The resulting file is named
-/// <c>HudHud360-MakhzanNew-1.0.0.hh360</c> and imports through the standard import path
+/// <c>HudHud360-MakhzanNew-1.1.0.hh360</c> and imports through the standard import path
 /// (in the template library it appears under the name «مخزن نيو», in the «مستوردة» category).
 /// </summary>
 public static class MakhzanNewPackageBuilder
 {
-    public const string Version = "1.0.0";
-    public const string FileName = "HudHud360-MakhzanNew-1.0.0.hh360";
+    public const string Version = "1.1.0";
+    public const string FileName = "HudHud360-MakhzanNew-1.1.0.hh360";
 
     /// <summary>Builds the package ZIP at <paramref name="destination"/> and returns (path, sha256).</summary>
     public static (string Path, string Sha256) Build(string destination)

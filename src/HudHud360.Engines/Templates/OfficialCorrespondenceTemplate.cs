@@ -666,7 +666,7 @@ public static class OfficialCorrespondenceTemplate
 
         NewOp(x, "Copy", "نسخ وثيقة كمسودة", "CopyDocumentAsDraft",
             "نسخ أي وثيقة (مسودة أو صادرة أو ملغاة) إلى مسودة جديدة مرتبطة بها (CorrectsDocumentId) مع تفاصيلها ومرفقاتها وقيم حقولها المخصصة، بتاريخ اليوم وبلا رقم نهائي وبلا لقطات — للتصحيح أو إعادة الاستخدام. الأصلية لا تتغير. المدخل DocumentId ويُرجَع معرف المسودة الجديدة في النص.",
-            vars, b.Nodes, roles: "مسؤول النظام|مدير النظام|محرر الوثائق|مسؤول الإصدار");
+            vars, b.Nodes, roles: "مسؤول النظام|مدير النظام|محرر الوثائق|مسؤول الإصدار", idem: "CONCAT([DocumentId],\"-\",TEXT(NOW(),\"yyyyMMddHHmmssffffff\"))");
     }
 
     // ---------- تصدير النسخة المحفوظة إلى Word (.docx) ----------

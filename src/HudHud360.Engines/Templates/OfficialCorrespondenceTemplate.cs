@@ -49,8 +49,7 @@ public static class OfficialCorrespondenceTemplate
         public readonly Dictionary<string, ComplexOperation> Ops = [];
         public readonly Dictionary<string, QueryDef> Q = [];
         public TableDef this[string name] => T[name];
-        public FieldDef F(string table, string field) => T[table].Field(field) ?? throw new InvalidOperationException_map(table, field);
-        private static Exception InvalidOperationException_map(string t, string f) => new InvalidOperationException($"{t}.{f}");
+        public FieldDef F(string table, string field) => T[table].Field(field) ?? throw new InvalidOperationException($"{table}.{field}");
     }
 
     public static TemplateResult Build()
@@ -240,7 +239,7 @@ public static class OfficialCorrespondenceTemplate
         })
         {
             var f = x.F(tn, fn);
-            f.Settings.AllowedExtensions = imgExt;
+            f.Settings.AllowedExtensions = [.. imgExt];
             f.Settings.MaxFileSizeMb = 10;
         }
         var att = x.F(DocAttachments, "AttachedFile");

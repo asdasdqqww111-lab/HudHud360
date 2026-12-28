@@ -1250,8 +1250,10 @@ public static class MakhzanNewTemplate
             "تنبيه الأسماء المتشابهة: يجوز تكرار الاسم مع اختلاف النوع أو الوحدة أو المواصفات — كل صنف مميز برقمه الفريد (ITM-####) ومعرّفه الداخلي، ولا تُدمج أرصدة المتشابهات أبدًا. التطابق الكامل (الاسم+النوع+الوحدة) ممنوع آليًا. للإدخال والتحرير: أزرار «صنف جديد / فتح / حذف» أعلى كل شبكة (أو النقر المزدوج على الصف لفتح بطاقته). بطاقة الصنف تحمل سجل حركاته كاملًا."));
         s.Components.Add(SectionLabel("lblSup", 20, 408, 570, "الموردون"));
         EntryBar(s, x[Suppliers], forms.ByTable[Suppliers], "gridSup", 20, 440, "مورد جديد", "Sup", addW: 150);
+        s.Components.Add(SearchBox("txtSearchSup", "gridSup", 424, 440, 146, "🔍 بحث في الموردين..."));
         s.Components.Add(SectionLabel("lblEnt", 610, 408, 570, "الجهات المستلمة"));
         EntryBar(s, x[Entities], forms.ByTable[Entities], "gridEnt", 610, 440, "جهة جديدة", "Ent", addW: 150);
+        s.Components.Add(SearchBox("txtSearchEnt", "gridEnt", 1014, 440, 146, "🔍 بحث في الجهات..."));
         s.Components.Add(Grid("gridSup", x[Suppliers], forms.ByTable[Suppliers], 20, 484, 570, 170,
             columns: "Code,Name,Phone,ContactPerson,IsActive"));
         s.Components.Add(Grid("gridEnt", x[Entities], forms.ByTable[Entities], 610, 484, 570, 170,

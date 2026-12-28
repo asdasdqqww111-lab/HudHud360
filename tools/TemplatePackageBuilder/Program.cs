@@ -24,14 +24,15 @@ public static class Program
         var hussein = args.Length > 0 && args[0] == "hussein";
         var husseinnew = args.Length > 0 && args[0] == "husseinnew";
         var makhzannew = args.Length > 0 && args[0] == "makhzannew";
-        var destination = args.Length > 0 && !edu && !smart && !hussein && !husseinnew && !makhzannew
+        var correspondence = args.Length > 0 && args[0] == "correspondence";
+        var destination = args.Length > 0 && !edu && !smart && !hussein && !husseinnew && !makhzannew && !correspondence
             ? args[0]
             : args.Length > 1
                 ? args[1]
-                : Path.Combine("artifacts", makhzannew ? MakhzanNewPackageBuilder.FileName : husseinnew ? HusseinNewPackageBuilder.FileName : hussein ? HusseinWarehousePackageBuilder.FileName : smart ? SmartInventoryPackageBuilder.FileName : edu ? EduMasterPackageBuilder.FileName : NewWarehousePackageBuilder.FileName);
+                : Path.Combine("artifacts", correspondence ? OfficialCorrespondencePackageBuilder.FileName : makhzannew ? MakhzanNewPackageBuilder.FileName : husseinnew ? HusseinNewPackageBuilder.FileName : hussein ? HusseinWarehousePackageBuilder.FileName : smart ? SmartInventoryPackageBuilder.FileName : edu ? EduMasterPackageBuilder.FileName : NewWarehousePackageBuilder.FileName);
         try
         {
-            var (path, sha) = makhzannew ? MakhzanNewPackageBuilder.Build(destination) : husseinnew ? HusseinNewPackageBuilder.Build(destination) : hussein ? HusseinWarehousePackageBuilder.Build(destination) : smart ? SmartInventoryPackageBuilder.Build(destination) : edu ? EduMasterPackageBuilder.Build(destination) : NewWarehousePackageBuilder.Build(destination);
+            var (path, sha) = correspondence ? OfficialCorrespondencePackageBuilder.Build(destination) : makhzannew ? MakhzanNewPackageBuilder.Build(destination) : husseinnew ? HusseinNewPackageBuilder.Build(destination) : hussein ? HusseinWarehousePackageBuilder.Build(destination) : smart ? SmartInventoryPackageBuilder.Build(destination) : edu ? EduMasterPackageBuilder.Build(destination) : NewWarehousePackageBuilder.Build(destination);
             Console.WriteLine($"package: {Path.GetFullPath(path)}");
             Console.WriteLine($"sha256: {sha}");
             Console.WriteLine($"bytes: {new FileInfo(path).Length}");
@@ -45,7 +46,14 @@ public static class Program
             var manifestCompact = manifest.Replace(" ", "");
             var designCompact = design.Replace(" ", "");
             Require(manifestCompact.Contains("\"includesData\":false"), "manifest IncludesData=false");
-            if (makhzannew)
+            if (correspondence)
+            {
+                Require(manifestCompact.Contains("\"templateId\":\"OfficialCorrespondence\""), "manifest template id OfficialCorrespondence");
+                Require(design.Contains("إصدار وثيقة"), "design contains issue operation");
+                Require(design.Contains("DocumentForm"), "design contains document form");
+                Require(design.Contains("NumberSequences"), "design contains numbering sequences");
+            }
+            else if (makhzannew)
             {
                 Require(manifestCompact.Contains("\"templateId\":\"MakhzanNew\""), "manifest template id MakhzanNew");
                 Require(designCompact.Contains("\"derivedStock\""), "design contains derivedStock def");

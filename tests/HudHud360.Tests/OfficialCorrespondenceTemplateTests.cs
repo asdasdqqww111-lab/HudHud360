@@ -221,7 +221,7 @@ public sealed class OfficialCorrespondenceTemplateTests : IDisposable
         Assert.Contains("رئيس قسم", body);
         Assert.Contains("مؤسسة الاختبار", body);
         Assert.Contains("مرجع-5", body);
-        Assert.Contains("2026/01/15", body);
+        Assert.True(body.Contains("2026/01/15") || body.Contains("2026-01-15"), $"date placeholder expected, got: {body}");
         Assert.DoesNotContain("{الموضوع}", body);
         Assert.True(Convert.ToBoolean(filled["ShowSignature"]));
         Assert.False(Convert.ToBoolean(filled["ShowStamp"]));

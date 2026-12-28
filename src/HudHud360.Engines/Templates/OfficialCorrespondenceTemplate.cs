@@ -574,7 +574,7 @@ public static class OfficialCorrespondenceTemplate
 
         NewOp(x, "Issue", "إصدار وثيقة", "IssueDocument",
             "إصدار مسودة نهائيًا في معاملة واحدة: يتحقق من الحالة والموضوع والنص والحقول المخصصة الإلزامية للنوع، ثم يخصّص رقمًا فريدًا من تسلسل النطاق (موحد ALL أو TYPE-{id}) والسنة، ويختم لقطات كاملة على النسخة الصادرة (نص مدمج الأقسام، أسطر التفاصيل، المرفقات المعروضة، الحقول المخصصة الظاهرة، بيانات وصور الهوية، اسم القالب وإصداره). المدخل DocumentId. الإصدار المكرر مرفوض (الحالة لم تعد مسودة) وبمفتاح عدم تكرار على المعرف.",
-            vars, b.Nodes, roles: "مدير النظام|محرر الوثائق|مسؤول الإصدار", idem: "[DocumentId]");
+            vars, b.Nodes, roles: "مسؤول النظام|مدير النظام|محرر الوثائق|مسؤول الإصدار", idem: "[DocumentId]");
     }
 
     // ---------- إلغاء وثيقة صادرة بسبب ----------
@@ -602,7 +602,7 @@ public static class OfficialCorrespondenceTemplate
 
         NewOp(x, "Cancel", "إلغاء وثيقة", "CancelDocument",
             "إلغاء وثيقة صادرة بسبب إلزامي (من مدخل العملية أو حقل سبب الإلغاء في البطاقة) مع ختم المنفِّذ والوقت: تبقى الوثيقة ورقمها في السجل بحالة «ملغاة» ولا يُعاد استخدام رقمها أبدًا ولا تُحذف. المدخلان DocumentId وCancelReason (اختياري إن كُتب في البطاقة).",
-            vars, b.Nodes, roles: "مدير النظام|مسؤول الإصدار", idem: "[DocumentId]");
+            vars, b.Nodes, roles: "مسؤول النظام|مدير النظام|مسؤول الإصدار", idem: "[DocumentId]");
     }
 
     // ---------- نسخ وثيقة كمسودة جديدة (تصحيح/إعادة استخدام) ----------
@@ -666,7 +666,7 @@ public static class OfficialCorrespondenceTemplate
 
         NewOp(x, "Copy", "نسخ وثيقة كمسودة", "CopyDocumentAsDraft",
             "نسخ أي وثيقة (مسودة أو صادرة أو ملغاة) إلى مسودة جديدة مرتبطة بها (CorrectsDocumentId) مع تفاصيلها ومرفقاتها وقيم حقولها المخصصة، بتاريخ اليوم وبلا رقم نهائي وبلا لقطات — للتصحيح أو إعادة الاستخدام. الأصلية لا تتغير. المدخل DocumentId ويُرجَع معرف المسودة الجديدة في النص.",
-            vars, b.Nodes, roles: "مدير النظام|محرر الوثائق|مسؤول الإصدار");
+            vars, b.Nodes, roles: "مسؤول النظام|مدير النظام|محرر الوثائق|مسؤول الإصدار");
     }
 
     // ---------- تصدير النسخة المحفوظة إلى Word (.docx) ----------
@@ -1177,8 +1177,10 @@ public static class OfficialCorrespondenceTemplate
         var manager = All(Full);
         var editor = All(RO);
         Set(editor, RWD, Documents, DocDetails, DocAttachments, FieldValues);
+        Set(editor, RW, Sequences);
         var issuer = All(RO);
         Set(issuer, RWD, Documents, DocDetails, DocAttachments, FieldValues);
+        Set(issuer, RW, Sequences);
         var reader = All(RO);
 
         return

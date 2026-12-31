@@ -266,7 +266,7 @@ public static class LessonChecks
     {
         var inputs = (draft.Variables ?? []).Where(v => v.Scope is S.Input or S.Field).Select(v => v.Name).ToList();
         if (inputs.Count == 0) return false;
-        var texts = (draft.Nodes ?? []).SelectMany(n => new[] { n.Expression }.Concat((n.Bindings?.Values ?? [])));
+        var texts = (draft.Nodes ?? []).SelectMany(n => new[] { n.Expression }.Concat((n.Bindings?.Values ?? Enumerable.Empty<string>())));
         return texts.Any(t => !string.IsNullOrWhiteSpace(t) && inputs.Any(i => t!.Contains($"[{i}]", StringComparison.OrdinalIgnoreCase)));
     }
 }
@@ -313,8 +313,9 @@ public sealed class LessonRunner
             case "input": EnsureInput("Amount"); return true;
             case "output":
             {
-                if (!(Draft.Variables ?? []).Any(v => v.Scope == S.Output))
-                    Draft.Variables.Add(new OperationVariable { Name = "Result", Type = HudHud360.Domain.Logic.OperationType.Decimal, Scope = S.Output });
+                Draft.Variables ??= [];
+                if (!Draft.Variables.Any(v => v.Scope == S.Output))
+                    Draft.Variables.Add(new OperationVariable { Name = "Result", Type = OperationType.Decimal, Scope = S.Output });
                 if (!(Draft.Nodes ?? []).Any(n => n.Kind == K.Return))
                     InsertBeforeEnd(new OperationNode { Kind = K.Return, Name = "إرجاع النتيجة", Expression = "[Amount] * 1.15", Target = "Result" });
                 return true;
@@ -332,8 +333,9 @@ public sealed class LessonRunner
                 if (ifNode is null) return false;
                 var yes = new OperationNode { Kind = K.Return, Name = "مسار الموافقة", Expression = "\"مقبول\"", Target = "Result" };
                 var no = (Draft.Nodes ?? []).FirstOrDefault(n => n.Kind == K.End) ?? new OperationNode { Kind = K.End, Name = "النهاية" };
-                if (!(Draft.Nodes ?? []).Contains(yes)) Draft.Nodes.Add(yes);
-                if (!(Draft.Nodes ?? []).Contains(no)) Draft.Nodes.Add(no);
+                Draft.Nodes ??= [];
+                if (!Draft.Nodes.Contains(yes)) Draft.Nodes.Add(yes);
+                if (!Draft.Nodes.Contains(no)) Draft.Nodes.Add(no);
                 ifNode.Next = yes.Id; ifNode.Alternate = no.Id;
                 Layout();
                 return true;

@@ -176,7 +176,7 @@ public static class OperationWizard
             variables.Add(new OperationVariable
             {
                 Name = input.Name.Trim(), Type = input.Type, Scope = S.Input,
-                Nullable = !input.Required, Default = input.Default?.Trim() ?? "",
+                Nullable = !input.Required, Default = (input.Default ?? "").Trim(),
                 Group = input.Description ?? ""
             });
 
@@ -215,7 +215,7 @@ public static class OperationWizard
                 case WizardStepKind.Compute:
                 {
                     var target = Blank(step.TargetVariable) ? $"Result{index}" : step.TargetVariable.Trim();
-                    Chain(Add(K.Set, name, step.Expression.Trim(), target));
+                    Chain(Add(K.Set, name, (step.Expression ?? "").Trim(), target));
                     lastTarget = target;
                     break;
                 }
@@ -231,7 +231,7 @@ public static class OperationWizard
                     var alt = new OperationNode
                     {
                         Kind = K.Return, Name = $"بدون تحقق «{name}»",
-                        Expression = Blank(step.Value) ? "false" : step.Value.Trim(),
+                        Expression = Blank(step.Value) ? "false" : step.Value!.Trim(),
                         X = 360, Y = ifNode.Y
                     };
                     nodes.Add(alt);
@@ -242,7 +242,7 @@ public static class OperationWizard
                 {
                     var table = RequireTable(design, step.TableId, name);
                     var target = Blank(step.TargetVariable) ? $"Rows{index}" : step.TargetVariable.Trim();
-                    Chain(Add(K.Read, name, step.Expression?.Trim() ?? "", target, table.Id));
+                    Chain(Add(K.Read, name, (step.Expression ?? "").Trim(), target, table.Id));
                     lastTarget = target;
                     break;
                 }
@@ -251,7 +251,7 @@ public static class OperationWizard
                     var table = RequireTable(design, step.TableId, name);
                     RequireWritableField(table, step.Field, name);
                     var node = Add(K.Create, name, "", "", table.Id);
-                    node.Bindings[step.Field.Trim()] = step.Value.Trim();
+                    node.Bindings[(step.Field ?? "").Trim()] = (step.Value ?? "").Trim();
                     Chain(node);
                     writes = true;
                     break;

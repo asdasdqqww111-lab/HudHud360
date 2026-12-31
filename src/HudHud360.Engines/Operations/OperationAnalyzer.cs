@@ -122,8 +122,8 @@ public static class OperationAnalyzer
         {
             var target = NodeTarget(n);
             if (!Blank(target)) schema.TryAdd(target, typeof(object));
-            if (n.Kind == K.Parallel) foreach (var name in n.Bindings is null ? [] : n.Bindings.Keys) schema.TryAdd(name, typeof(object));
-            foreach (var name in n.ParallelOperations is null ? [] : n.ParallelOperations.Keys)
+            if (n.Kind == K.Parallel) foreach (var name in n.Bindings?.Keys ?? Enumerable.Empty<string>()) schema.TryAdd(name, typeof(object));
+            foreach (var name in n.ParallelOperations?.Keys ?? Enumerable.Empty<string>())
                 if ((n.AwaitBranch ?? "").Length == 0 || string.Equals(n.AwaitBranch, name, StringComparison.OrdinalIgnoreCase))
                     schema[name] = typeof(Dictionary<string, object?>);
         }
@@ -208,7 +208,7 @@ public static class OperationAnalyzer
         if (!Blank(n.Next)) yield return n.Next;
         if (!Blank(n.Alternate)) yield return n.Alternate;
         if (!Blank(n.OnError)) yield return n.OnError;
-        foreach (var to in n.Cases?.Values ?? []) if (!Blank(to)) yield return to;
+        foreach (var to in n.Cases?.Values ?? Enumerable.Empty<string>()) if (!Blank(to)) yield return to;
     }
 
     private static string ReferenceExpression(string? reference) =>

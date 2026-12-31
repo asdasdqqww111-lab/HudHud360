@@ -55,4 +55,36 @@ public sealed class QueryDef
     /// <summary>Filter on aggregated results (HAVING). Field references resolve to the query's output columns (c0, c1, …).</summary>
     public ConditionNode? Having { get; set; }
     public OperationBinding? FilterOperation { get; set; }
+    // ---- Query-studio metadata (additive; older saved designs deserialize with defaults) ----
+    /// <summary>Free-text description shown in the saved-queries list.</summary>
+    public string? Description { get; set; }
+    /// <summary>User category/folder name for grouping saved queries.</summary>
+    public string? Category { get; set; }
+    /// <summary>Search tags.</summary>
+    public List<string> Tags { get; set; } = [];
+    public bool Favorite { get; set; }
+    /// <summary>Raw SQL text when this saved query runs in SQL mode instead of the visual builder.
+    /// Null/empty means the visual definition above is used.</summary>
+    public string? Sql { get; set; }
+    /// <summary>Declared runtime parameters (@Name). Values are always bound as parameters, never inlined into SQL.</summary>
+    public List<QueryParameterDef> Parameters { get; set; } = [];
+}
+
+/// <summary>A declared runtime parameter of a saved query, e.g. <c>@ItemName</c> used with LIKE in SQL mode
+/// or as a whole filter value in visual mode. The studio renders an editor per <see cref="Type"/> and the
+/// engine binds the chosen value as a real SQL parameter.</summary>
+public sealed class QueryParameterDef
+{
+    /// <summary>Parameter name without '@' (letters/digits/underscore).</summary>
+    public string Name { get; set; } = "";
+    public string? Label { get; set; }
+    /// <summary>text | number | date | choice | lookup</summary>
+    public string Type { get; set; } = "text";
+    public string? DefaultValue { get; set; }
+    public bool Required { get; set; }
+    /// <summary>choice: comma- or newline-separated allowed values.</summary>
+    public string? Choices { get; set; }
+    /// <summary>lookup: id of the table whose records can be picked; the record id is the value.</summary>
+    public string? LookupTableId { get; set; }
+    public string? Description { get; set; }
 }

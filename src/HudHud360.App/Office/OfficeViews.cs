@@ -220,15 +220,57 @@ public sealed class QueriesView : DockPanel
     }
 }
 
+/// <summary>
+/// One result row as a real bound object. Cells bind through the string indexer ("0", "1", …) — the same
+/// proven pattern <c>RecordGrid</c> uses for dictionaries — instead of raw <c>object?[]</c> arrays whose
+/// numeric indexer paths rendered headers but no values in DataGrid cells. <see cref="RowNumber"/> backs the
+/// optional "#" column.
+/// </summary>
+internal sealed class QueryGridRow
+{
+    private readonly object?[] _values;
+    public QueryGridRow(object?[] values, long rowNumber = 0) { _values = values; RowNumber = rowNumber; }
+    public long RowNumber { get; }
+    public IReadOnlyList<object?> Values => _values;
+    public object? this[string key] =>
+        int.TryParse(key, System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, out var i) && (uint)i < (uint)_values.Length
+            ? _values[i]
+            : null;
+}
+
+/// <summary>Shows NULL distinctly ("∅") instead of an indistinguishable empty cell; other values pass through.</summary>
+internal sealed class NullDisplayConverter : IValueConverter
+{
+    public static readonly NullDisplayConverter Instance = new();
+    public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+        value is null or DBNull ? "∅" : value is DateTime dt ? dt.ToString("yyyy-MM-dd HH:mm", culture) : value;
+    public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+        value is string s && s == "∅" ? null! : value;
+}
+
 internal static class QueryGrid
 {
     public static DataGrid Create() => new() { IsReadOnly = true, AutoGenerateColumns = false, EnableRowVirtualization = true, EnableColumnVirtualization = true };
 
-    public static void Fill(DataGrid g, QueryResult r)
+    public static void Fill(DataGrid g, QueryResult r, long firstRowNumber = 1, bool rowNumbers = false)
     {
         g.Columns.Clear();
+        if (rowNumbers)
+            g.Columns.Add(new DataGridTextColumn { Header = "#", Binding = new Binding("RowNumber"), Width = 52, MinWidth = 40, CanUserSort = false, IsReadOnly = true });
         for (var i = 0; i < r.Captions.Count; i++)
-            g.Columns.Add(new DataGridTextColumn { Header = r.Captions[i], Binding = new Binding($"[{i}]"), Width = DataGridLength.Auto, MinWidth = 80 });
-        g.ItemsSource = r.Rows;
+            g.Columns.Add(new DataGridTextColumn
+            {
+                Header = r.Captions[i],
+                Binding = new Binding($"[{i}]") { Converter = NullDisplayConverter.Instance },
+                Width = DataGridLength.Auto,
+                MinWidth = 80,
+                // Sorting is applied by re-running the query (visual mode) or by the host pane (SQL mode).
+                // Letting the grid sort POCO rows would compare mixed types unpredictably.
+                CanUserSort = false
+            });
+        var rows = new List<QueryGridRow>(r.Rows.Count);
+        for (var i = 0; i < r.Rows.Count; i++)
+            rows.Add(new QueryGridRow(r.Rows[i], firstRowNumber + i));
+        g.ItemsSource = rows;
     }
 }

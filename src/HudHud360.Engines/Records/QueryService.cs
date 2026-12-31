@@ -40,12 +40,13 @@ public sealed partial class QueryService(System.SystemContext ctx, System.AuditS
         }
     }
 
-    public QueryResult Run(UserSession s, QueryDef q) => RunPage(s,q,0,MaxRows);
+    public QueryResult Run(UserSession s, QueryDef q, IReadOnlyDictionary<string, object?>? parameters = null) => RunPage(s,q,0,MaxRows,parameters);
 
-    public QueryResult RunPage(UserSession s, QueryDef q, int offset, int size) =>
-        ctx.Invoke("queries",s,()=>RunPageCore(s,q,offset,size));
-    private QueryResult RunPageCore(UserSession s, QueryDef q, int offset, int size)
+    public QueryResult RunPage(UserSession s, QueryDef q, int offset, int size, IReadOnlyDictionary<string, object?>? parameters = null) =>
+        ctx.Invoke("queries",s,()=>RunPageCore(s,q,offset,size,parameters));
+    private QueryResult RunPageCore(UserSession s, QueryDef q, int offset, int size, IReadOnlyDictionary<string, object?>? parameters = null)
     {
+        q = ApplyParameters(q, parameters);
         if (offset < 0 || offset >= MaxRows || size < 1) throw new HudHudException(ErrorCategory.Validation,"حدود الصفحة غير صالحة.");
         s.DemandAction(UserSession.ActionKeys.QueryRun, "تشغيل الاستعلامات");
         var design = ctx.Design;
@@ -200,6 +201,214 @@ public sealed partial class QueryService(System.SystemContext ctx, System.AuditS
         else if (rows.Count > limit) { truncated = true; rows.RemoveAt(rows.Count - 1); }
         audit.Write(s, "تشغيل استعلام", baseT.Id, baseT.Name, newValues: new { q.Name, tables = srcs.Values.Select(x => x.Table.Name).ToArray(), rows = rows.Count }, source: "منشئ الاستعلامات");
         return new QueryResult(names, captions, rows, sql, truncated);
+    }
+
+    /// <summary>
+    /// Substitutes @Name tokens in visual filter values with runtime parameter values (declared defaults fill gaps,
+    /// caller-supplied values win). The substituted strings are still bound as SQL parameters by
+    /// <see cref="SqlFilterBuilder"/> — values are never concatenated into SQL text. A query without tokens is
+    /// returned untouched (no clone), so existing callers keep identical behaviour.
+    /// </summary>
+    private static QueryDef ApplyParameters(QueryDef q, IReadOnlyDictionary<string, object?>? parameters)
+    {
+        var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in q.Parameters)
+            if (!string.IsNullOrWhiteSpace(p.Name)) values[p.Name.Trim().TrimStart('@')] = p.DefaultValue;
+        if (parameters is not null)
+            foreach (var (k, v) in parameters) values[k.Trim().TrimStart('@')] = v;
+        foreach (var p in q.Parameters)
+        {
+            var key = p.Name?.Trim().TrimStart('@') ?? "";
+            if (p.Required && (!values.TryGetValue(key, out var v) || v is null || v is string { Length: 0 }))
+                throw new HudHudException(ErrorCategory.Validation, $"المعلمة المطلوبة «@{key}» بلا قيمة. حدّد قيمتها من لوحة المعلمات أو عيّن قيمة افتراضية.");
+        }
+        var hasToken = false;
+        void Scan(ConditionNode? n)
+        {
+            if (n is null || hasToken) return;
+            if (n.Kind == ConditionKind.Group) { foreach (var c in n.Children) Scan(c); return; }
+            hasToken = (n.Value is not null && ParamTokenRx().IsMatch(n.Value)) || (n.Value2 is not null && ParamTokenRx().IsMatch(n.Value2));
+        }
+        foreach (var cond in q.Filters.Values) Scan(cond);
+        Scan(q.Having);
+        if (!hasToken) return q;
+        var clone = Json.DeepClone(q);
+        string Sub(string? text) => text is null ? text! : ParamTokenRx().Replace(text, m =>
+            values.TryGetValue(m.Groups[1].Value, out var v) ? Convert.ToString(v, CultureInfo.InvariantCulture) ?? "" : m.Value);
+        void Walk(ConditionNode? n)
+        {
+            if (n is null) return;
+            if (n.Kind == ConditionKind.Group) { foreach (var c in n.Children) Walk(c); return; }
+            n.Value = Sub(n.Value); n.Value2 = Sub(n.Value2);
+        }
+        foreach (var cond in clone.Filters.Values) Walk(cond);
+        Walk(clone.Having);
+        return clone;
+    }
+
+    // ---------------------------------------------------------------------------------- raw SQL (read-only)
+
+    private static readonly string[] ForbiddenSqlKeywords =
+        ["INSERT", "UPDATE", "DELETE", "DROP", "ALTER", "CREATE", "PRAGMA", "ATTACH", "DETACH", "VACUUM", "REINDEX", "ANALYZE", "TRUNCATE", "GRANT", "REVOKE", "SAVEPOINT", "RELEASE"];
+
+    /// <summary>
+    /// Runs hand-written SQL under a strict read-only policy: a single SELECT (optionally WITH … SELECT),
+    /// no statement separators, no write/DDL keywords outside literals, executed on a pooled-off
+    /// <see cref="SqliteOpenMode.ReadOnly"/> connection to the OPEN SYSTEM's database file, with every
+    /// design table referenced by FROM/JOIN demanding View permission, secret/signature output columns
+    /// rejected, rows capped, and the run written to the audit log. Values bind as parameters only.
+    /// </summary>
+    public QueryResult RunSql(UserSession s, string sql, IReadOnlyDictionary<string, object?>? parameters = null, int limit = 1000) =>
+        ctx.Invoke("queries", s, () => RunSqlCore(s, sql, parameters, limit));
+
+    private QueryResult RunSqlCore(UserSession s, string sql, IReadOnlyDictionary<string, object?>? parameters, int limit)
+    {
+        s.DemandAction(UserSession.ActionKeys.QueryRun, "تشغيل الاستعلامات");
+        limit = Math.Clamp(limit, 1, MaxRows);
+        var clean = ValidateReadOnlySql(sql);
+        foreach (var tableName in ReferencedTables(clean))
+            if (ctx.Design.Tables.FirstOrDefault(t => string.Equals(t.Name, tableName, StringComparison.OrdinalIgnoreCase)) is { } tt)
+                s.Demand(tt.Id, TablePermission.View, tt.ToString());
+        var cs = new SqliteConnectionStringBuilder { DataSource = ctx.Repository.Db.Path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ConnectionString;
+        var columns = new List<string>();
+        var rows = new List<object?[]>();
+        try
+        {
+            using var conn = new SqliteConnection(cs);
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = clean;
+            cmd.CommandTimeout = 60;
+            if (parameters is not null)
+                foreach (var (k, v) in parameters)
+                {
+                    var p = cmd.CreateParameter();
+                    p.ParameterName = "@" + k.Trim().TrimStart('@');
+                    p.Value = v ?? DBNull.Value;
+                    cmd.Parameters.Add(p);
+                }
+            using var reader = cmd.ExecuteReader();
+            for (var i = 0; i < reader.FieldCount; i++) columns.Add(reader.GetName(i));
+            while (rows.Count <= limit && reader.Read())
+            {
+                var row = new object?[reader.FieldCount];
+                for (var i = 0; i < row.Length; i++) row[i] = reader.GetValue(i) is DBNull ? null : reader.GetValue(i);
+                rows.Add(row);
+            }
+        }
+        catch (SqliteException ex)
+        {
+            throw new HudHudException(ErrorCategory.Validation, $"خطأ في تنفيذ SQL: {ex.Message}");
+        }
+        var secretNames = new HashSet<string>(
+            ctx.Design.Tables.SelectMany(t => t.Fields.Where(f => f.Type is FieldType.Secret or FieldType.Signature).Select(f => f.Name)),
+            StringComparer.OrdinalIgnoreCase);
+        if (columns.Any(secretNames.Contains))
+            throw new HudHudException(ErrorCategory.Security, "وضع SQL الحر لا يعيد حقولاً سرية. للحقول المصرّح بها استخدم المنشئ المرئي الذي يفرض الصلاحيات.");
+        var truncated = rows.Count > limit;
+        if (truncated) rows.RemoveAt(rows.Count - 1);
+        audit.Write(s, "تشغيل استعلام SQL", null, null, newValues: new { rows = rows.Count, sql = clean.Length > 300 ? clean[..300] : clean }, source: "استوديو الاستعلامات");
+        return new QueryResult(columns, columns, rows, clean, truncated);
+    }
+
+    /// <summary>Validates the read-only policy and returns the SQL without the trailing separator.</summary>
+    private static string ValidateReadOnlySql(string? sql)
+    {
+        if (string.IsNullOrWhiteSpace(sql)) throw new HudHudException(ErrorCategory.Validation, "اكتب استعلام SELECT أولاً.");
+        var text = sql.Trim();
+        if (text.EndsWith(';')) text = text[..^1].TrimEnd();
+        var bare = StripQuoted(text);
+        if (bare.Contains(';'))
+            throw new HudHudException(ErrorCategory.Validation, "عبارة واحدة فقط مسموحة في SQL الحر (افصل بين العبارات بتشغيل كلٍّ على حدة).");
+        var head = Regex.Match(bare, @"^\s*([A-Za-z]+)").Groups[1].Value.ToUpperInvariant();
+        if (head is not ("SELECT" or "WITH"))
+            throw new HudHudException(ErrorCategory.Validation, "SQL الحر للقراءة فقط: ابدأ بـ SELECT (أو WITH … SELECT).");
+        foreach (var kw in ForbiddenSqlKeywords)
+            if (Regex.IsMatch(bare, $@"\b{kw}\b", RegexOptions.IgnoreCase))
+                throw new HudHudException(ErrorCategory.Validation, $"العبارة «{kw}» غير مسموحة في وضع القراءة فقط. التعديلات تتم من وضع تحرير الجداول بصلاحياتها.");
+        return text;
+    }
+
+    /// <summary>Table names mentioned after FROM/JOIN in the given SQL (string literals ignored).</summary>
+    public static IReadOnlyList<string> ReferencedTables(string sql)
+    {
+        var cleaned = StripStringLiterals(sql);
+        var names = new List<string>();
+        foreach (Match m in Regex.Matches(cleaned, @"(?i)\b(?:from|join)\s+[""\x60\[]?\s*([A-Za-z_][A-Za-z0-9_]*)"))
+            if (!names.Contains(m.Groups[1].Value, StringComparer.OrdinalIgnoreCase)) names.Add(m.Groups[1].Value);
+        return names;
+    }
+
+    /// <summary>Blanks single-quoted literals (keeps quoted identifiers for table extraction).</summary>
+    private static string StripStringLiterals(string text) => BlankDelimited(text, '\'', '\'');
+
+    /// <summary>Blanks literals and quoted identifiers (used for keyword scanning so column names like "created_at" never false-positive).</summary>
+    private static string StripQuoted(string text)
+    {
+        var s = BlankDelimited(text, '\'', '\'');
+        s = BlankDelimited(s, '"', '"');
+        s = BlankDelimited(s, '`', '`');
+        return BlankDelimited(s, '[', ']');
+    }
+
+    private static string BlankDelimited(string text, char open, char close)
+    {
+        var buf = text.ToCharArray();
+        var i = 0;
+        while (i < buf.Length)
+        {
+            if (buf[i] != open) { i++; continue; }
+            var j = i + 1;
+            while (j < buf.Length)
+            {
+                if (buf[j] == close)
+                {
+                    if (close != ']' && j + 1 < buf.Length && buf[j + 1] == close) { j += 2; continue; } // doubled-quote escape
+                    break;
+                }
+                j++;
+            }
+            for (var k = i; k <= Math.Min(j, buf.Length - 1); k++) if (buf[k] != '\n') buf[k] = ' ';
+            i = j + 1;
+        }
+        return new string(buf);
+    }
+
+    /// <summary>Live physical structure of a table in the opened system database (PRAGMA introspection).</summary>
+    public TableMetaInfo GetTableInfo(UserSession s, string tableId)
+    {
+        var t = ctx.Design.Table(tableId) ?? throw new HudHudException(ErrorCategory.NotFound, "الجدول غير موجود.");
+        s.Demand(t.Id, TablePermission.View, t.ToString());
+        using var conn = ctx.Repository.Db.Open();
+        var columns = conn.Query($"PRAGMA table_info({Q(t.Name)})").Select(r =>
+        {
+            var d = (IDictionary<string, object>)r;
+            return new TableColumnInfo(
+                Convert.ToString(d["name"], CultureInfo.InvariantCulture) ?? "",
+                Convert.ToString(d["type"], CultureInfo.InvariantCulture) ?? "",
+                Convert.ToInt64(d["notnull"], CultureInfo.InvariantCulture) != 0,
+                (int)Convert.ToInt64(d["pk"], CultureInfo.InvariantCulture),
+                d.TryGetValue("dflt_value", out var dv) ? dv as string : null);
+        }).ToList();
+        var fks = conn.Query($"PRAGMA foreign_key_list({Q(t.Name)})").Select(r =>
+        {
+            var d = (IDictionary<string, object>)r;
+            return new TableForeignKeyInfo(
+                Convert.ToString(d["from"], CultureInfo.InvariantCulture) ?? "",
+                Convert.ToString(d["table"], CultureInfo.InvariantCulture) ?? "",
+                Convert.ToString(d["to"], CultureInfo.InvariantCulture) ?? "");
+        }).ToList();
+        var indexes = new List<string>();
+        foreach (var r in conn.Query($"PRAGMA index_list({Q(t.Name)})"))
+        {
+            var d = (IDictionary<string, object>)r;
+            var name = Convert.ToString(d["name"], CultureInfo.InvariantCulture) ?? "";
+            var cols = conn.Query($"PRAGMA index_info({Q(name)})")
+                .Select(x => Convert.ToString(((IDictionary<string, object>)x)["name"], CultureInfo.InvariantCulture) ?? "").ToList();
+            indexes.Add(string.IsNullOrWhiteSpace(name) ? "" : $"{name} ({string.Join(", ", cols)})");
+        }
+        var count = conn.ExecuteScalar<long>($"SELECT COUNT(*) FROM {Q(t.Name)}");
+        return new TableMetaInfo(t.Name, columns, fks, indexes, count);
     }
 
     private static bool IsNumeric(FieldType t) => FieldTypeInfo.IsNumeric(t) || t == FieldType.AutoNumber;

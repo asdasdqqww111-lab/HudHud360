@@ -248,6 +248,14 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
         UpdateState();
     }
 
+    /// <summary>Activates a studio section by its exact title (cross-section navigation, e.g. the query studio sends the user to the data designer). Returns false when no such section exists.</summary>
+    public bool ShowSection(string title)
+    {
+        foreach (ListBoxItem item in _nav.Items)
+            if (item.Tag is Section sec && sec.Title == title) { _nav.SelectedItem = item; return true; }
+        return false;
+    }
+
     /// <summary>Records the current state as an undo point before an interactive edit (drag/resize/typing); call <see cref="Commit"/> afterwards.</summary>
     public string BeginEdit() => Json.Serialize(Design, false);
 

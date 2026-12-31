@@ -143,9 +143,14 @@ public sealed partial class ManagerViewModel : ObservableObject
             {
                 var mode = HighContrast ? AppearanceMode.HighContrast
                     : DarkTheme ? AppearanceMode.Dark : AppearanceMode.Light;
-                prefs.Mode = mode;
-                prefs.CopyColorsFrom(AppearancePrefs.ForMode(mode));
-                if (mode == AppearanceMode.Light) { prefs.InputBackground = null; prefs.SelectionBackground = null; }
+                // Only a real mode switch rewrites the colour base: re-asserting the current mode
+                // (e.g. toggling high-contrast off again) must never discard the saved colours.
+                if (prefs.Mode != mode)
+                {
+                    prefs.Mode = mode;
+                    prefs.CopyColorsFrom(AppearancePrefs.ForMode(mode));
+                    if (mode == AppearanceMode.Light) { prefs.InputBackground = null; prefs.SelectionBackground = null; }
+                }
             }
             AppearanceStore.Save(AppHost.Paths.Root, prefs);
             AppHost.Services.GetRequiredService<ThemeService>().ApplyAppearance(prefs);

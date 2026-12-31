@@ -153,8 +153,13 @@ public sealed class AppearanceWindow : HhWindow
             }
             if (!_sectionCache.TryGetValue(sec.Id, out var view))
             {
-                view = sec.Build();
-                _sectionCache[sec.Id] = view;
+                try { view = sec.Build(); _sectionCache[sec.Id] = view; }
+                catch (Exception ex)
+                {
+                    AppHost.Log("Appearance").LogError(ex, "تعذر بناء قسم تخصيص المظهر «{Section}»", sec.Title);
+                    view = Ui.Text($"تعذر تحميل قسم «{sec.Title}»:\n{ex.Message}\nأعد فتح الشاشة للمحاولة مرة أخرى.", 13, wrap: true);
+                    SetStatus($"تعذر تحميل قسم «{sec.Title}»: {ex.Message}");
+                }
             }
             _host.Content = view;
             RefreshAllControls();
@@ -208,6 +213,11 @@ public sealed class AppearanceWindow : HhWindow
         _redo.Clear();
         _lastPush = DateTime.UtcNow;
     }
+
+    /// <summary>Colour-token edits also switch the draft to Custom mode: the Settings dark/light toggles
+    /// rewrite the factory colours of built-in modes (see ManagerViewModel.ApplyAppearanceMode), so an
+    /// unmarked edit would be silently wiped the next time a toggle flips. Custom colours are preserved.</summary>
+    private void ChangedColor(Action mutate) => Changed(() => { mutate(); _draft.Mode = AppearanceMode.Custom; });
 
     /// <summary>Every edit flows through here: snapshot for undo, mutate, then live-refresh controls + preview.</summary>
     private void Changed(Action mutate)
@@ -690,7 +700,7 @@ public sealed class AppearanceWindow : HhWindow
 
     private void FixContrast()
     {
-        Changed(() => AppearanceValidator.EnsureSafeContrast(_draft));
+        ChangedColor(() => AppearanceValidator.EnsureSafeContrast(_draft));
         RefreshAllControls();
         SetStatus("أُصلح تباين ألوان النصوص إلى أقرب درجات آمنة (≥4.5:1). راجع المعاينة ثم احفظ إن أردت اعتمادها.");
     }
@@ -881,12 +891,12 @@ public sealed class AppearanceWindow : HhWindow
         swatchButton.Click += (_, _) =>
         {
             var picked = ColorPicker.Pick(get(_draft), "اختيار لون — " + label);
-            if (picked is not null) Changed(() => set(_draft, picked));
+            if (picked is not null) ChangedColor(() => set(_draft, picked));
         };
         hex.LostFocus += (_, _) =>
         {
             if (_refreshing) return;
-            if (Rgb.TryParse(hex.Text, out var c)) Changed(() => set(_draft, c.Hex));
+            if (Rgb.TryParse(hex.Text, out var c)) ChangedColor(() => set(_draft, c.Hex));
             else { RefreshAllControls(); SetStatus($"قيمة اللون «{label}» غير صالحة ({hex.Text}) — أُبقي القيمة الحالية السليمة."); }
         };
         rgb.LostFocus += (_, _) =>
@@ -896,7 +906,7 @@ public sealed class AppearanceWindow : HhWindow
             if (parts.Length == 3 && parts.All(p => byte.TryParse(p, out _)))
             {
                 var c = new Rgb(byte.Parse(parts[0]), byte.Parse(parts[1]), byte.Parse(parts[2]));
-                Changed(() => set(_draft, c.Hex));
+                ChangedColor(() => set(_draft, c.Hex));
             }
             else { RefreshAllControls(); SetStatus($"صيغة RGB لـ«{label}» غير صحيحة — استخدم الشكل 245,166,35."); }
         };
@@ -905,7 +915,7 @@ public sealed class AppearanceWindow : HhWindow
         var reset = Ui.Btn("افتراضي", () =>
         {
             var value = fallback();
-            Changed(() => set(_draft, value ?? ""));
+            ChangedColor(() => set(_draft, value ?? ""));
         }, null, "إعادة هذا اللون إلى قيمته الافتراضية في الوضع الحالي");
         reset.Padding = new Thickness(6, 2, 6, 2);
         AutomationProperties.SetName(copy, "نسخ لون " + label);

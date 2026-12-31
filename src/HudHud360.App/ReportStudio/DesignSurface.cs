@@ -86,13 +86,17 @@ public sealed class DesignSurface : FrameworkElement
             {
                 if (e.Hidden) continue;
                 var r = ElementRect(b, e);
+                // No layout for this band yet (first render still running, or a band was just
+                // added): ElementRect is Rect.Empty and Inflate on it throws
+                // "Cannot call this method on the Empty Rect". Such an element is not hittable.
+                if (r.IsEmpty) continue;
                 if (e.Kind == ElementKind.Line) r.Inflate(0, 3);
                 if (r.Contains(pg)) return (b, e);
             }
         return null;
     }
 
-    private LayoutBand? HitBand(Point pg) => _ds.Layout.Bands.FirstOrDefault(b => BandRect(b).Contains(pg));
+    private LayoutBand? HitBand(Point pg) => _ds.Layout.Bands.FirstOrDefault(b => BandRect(b) is { IsEmpty: false } r && r.Contains(pg));
 
     private LayoutBand? HitBandEdge(Point pg) => _ds.Layout.Bands.FirstOrDefault(b => BandRect(b) is { IsEmpty: false } r && Math.Abs(pg.Y - r.Bottom) <= 3 && pg.X >= 0 && pg.X <= r.Width);
 
@@ -105,8 +109,10 @@ public sealed class DesignSurface : FrameworkElement
     private int HitHandle(Point pg)
     {
         if (Selection.Count != 1 || _ds.Find(Selection.First()) is not { } f || f.Element.Locked) return -1;
+        var rect = ElementRect(f.Band, f.Element);
+        if (rect.IsEmpty) return -1;   // layout not computed yet: no handles to hit
         var i = 0;
-        foreach (var h in Handles(ElementRect(f.Band, f.Element)))
+        foreach (var h in Handles(rect))
         {
             if (Math.Abs(h.X - pg.X) <= 5 && Math.Abs(h.Y - pg.Y) <= 5) return i;
             i++;
@@ -275,12 +281,12 @@ public sealed class DesignSurface : FrameworkElement
             return;
         }
         _now = pos;
-        if (_drag == Drag.Move && Selection.Count > 0 && _ds.Find(Selection.First()) is { } f)
+        if (_drag == Drag.Move && Selection.Count > 0 && _design is not null && _ds.Find(Selection.First()) is { } f
+            && _design.BandOffsets.TryGetValue(f.Band.Id, out var off))
         {
             var g = Ghost();
             var left = f.Band.Kind == BandKind.Background ? 0 : Units.Pt(_ds.Layout.Page.Margins.Left);
-            var top = _design!.BandOffsets[f.Band.Id].Top;
-            var (_, _, guides) = _ds.SmartSnap(f.Element.Id, Units.Mm(g.X / K - left), Units.Mm(g.Y / K - top), f.Element.W, f.Element.H);
+            var (_, _, guides) = _ds.SmartSnap(f.Element.Id, Units.Mm(g.X / K - left), Units.Mm(g.Y / K - off.Top), f.Element.W, f.Element.H);
             _guides = guides;
         }
         InvalidateVisual();
@@ -288,6 +294,7 @@ public sealed class DesignSurface : FrameworkElement
 
     private Rect Ghost()
     {
+        if (_ghostStart.IsEmpty) return _ghostStart;   // drag started before layout existed: no geometry to show/apply
         var dx = _now.X - _start.X; var dy = _now.Y - _start.Y;
         if (_drag == Drag.Move) return new Rect(_ghostStart.X + dx, _ghostStart.Y + dy, _ghostStart.Width, _ghostStart.Height);
         var r = _ghostStart;
@@ -323,25 +330,31 @@ public sealed class DesignSurface : FrameworkElement
         var moved = Math.Abs(_now.X - _start.X) > 1.5 || Math.Abs(_now.Y - _start.Y) > 1.5;
         switch (drag)
         {
-            case Drag.Move when moved && Selection.Count > 0 && _ds.Find(Selection.First()) is { } f:
+            case Drag.Move when moved && Selection.Count > 0 && _design is not null && _ds.Find(Selection.First()) is { } f
+                && _design.BandOffsets.TryGetValue(f.Band.Id, out var off):
             {
                 var g = Ghost();
-                var left = f.Band.Kind == BandKind.Background ? 0 : Units.Pt(_ds.Layout.Page.Margins.Left);
-                var top = _design!.BandOffsets[f.Band.Id].Top;
-                var (sx, sy, _) = _ds.SmartSnap(f.Element.Id, Units.Mm(g.X / K - left), Units.Mm(g.Y / K - top), f.Element.W, f.Element.H);
-                // dropping into another band moves a single element there
-                var target = HitBand(new Point(g.X + 1, g.Y + 1));
-                if (Selection.Count == 1 && target is not null && target.Id != f.Band.Id && _design.BandOffsets.TryGetValue(target.Id, out var to))
-                    _ds.MoveToBand(f.Element.Id, target.Id, Units.Mm(g.Y / K - to.Top));
-                else _ds.Move(Selection, sx - f.Element.X, sy - f.Element.Y);
+                if (!g.IsEmpty)
+                {
+                    var left = f.Band.Kind == BandKind.Background ? 0 : Units.Pt(_ds.Layout.Page.Margins.Left);
+                    var (sx, sy, _) = _ds.SmartSnap(f.Element.Id, Units.Mm(g.X / K - left), Units.Mm(g.Y / K - off.Top), f.Element.W, f.Element.H);
+                    // dropping into another band moves a single element there
+                    var target = HitBand(new Point(g.X + 1, g.Y + 1));
+                    if (Selection.Count == 1 && target is not null && target.Id != f.Band.Id && _design.BandOffsets.TryGetValue(target.Id, out var to))
+                        _ds.MoveToBand(f.Element.Id, target.Id, Units.Mm(g.Y / K - to.Top));
+                    else _ds.Move(Selection, sx - f.Element.X, sy - f.Element.Y);
+                }
                 break;
             }
-            case Drag.Resize when moved && Selection.Count == 1 && _ds.Find(Selection.First()) is { } f:
+            case Drag.Resize when moved && Selection.Count == 1 && _design is not null && _ds.Find(Selection.First()) is { } f
+                && _design.BandOffsets.TryGetValue(f.Band.Id, out var off):
             {
                 var g = Ghost();
-                var left = f.Band.Kind == BandKind.Background ? 0 : Units.Pt(_ds.Layout.Page.Margins.Left);
-                var top = _design!.BandOffsets[f.Band.Id].Top;
-                _ds.SetBounds(f.Element.Id, Units.Mm(g.X / K - left), Units.Mm(g.Y / K - top), Units.Mm(g.Width / K), f.Element.Kind == ElementKind.Line ? f.Element.H : Units.Mm(g.Height / K));
+                if (!g.IsEmpty)
+                {
+                    var left = f.Band.Kind == BandKind.Background ? 0 : Units.Pt(_ds.Layout.Page.Margins.Left);
+                    _ds.SetBounds(f.Element.Id, Units.Mm(g.X / K - left), Units.Mm(g.Y / K - off.Top), Units.Mm(g.Width / K), f.Element.Kind == ElementKind.Line ? f.Element.H : Units.Mm(g.Height / K));
+                }
                 break;
             }
             case Drag.Band when _bandDrag is not null:
@@ -352,7 +365,11 @@ public sealed class DesignSurface : FrameworkElement
             case Drag.Rubber when moved:
             {
                 var r = new Rect(ToPage(_start), ToPage(_now));
-                foreach (var b in _ds.Layout.Bands) foreach (var el in b.Elements.Where(x => !x.Hidden)) if (r.Contains(ElementRect(b, el))) Selection.Add(el.Id);
+                foreach (var b in _ds.Layout.Bands) foreach (var el in b.Elements.Where(x => !x.Hidden))
+                {
+                    var er = ElementRect(b, el);
+                    if (!er.IsEmpty && r.Contains(er)) Selection.Add(el.Id);
+                }
                 SelectionChanged?.Invoke();
                 break;
             }

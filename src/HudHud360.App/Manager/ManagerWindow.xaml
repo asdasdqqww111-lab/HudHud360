@@ -176,12 +176,12 @@
                                                             Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
                                                     <Grid Width="44" Height="44" DockPanel.Dock="Left" Margin="0,0,10,0">
                                                         <Border CornerRadius="10" Background="{Binding ColorBrush}" Opacity="0.25"/>
-                                                        <TextBlock Text="{Binding Glyph}" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding Glyph}" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Hh.Text}"/>
                                                         <Image Source="{Binding Logo}" Stretch="Uniform"/>
                                                     </Grid>
                                                     <StackPanel VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" Style="{StaticResource Hh.TypeCardTitle}"/>
-                                                        <TextBlock Text="{Binding Integrity}" FontSize="12" TextWrapping="Wrap"/>
+                                                        <TextBlock Text="{Binding Integrity}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Hh.Muted}"/>
                                                     </StackPanel>
                                                 </DockPanel>
                                                 <TextBlock Text="{Binding Description}" ToolTip="{Binding Description}" Style="{StaticResource Hh.MutedText}" Margin="0,8,0,4" MinHeight="42" TextWrapping="Wrap"/>
@@ -232,11 +232,11 @@
                              ScrollViewer.CanContentScroll="False" ItemsPanel="{StaticResource Tiles}" AutomationProperties.Name="قوالب الأنظمة" MouseDoubleClick="Template_DoubleClick">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border MinHeight="126" ToolTip="{Binding Description}" Padding="10" Margin="2" BorderBrush="{DynamicResource Hh.Border}" BorderThickness="1" CornerRadius="8">
+                                <Border MinHeight="126" ToolTip="{Binding Description}" Padding="10" Margin="2" Background="{DynamicResource Hh.Surface}" BorderBrush="{DynamicResource Hh.Border}" BorderThickness="1" CornerRadius="8">
                                     <DockPanel>
-                                        <TextBlock DockPanel.Dock="Left" Text="{Binding Icon}" MaxWidth="52" FontSize="26" Margin="0,0,8,0" VerticalAlignment="Top"/>
+                                        <TextBlock DockPanel.Dock="Left" Text="{Binding Icon}" MaxWidth="52" FontSize="26" Margin="0,0,8,0" VerticalAlignment="Top" Foreground="{DynamicResource Hh.Text}"/>
                                         <StackPanel>
-                                            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="15"/>
+                                            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="15" Foreground="{DynamicResource Hh.Text}"/>
                                             <TextBlock Text="{Binding Category}" TextWrapping="Wrap" Foreground="{DynamicResource Hh.PrimaryText}" FontSize="12"/>
                                             <TextBlock Text="{Binding Description}" Style="{StaticResource Hh.MutedText}" FontSize="{DynamicResource Hh.SmallSize}" Margin="0,4,0,0" TextWrapping="Wrap"/>
                                         </StackPanel>

@@ -230,4 +230,76 @@ public sealed class AppearanceTests : IDisposable
         Assert.Equal(60, prefs.History.Count);
         Assert.Equal("حدث 199", prefs.History[^1].Text);
     }
+
+    // ================================================================== AP13 edited colours persist as Custom
+    [Fact]
+    public void AP13_Custom_Mode_And_Edited_Colours_Survive_Save_Load()
+    {
+        // Colour edits in the Appearance screen mark the draft Custom (ChangedColor); the saved
+        // document must come back after a restart with the mode and the edited colours intact —
+        // this is what stops the Settings dark/light toggles from rewriting them with factory bases.
+        var root = TempRoot();
+        var prefs = AppearancePrefs.ForMode(AppearanceMode.Dark);
+        prefs.Mode = AppearanceMode.Custom;
+        prefs.Primary = "#2E86DE";
+        prefs.Accent = "#54B9FF";
+        prefs.Background = "#101418";
+        prefs.Surface = "#1B222B";
+        prefs.Text = "#EAF2F8";
+        AppearanceStore.Save(root, prefs);
+
+        var loaded = AppearanceStore.LoadOrDefault(root);
+        Assert.Equal(AppearanceMode.Custom, loaded.Mode);
+        Assert.Equal("#2E86DE", loaded.Primary);
+        Assert.Equal("#54B9FF", loaded.Accent);
+        Assert.Equal("#101418", loaded.Background);
+        Assert.Equal("#1B222B", loaded.Surface);
+        Assert.Equal("#EAF2F8", loaded.Text);
+
+        var def = loaded.ToThemeDef();
+        Assert.Equal("#2E86DE", def.Primary);
+        Assert.True(def.IsDark); // dark background decides darkness, whatever the mode flag says
+    }
+
+    // ================================================================== AP14 every edited token round-trips
+    [Fact]
+    public void AP14_All_Edited_Tokens_Round_Trip_Without_Sanitizer_Resets()
+    {
+        var root = TempRoot();
+        var prefs = new AppearancePrefs
+        {
+            Mode = AppearanceMode.Custom, Primary = "#8854D0", Accent = "#B33771",
+            Background = "#141020", Surface = "#1E1830", Text = "#F3EEFF", MutedText = "#B9AFD6", Border = "#4A3F6B",
+            Danger = "#FF7B72", Success = "#3FB68B", Warning = "#F2B84B", Info = "#6CB4FF",
+            InputBackground = "#241B3D", SelectionBackground = "#3A2A5E", SelectionText = "#FFFFFF",
+            DisabledBackground = "#2A2438", DisabledText = "#9A92AD", InputBorder = "#5A4E7D", FocusBackground = "#2E2150"
+        };
+        AppearanceStore.Save(root, prefs);
+
+        var loaded = AppearanceStore.LoadOrDefault(root);
+        Assert.Equal(AppearanceMode.Custom, loaded.Mode);
+        Assert.Equal(prefs.Primary, loaded.Primary);
+        Assert.Equal(prefs.Accent, loaded.Accent);
+        Assert.Equal(prefs.Background, loaded.Background);
+        Assert.Equal(prefs.Surface, loaded.Surface);
+        Assert.Equal(prefs.Text, loaded.Text);
+        Assert.Equal(prefs.MutedText, loaded.MutedText);
+        Assert.Equal(prefs.Border, loaded.Border);
+        Assert.Equal(prefs.Danger, loaded.Danger);
+        Assert.Equal(prefs.Success, loaded.Success);
+        Assert.Equal(prefs.Warning, loaded.Warning);
+        Assert.Equal(prefs.Info, loaded.Info);
+        Assert.Equal(prefs.InputBackground, loaded.InputBackground);
+        Assert.Equal(prefs.SelectionBackground, loaded.SelectionBackground);
+        Assert.Equal(prefs.SelectionText, loaded.SelectionText);
+        Assert.Equal(prefs.DisabledBackground, loaded.DisabledBackground);
+        Assert.Equal(prefs.DisabledText, loaded.DisabledText);
+        Assert.Equal(prefs.InputBorder, loaded.InputBorder);
+        Assert.Equal(prefs.FocusBackground, loaded.FocusBackground);
+
+        var def = loaded.ToThemeDef();
+        Assert.Equal("#8854D0", def.Primary);
+        Assert.Equal("#141020", def.Background);
+        Assert.True(def.IsDark);
+    }
 }

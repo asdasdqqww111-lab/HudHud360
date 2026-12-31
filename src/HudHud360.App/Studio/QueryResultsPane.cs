@@ -913,14 +913,9 @@ public sealed class QueryResultsPane : DockPanel
                     try
                     {
                         var save = _s.Sys.Records.Save(_s.User, _editTable, row.Id, input);
-                        if (save.Errors.Count > 0)
-                            errs.Add($"سجل {(isNew ? "جديد" : row.Id?.ToString(CultureInfo.InvariantCulture))}: " + string.Join("؛ ", save.Errors.Select(e => e.Message)));
-                        else
-                        {
-                            done++;
-                            if (isNew) row.Id = save.Id;
-                            row.Original = new Dictionary<string, object?>(row.Values, StringComparer.OrdinalIgnoreCase);
-                        }
+                        done++;
+                        if (isNew) row.Id = save.Id;
+                        row.Original = new Dictionary<string, object?>(row.Values, StringComparer.OrdinalIgnoreCase);
                     }
                     catch (Exception ex) { errs.Add($"سجل {(isNew ? "جديد" : row.Id?.ToString(CultureInfo.InvariantCulture))}: {ex.Message}"); }
                 }
@@ -960,10 +955,6 @@ public sealed class QueryResultsPane : DockPanel
             SetStatus($"تم حفظ {applied:N0} تعديلاً بنجاح في «{_editTable.DisplayName}».");
             WriteLog($"حُفظ {applied:N0} تعديلاً في جدول {_editTable.Name}");
             await LoadEditPageAsync(_editOffset);
-        }
-    }
-}
-geAsync(_editOffset);
         }
     }
 }

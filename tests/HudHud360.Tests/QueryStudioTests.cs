@@ -1,5 +1,6 @@
 using System.Text.Json;
 using HudHud360.Core.Common;
+using HudHud360.Data.Records;
 using HudHud360.Domain.Data;
 using HudHud360.Domain.Logic;
 using HudHud360.Engines.Design;
@@ -24,8 +25,8 @@ public sealed class QueryStudioTests : IDisposable
 
     private long Save(SystemServices sys, UserSession admin, TableDef t, Dictionary<string, object?> values)
     {
+        // Records.Save throws ValidationFailedException on any validation error — a successful return is a clean save.
         var r = sys.Records.Save(admin, t, null, values);
-        Assert.True(r.Errors.Count == 0, "Save failed: " + string.Join("؛ ", r.Errors.Select(e => e.Message)));
         return r.Id;
     }
 
@@ -348,7 +349,7 @@ public sealed class QueryStudioTests : IDisposable
         var id = Save(sys, admin, t, new() { ["Name"] = "قبل", ["Balance"] = 10 });
 
         var updated = sys.Records.Save(admin, t, id, new Dictionary<string, object?> { ["Name"] = "بعد", ["Balance"] = 25 });
-        Assert.Empty(updated.Errors);
+        Assert.Equal(id, updated.Id);
         var rows = sys.Records.List(admin, new RecordQuery { Table = t, Limit = 10 }).Rows;
         Assert.Single(rows);
         Assert.Equal("بعد", rows[0]["Name"]);
@@ -358,8 +359,7 @@ public sealed class QueryStudioTests : IDisposable
         var rejected = false;
         try
         {
-            var bad = sys.Records.Save(admin, t, null, new Dictionary<string, object?> { ["Name"] = "" });
-            rejected = bad.Errors.Count > 0;
+            sys.Records.Save(admin, t, null, new Dictionary<string, object?> { ["Name"] = "" });
         }
         catch (Exception ex) when (ex is ValidationFailedException or HudHudException) { rejected = true; }
         Assert.True(rejected);

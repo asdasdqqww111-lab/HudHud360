@@ -1373,8 +1373,3 @@ public sealed class QueriesDesigner : IStudioSection
     // kept for section-host compatibility (other sections expose Open(id) similarly)
     public void Open(string id) { PersistEditorSql(); SelectSaved(id); }
 }
-
-}
--host compatibility (other sections expose Open(id) similarly)
-    public void Open(string id) { PersistEditorSql(); SelectSaved(id); }
-}

@@ -251,7 +251,7 @@ public sealed class HusseinNewTemplateTests : IDisposable
         await Assert.ThrowsAnyAsync<Exception>(() => Approve(outDoc));
         Assert.Equal(10m, LedgerOf(a)); // unchanged
         Assert.Equal("مسودة", StateOf(outDoc));
-        Assert.Equal(1, All(Movements).Count); // only the opening movement
+        Assert.Single(All(Movements)); // only the opening movement
 
         // backdated approval (older than last approved movement of the item) rejected
         var backdated = Doc("وارد", "2025-12-01", new() { ["SupplierId"] = sup });

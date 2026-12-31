@@ -417,7 +417,7 @@ public sealed class QueryStudioTests : IDisposable
 
         var (_, sys2, admin2) = _env.NewSystem("نظام ب");
         Assert.ThrowsAny<HudHudException>(() => sys2.Queries.RunSql(admin2, "SELECT \"Name\" FROM \"OnlyInA\""));
-        Assert.Equal(1, sys1.Queries.Run(admin1, TableQuery(onlyA, fields: ["Name"])).Rows.Count);
+        Assert.Single(sys1.Queries.Run(admin1, TableQuery(onlyA, fields: ["Name"])).Rows);
     }
 
     [Fact]

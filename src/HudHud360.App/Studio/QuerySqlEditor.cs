@@ -89,7 +89,7 @@ public sealed class QuerySqlEditor : DockPanel
             _replaceBox,
             Ui.Btn("استبدال", ReplaceOne),
             Ui.Btn("استبدال الكل", ReplaceAll),
-            Ui.Btn("✕", () => _findRow.Visibility = Visibility.Collapsed));
+            Ui.Btn("✕", () => { if (_findRow is { } r) r.Visibility = Visibility.Collapsed; }));
         _findRow.Visibility = Visibility.Collapsed;
         DockPanel.SetDock(_findRow, Dock.Bottom);
         Children.Add(_findRow);

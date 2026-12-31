@@ -118,8 +118,9 @@ jobs:
           ($md -join "`n") | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
       - name: Upload test results (TRX)
+        id: upload-trx
         if: always()
-        continue-on-error: true # evidence only; a storage-quota failure must not mask test/smoke results
+        continue-on-error: true # evidence only; verdict is reported explicitly by the final step below
         uses: actions/upload-artifact@v4
         with:
           name: test-results-trx

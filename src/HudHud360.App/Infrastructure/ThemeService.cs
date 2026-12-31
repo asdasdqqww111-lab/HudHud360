@@ -108,6 +108,26 @@ public sealed class ThemeService
     public void ApplyPlatform(bool dark, bool highContrast = false) =>
         Apply(highContrast ? ThemePalette.HighContrast(dark) : dark ? new ThemeDef() : PlatformLight());
 
+    /// <summary>
+    /// Applies a saved appearance customization (Appearance &amp; UI Customization screen): the colour/typography/
+    /// shape tokens go through the normal contrast-checked palette, then the customization-only effects are layered
+    /// on top — gradient/image background, density-scaled row heights, shadow/motion/icon/sidebar tokens.
+    /// </summary>
+    public void ApplyAppearance(AppearancePrefs prefs)
+    {
+        var def = prefs.ToThemeDef();
+        Apply(def);
+        var r = Application.Current.Resources;
+        if (AppearanceBackgrounds.BrushFor(prefs) is { } background) r["Hh.Bg"] = background;
+        if (r["Hh.RowMin"] is double rowMin)
+            r["Hh.RowMin"] = Math.Max(24, rowMin * AppearancePrefs.DensityFactor(prefs.Density));
+        if (!def.Shadows) r["Hh.ShadowColor"] = Color.FromArgb(0, 0, 0, 0);
+        r["Hh.MotionEnabled"] = prefs.Motion && !prefs.ReduceMotion;
+        r["Hh.MotionSpeed"] = Math.Clamp(prefs.MotionSpeed, 0.25, 3);
+        r["Hh.IconScale"] = Math.Clamp(prefs.IconScale, 0.7, 1.8);
+        r["Hh.SidebarWidth"] = Math.Clamp(prefs.SidebarWidth, 180, 420);
+    }
+
     /// <summary>Keep user ink on custom solid fills when legible; otherwise use the nearest readable shade.</summary>
     public static Brush? Readable(Brush? ink, Brush? background)
     {

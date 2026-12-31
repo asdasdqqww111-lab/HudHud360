@@ -9,6 +9,7 @@ using HudHud360.App.Infrastructure;
 using HudHud360.Data.Platform;
 using HudHud360.Domain.Logic;
 using HudHud360.Domain.Platform;
+using HudHud360.Domain.Ui;
 using HudHud360.Engines.Platform;
 using HudHud360.Engines.Templates;
 using Microsoft.Extensions.DependencyInjection;
@@ -124,16 +125,45 @@ public sealed partial class ManagerViewModel : ObservableObject
     partial void OnSearchChanged(string value) => FilterSystems();
     partial void OnFavoritesOnlyChanged(bool value) => FilterSystems();
     partial void OnSectionChanged(int value) => RefreshSection();
-    partial void OnDarkThemeChanged(bool value)
+    partial void OnDarkThemeChanged(bool value) => ApplyAppearanceMode();
+
+    partial void OnHighContrastChanged(bool value) => ApplyAppearanceMode();
+
+    /// <summary>
+    /// Keeps the legacy dark/light + high-contrast toggles and the saved appearance customization in sync:
+    /// switching the toggle switches the customization mode (built-in colour bases), while a Custom mode keeps
+    /// the user's own colours. Any storage problem falls back to the plain platform theme — never breaks the toggle.
+    /// </summary>
+    private void ApplyAppearanceMode()
     {
-        AppHost.Services.GetRequiredService<ThemeService>().ApplyPlatform(value, HighContrast);
-        P.SetSetting(AppHost.S, "theme", value ? "dark" : "light");
+        try
+        {
+            var prefs = AppearanceStore.LoadOrDefault(AppHost.Paths.Root);
+            if (prefs.Mode != AppearanceMode.Custom)
+            {
+                var mode = HighContrast ? AppearanceMode.HighContrast
+                    : DarkTheme ? AppearanceMode.Dark : AppearanceMode.Light;
+                prefs.Mode = mode;
+                prefs.CopyColorsFrom(AppearancePrefs.ForMode(mode));
+                if (mode == AppearanceMode.Light) { prefs.InputBackground = null; prefs.SelectionBackground = null; }
+            }
+            AppearanceStore.Save(AppHost.Paths.Root, prefs);
+            AppHost.Services.GetRequiredService<ThemeService>().ApplyAppearance(prefs);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Log("Manager").LogWarning(ex, "تعذر تطبيق وضع المظهر المحفوظ — سيُستخدم مظهر المنصة");
+            AppHost.Services.GetRequiredService<ThemeService>().ApplyPlatform(DarkTheme, HighContrast);
+        }
+        P.SetSetting(AppHost.S, "theme", DarkTheme ? "dark" : "light");
+        P.SetSetting(AppHost.S, "highContrast", HighContrast ? "1" : "0");
     }
 
-    partial void OnHighContrastChanged(bool value)
+    [RelayCommand]
+    private void OpenAppearance()
     {
-        AppHost.Services.GetRequiredService<ThemeService>().ApplyPlatform(DarkTheme, value);
-        P.SetSetting(AppHost.S, "highContrast", value ? "1" : "0");
+        var window = new AppearanceWindow(AppHost.Paths.Root);
+        window.Show();
     }
 
     public void RefreshAll()

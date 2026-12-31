@@ -2,6 +2,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
 using HudHud360.App.Infrastructure;
+using HudHud360.Domain.Ui;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using HudHud360.Core.Common;
@@ -31,9 +32,15 @@ public partial class App : Application
         {
             AppHost.Build();
             var theme = AppHost.Services.GetRequiredService<ThemeService>();
-            var dark = AppHost.Platform.GetSetting("theme") != "light";
+            // a saved appearance customization (from the Settings screen) wins over the legacy dark/light setting;
+            // any problem reading it falls back to the legacy behaviour — appearance must never block startup.
+            AppearancePrefs? appearance = null;
+            try { appearance = AppearanceStore.LoadIfExists(AppHost.Paths.Root); }
+            catch (Exception ex) { AppHost.Log("App").LogWarning(ex, "تعذر قراءة تخصيص المظهر المحفوظ — سيُستخدم المظهر الافتراضي"); }
+            var dark = appearance?.IsDarkEffective ?? AppHost.Platform.GetSetting("theme") != "light";
             new SplashScreen(dark ? "Assets/splash.png" : "Assets/splash-light.png").Show(autoClose: true);
-            theme.ApplyPlatform(dark, AppHost.Platform.GetSetting("highContrast") switch
+            if (appearance is not null) theme.ApplyAppearance(appearance);
+            else theme.ApplyPlatform(dark, AppHost.Platform.GetSetting("highContrast") switch
             {
                 "1" => true, "0" => false, _ => SystemParameters.HighContrast
             });

@@ -383,6 +383,7 @@
                                 <CheckBox Style="{StaticResource Hh.Toggle}" Content="الوضع الداكن (هوية المنصة: فحمي / ذهبي)" IsChecked="{Binding DarkTheme}"/>
                                 <CheckBox Style="{StaticResource Hh.Toggle}" Content="تباين عالٍ" IsChecked="{Binding HighContrast}"/>
                                 <TextBlock Style="{StaticResource Hh.MutedText}" Text="لكل نظام سمته الخاصة التي تُعدل من الاستوديو ← الإعدادات والسمة."/>
+                                <Button Content="🎨 تخصيص المظهر والواجهة" Command="{Binding OpenAppearanceCommand}" HorizontalAlignment="Right" Margin="0,6,0,0" AutomationProperties.Name="فتح شاشة تخصيص المظهر والواجهة"/>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource SettingCard}">

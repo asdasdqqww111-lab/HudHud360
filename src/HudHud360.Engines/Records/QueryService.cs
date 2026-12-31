@@ -391,7 +391,7 @@ public sealed partial class QueryService(System.SystemContext ctx, System.AuditS
                 case '"':
                 case '`':
                     {
-                        var sb = new System.Text.StringBuilder();
+                        var sb = new global::System.Text.StringBuilder();
                         i++;
                         while (i < text.Length)
                         {

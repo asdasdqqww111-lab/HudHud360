@@ -142,8 +142,10 @@ public static class OperationHelp
     }
 
     /// <summary>Contextual topics for a UI action type (buttons, screens).</summary>
-    public static IReadOnlyList<OperationHelpTopic> ForAction(ActionType type) => type switch
+    public static IReadOnlyList<OperationHelpTopic> ForAction(ActionType type)
     {
+        var ids = type switch
+        {
         ActionType.RunComplexOperation => new[] { "link-button", "publish" },
         ActionType.OpenScreen or ActionType.OpenDialog or ActionType.OpenTab or ActionType.OpenForm => new[] { "add-screen", "link-button" },
         ActionType.Add or ActionType.Edit or ActionType.Delete or ActionType.Save => new[] { "link-table", "link-button" },
@@ -151,8 +153,10 @@ public static class OperationHelp
         ActionType.Validate => new[] { "condition", "test-op" },
         ActionType.ExportPdf or ActionType.ExportXlsx or ActionType.ExportCsv or ActionType.Print => new[] { "export-doc" },
         ActionType.ShowMessage => new[] { "link-button" },
-        _ => new[] { "link-button" }
-    }.Select(Get).OfType<OperationHelpTopic>().ToList();
+            _ => new[] { "link-button" }
+        };
+        return ids.Select(Get).OfType<OperationHelpTopic>().ToList();
+    }
 }
 
 public sealed record OperationLessonStep(string Title, string Instruction, string CheckId, string ApplyKind);

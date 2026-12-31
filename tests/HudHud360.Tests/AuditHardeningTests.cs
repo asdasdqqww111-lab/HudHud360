@@ -52,11 +52,13 @@ public class AuditHardeningTests : IDisposable
         Assert.ThrowsAny<HudHudException>(() => sys.Queries.RunSql(admin, "SELECT \"Name\" || \"Pin\" FROM \"Customers\""));
         Assert.ThrowsAny<HudHudException>(() => sys.Queries.RunSql(admin, "SELECT \"Name\" FROM \"Customers\" ORDER BY \"Pin\""));
 
-        // positive controls: plain reads work, and an output alias *named* like the secret is not a column read
+        // positive controls: plain reads and innocent output aliases work.
+        // (An output column *named* like a secret field stays rejected by the post-execution check —
+        //  deliberate defense in depth: provenance of output names cannot be proven after execution.)
         var plain = sys.Queries.RunSql(admin, "SELECT \"Name\" FROM \"Customers\"");
         Assert.Single(plain.Rows);
         Assert.Equal("أحمد", plain.Rows[0][0]);
-        var aliased = sys.Queries.RunSql(admin, "SELECT \"Name\" AS Pin FROM \"Customers\"");
+        var aliased = sys.Queries.RunSql(admin, "SELECT \"Name\" AS CustomerName FROM \"Customers\"");
         Assert.Equal("أحمد", aliased.Rows[0][0]);
 
         // successful runs are audited

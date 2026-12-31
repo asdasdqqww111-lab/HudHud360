@@ -436,8 +436,8 @@ public sealed partial class ComplexOperationsStudio
             {
                 var cut = line.IndexOf('|');
                 return cut < 0
-                    ? (line.Trim(), "")
-                    : (line[..cut].Trim(), line[(cut + 1)..].Trim().Replace("؛", "\n").Replace(";", "\n"));
+                    ? (Title: line.Trim(), Bullets: "")
+                    : (Title: line[..cut].Trim(), Bullets: line[(cut + 1)..].Trim().Replace("؛", "\n").Replace(";", "\n"));
             }).Where(s => !string.IsNullOrWhiteSpace(s.Title)).ToList();
 
     private (FrameworkElement Body, Action? Read) Stage5(OperationWizardSpec spec)

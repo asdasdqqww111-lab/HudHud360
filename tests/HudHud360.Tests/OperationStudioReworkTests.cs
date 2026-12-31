@@ -120,7 +120,7 @@ public sealed class OperationStudioReworkTests : IDisposable
         var set = new OperationNode { Kind = K.Set, Name = "حساب", Expression = "[Amount] * 2", Target = "Double" };
         var op = Flow(set, new() { Kind = K.Return, Name = "إرجاع", Expression = "[Double]" });
         op.Variables = [Var("Amount")];
-        Assert.Empty(OperationAnalyzer.Analyze(op, sys.Context.Design).Where(i => i.Severity == OperationDiagnosticSeverity.Error));
+        Assert.DoesNotContain(OperationAnalyzer.Analyze(op, sys.Context.Design), i => i.Severity == OperationDiagnosticSeverity.Error);
         Assert.Equal(OperationHealth.Healthy, OperationAnalyzer.HealthOf(op, sys.Context.Design));
     }
 
@@ -310,7 +310,7 @@ public sealed class OperationStudioReworkTests : IDisposable
         var lesson = OperationLessons.Get("first-operation");
         Assert.NotNull(lesson);
         var runner = new LessonRunner(lesson!);
-        Assert.False(design.ComplexOperations.Any(o => o.OperationId == runner.Draft.OperationId)); // isolated: not saved anywhere
+        Assert.DoesNotContain(design.ComplexOperations, o => o.OperationId == runner.Draft.OperationId); // isolated: not saved anywhere
 
         var guard = 0;
         while (!runner.Finished && guard++ < 20)
@@ -320,7 +320,7 @@ public sealed class OperationStudioReworkTests : IDisposable
             if (!runner.Advance(design)) runner.Skip();
         }
         Assert.True(runner.Finished);
-        Assert.Empty(OperationAnalyzer.Analyze(runner.Draft, design).Where(i => i.Severity == OperationDiagnosticSeverity.Error));
+        Assert.DoesNotContain(OperationAnalyzer.Analyze(runner.Draft, design), i => i.Severity == OperationDiagnosticSeverity.Error);
 
         runner.Restart();
         Assert.Equal(0, runner.StepIndex);

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.IO;
 using System.Windows.Automation;
 using System.Windows.Media;
 using HudHud360.App.Infrastructure;
@@ -76,7 +77,7 @@ public sealed class AppearanceWindow : HhWindow
         Grid.SetColumn(sidebarBorder, 0);
         var center = new DockPanel();
         DockPanel.SetDock(_status, Dock.Bottom);
-        var scroll = new ScrollViewer { HorizontalScrollBarVisibility = BarVisibility.Disabled, VerticalScrollBarVisibility = BarVisibility.Auto };
+        var scroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         scroll.Content = _host;
         center.Children.Add(_status);
         center.Children.Add(scroll);
@@ -180,7 +181,7 @@ public sealed class AppearanceWindow : HhWindow
         var dock = new DockPanel();
         DockPanel.SetDock(header, Dock.Top);
         DockPanel.SetDock(zoom, Dock.Top);
-        var scroll = new ScrollViewer { HorizontalScrollBarVisibility = BarVisibility.Auto, VerticalScrollBarVisibility = BarVisibility.Auto };
+        var scroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         scroll.Content = _previewHost;
         dock.Children.Add(scroll);
         var border = new Border { Child = dock };
@@ -379,7 +380,7 @@ public sealed class AppearanceWindow : HhWindow
 
     private ScrollViewer SectionScroll(StackPanel content)
     {
-        var scroll = new ScrollViewer { HorizontalScrollBarVisibility = BarVisibility.Disabled, VerticalScrollBarVisibility = BarVisibility.Auto };
+        var scroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         scroll.Content = content;
         return scroll;
     }

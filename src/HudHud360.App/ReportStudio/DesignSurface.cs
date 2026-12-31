@@ -282,11 +282,11 @@ public sealed class DesignSurface : FrameworkElement
         }
         _now = pos;
         if (_drag == Drag.Move && Selection.Count > 0 && _design is not null && _ds.Find(Selection.First()) is { } f
-            && _design.BandOffsets.TryGetValue(f.Band.Id, out var off))
+            && _design.BandOffsets.TryGetValue(f.Band.Id, out var dragOff))
         {
             var g = Ghost();
             var left = f.Band.Kind == BandKind.Background ? 0 : Units.Pt(_ds.Layout.Page.Margins.Left);
-            var (_, _, guides) = _ds.SmartSnap(f.Element.Id, Units.Mm(g.X / K - left), Units.Mm(g.Y / K - off.Top), f.Element.W, f.Element.H);
+            var (_, _, guides) = _ds.SmartSnap(f.Element.Id, Units.Mm(g.X / K - left), Units.Mm(g.Y / K - dragOff.Top), f.Element.W, f.Element.H);
             _guides = guides;
         }
         InvalidateVisual();

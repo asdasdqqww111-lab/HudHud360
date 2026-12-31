@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Data;
 using System.IO;
 using System.Windows.Automation;
@@ -43,6 +44,16 @@ public sealed class AppearanceWindow : HhWindow
     private double _previewZoom = 1;
     private readonly Dictionary<string, UIElement> _sectionCache = [];
     private readonly List<Action<AppearancePrefs>> _refreshers = [];
+    private Button? _undoButton;
+    private Button? _redoButton;
+    private TextBlock? _dirtyCaption;
+    private TextBlock? _modeCaption;
+    private TextBox? _sectionSearch;
+    private Button? _sidebarToggle;
+    private TextBlock? _sidebarCaption;
+    private Button? _previewShowButton;
+    private TextBlock? _zoomValue;
+    private string _baseTitle = "";
 
     private sealed record SectionDef(string Id, string Icon, string Title, Func<UIElement> Build);
 
@@ -61,6 +72,7 @@ public sealed class AppearanceWindow : HhWindow
         _contrastWarnings.TextWrapping = TextWrapping.Wrap;
         _contrastWarnings.SetResourceReference(TextBlock.ForegroundProperty, "Hh.Warning");
         AutomationProperties.SetName(_status, "حالة تخصيص المظهر");
+        _baseTitle = Title;
 
         var root2 = new DockPanel();
         var header = BuildHeader();
@@ -77,10 +89,14 @@ public sealed class AppearanceWindow : HhWindow
         sidebarBorder.BorderThickness = new Thickness(0, 0, 1, 0);
         Grid.SetColumn(sidebarBorder, 0);
         var center = new DockPanel();
-        DockPanel.SetDock(_status, Dock.Bottom);
+        _status.Margin = new Thickness(0);
+        var statusBar = new Border { Padding = new Thickness(12, 6, 12, 6), BorderThickness = new Thickness(0, 1, 0, 0), Child = _status };
+        statusBar.SetResourceReference(Border.BackgroundProperty, "Hh.Surface2");
+        statusBar.SetResourceReference(Border.BorderBrushProperty, "Hh.Border");
+        DockPanel.SetDock(statusBar, Dock.Bottom);
         var scroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         scroll.Content = _host;
-        center.Children.Add(_status);
+        center.Children.Add(statusBar);
         center.Children.Add(scroll);
         Grid.SetColumn(center, 1);
         Grid.SetColumn(BuildPreviewColumn(), 2);
@@ -92,9 +108,17 @@ public sealed class AppearanceWindow : HhWindow
 
         foreach (var s in SectionDefs())
         {
+            var iconCell = new TextBlock { Text = s.Icon, TextWrapping = TextWrapping.NoWrap, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var titleCell = new TextBlock { Text = s.Title, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+            var cell = new Grid();
+            cell.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(30) });
+            cell.ColumnDefinitions.Add(new ColumnDefinition());
+            Grid.SetColumn(titleCell, 1);
+            cell.Children.Add(iconCell);
+            cell.Children.Add(titleCell);
             var item = new ListBoxItem
             {
-                Content = new TextBlock { Text = $"{s.Icon}  {s.Title}", TextWrapping = TextWrapping.Wrap },
+                Content = cell,
                 Tag = s,
                 Padding = new Thickness(10, 7, 10, 7)
             };
@@ -102,36 +126,73 @@ public sealed class AppearanceWindow : HhWindow
             _sections.Items.Add(item);
         }
         _sections.SelectedIndex = 0;
+        MinWidth = 900; MinHeight = 560;
         RefreshAllControls();
         RefreshPreview();
         Closing += OnClosing;
+        PreviewKeyDown += OnWindowKeyDown;
     }
 
     private UIElement BuildHeader()
     {
         var title = Ui.Text("🎨 تخصيص المظهر والواجهة", 20, true);
+        var modeCaption = Ui.Text("", 12, muted: true);
+        _modeCaption = modeCaption;
+        var dirtyCaption = Ui.Text("● توجد تغييرات غير محفوظة", 12, true);
+        _dirtyCaption = dirtyCaption;
+        dirtyCaption.SetResourceReference(TextBlock.ForegroundProperty, "Hh.Warning");
+        dirtyCaption.Visibility = Visibility.Collapsed;
+        dirtyCaption.VerticalAlignment = VerticalAlignment.Center;
+        dirtyCaption.Margin = new Thickness(12, 0, 0, 0);
+        AutomationProperties.SetName(dirtyCaption, "حالة حفظ التخصيص");
+        var headRow = new DockPanel { Margin = new Thickness(14, 10, 14, 2) };
+        DockPanel.SetDock(dirtyCaption, Dock.Right);
+        headRow.Children.Add(dirtyCaption);
+        var titleStack = new StackPanel();
+        titleStack.Children.Add(title);
+        titleStack.Children.Add(modeCaption);
+        headRow.Children.Add(titleStack);
         var desc = Ui.Text("غيّر ألوان المنصة وخطوطها وبطاقاتها وأزرارها وجداولها وتخطيطها — تُطبَّق التغييرات فورًا على جميع نوافذ المنصة وتُحفظ محليًا على جهازك دون اتصال بالإنترنت.", 13, muted: true);
-        var right = new StackPanel { Margin = new Thickness(12, 8, 12, 4) };
-        right.Children.Add(title);
-        right.Children.Add(desc);
-        var buttons = new WrapPanel { Margin = new Thickness(12, 4, 12, 8) };
-        void Add(string text, Action click, string? style = null, string? tip = null) =>
-            buttons.Children.Add(Ui.Btn(text, click, style, tip));
-        Add("💾 حفظ", Save, "Hh.PrimaryButton", "حفظ التخصيص الحالي بصورة دائمة على هذا الجهاز");
+        desc.Margin = new Thickness(14, 2, 14, 2);
+
+        var bar = new WrapPanel { Margin = new Thickness(10, 2, 10, 10) };
+        Button Add(string text, Action click, string? style = null, string? tip = null)
+        {
+            var b = Ui.Btn(text, click, style, tip);
+            bar.Children.Add(b);
+            return b;
+        }
+        static Border Sep()
+        {
+            var sep = new Border { Width = 1, Margin = new Thickness(8, 4, 8, 4), VerticalAlignment = VerticalAlignment.Stretch, SnapsToDevicePixels = true };
+            sep.SetResourceReference(Border.BackgroundProperty, "Hh.Border");
+            return sep;
+        }
+        // primary actions
+        Add("💾 حفظ", Save, "Hh.PrimaryButton", "حفظ التخصيص الحالي بصورة دائمة على هذا الجهاز (Ctrl+S)");
         Add("▶ تطبيق", ApplyDraftOnly, null, "تطبيق التخصيص على واجهات المنصة الحالية دون حفظ");
         Add("👁 معاينة", () => { RefreshPreview(); SetStatus("حُدّثت المعاينة الحية بالخصائص الحالية."); }, null, "تحديث لوحة المعاينة");
-        Add("↶ تراجع", Undo, null, "التراجع عن آخر تعديل");
-        Add("↷ إعادة", Redo, null, "إعادة التعديل الذي تم التراجع عنه");
+        bar.Children.Add(Sep());
+        // history
+        _undoButton = Add("↶ تراجع", Undo, null, "التراجع عن آخر تعديل (Ctrl+Z)");
+        _redoButton = Add("↷ إعادة", Redo, null, "إعادة التعديل الذي تم التراجع عنه (Ctrl+Y)");
+        bar.Children.Add(Sep());
+        // themes & files
         Add("💾 حفظ كسمة", SaveAsTheme, null, "حفظ التخصيص الحالي كسمة مخصصة مستقلة");
         Add("📤 تصدير", ExportCurrent, null, "تصدير إعدادات المظهر إلى ملف");
         Add("📥 استيراد", ImportIntoDraft, null, "استيراد إعدادات مظهر من ملف متوافق");
+        bar.Children.Add(Sep());
+        // reset & leave
         Add("⟲ استعادة الافتراضيات", ResetDraft, null, "إعادة التخصيص الحالي إلى قيم المنصة الأصلية (دون حفظ)");
-        Add("✖ إلغاء التغييرات", CancelAndClose, null, "إلغاء التغييرات غير المحفوظة وإغلاق الشاشة");
+        Add("✖ إلغاء التغييرات", CancelAndClose, "Hh.DangerButton", "إلغاء التغييرات غير المحفوظة وإغلاق الشاشة");
         Add("← رجوع إلى الإعدادات", CancelAndClose, null, "العودة إلى شاشة الإعدادات");
+
         var dock = new DockPanel();
-        DockPanel.SetDock(right, Dock.Top);
-        dock.Children.Add(right);
-        dock.Children.Add(buttons);
+        DockPanel.SetDock(headRow, Dock.Top);
+        DockPanel.SetDock(desc, Dock.Top);
+        dock.Children.Add(headRow);
+        dock.Children.Add(desc);
+        dock.Children.Add(bar);
         var border = new Border { Child = dock };
         border.SetResourceReference(Border.BackgroundProperty, "Hh.Surface");
         border.SetResourceReference(Border.BorderBrushProperty, "Hh.Border");
@@ -142,8 +203,20 @@ public sealed class AppearanceWindow : HhWindow
     private UIElement BuildSidebar()
     {
         var dock = new DockPanel();
-        var toggle = Ui.Btn("☰ إخفاء/إظهار الأقسام", ToggleSidebar, null, "إخفاء أو إظهار قائمة أقسام التخصيص");
+        var toggle = Ui.Btn("☰ إخفاء الأقسام", ToggleSidebar, null, "إخفاء قائمة أقسام التخصيص");
+        _sidebarToggle = toggle;
+        toggle.HorizontalAlignment = HorizontalAlignment.Stretch;
+        toggle.Margin = new Thickness(8, 8, 8, 2);
         DockPanel.SetDock(toggle, Dock.Top);
+        var search = new TextBox { Margin = new Thickness(8, 6, 8, 2) };
+        _sectionSearch = search;
+        Hint.SetText(search, "🔍 بحث في الأقسام…");
+        AutomationProperties.SetName(search, "بحث في أقسام التخصيص");
+        DockPanel.SetDock(search, Dock.Top);
+        var caption = Ui.Text("أقسام التخصيص", 12, true, muted: true);
+        _sidebarCaption = caption;
+        caption.Margin = new Thickness(12, 6, 12, 2);
+        DockPanel.SetDock(caption, Dock.Top);
         _sections.SelectionChanged += (_, _) =>
         {
             if (_sections.SelectedItem is not ListBoxItem { Tag: SectionDef sec }) return;
@@ -165,30 +238,70 @@ public sealed class AppearanceWindow : HhWindow
             RefreshAllControls();
         };
         dock.Children.Add(toggle);
+        dock.Children.Add(search);
+        dock.Children.Add(caption);
         dock.Children.Add(_sections);
+        search.TextChanged += (_, _) => FilterSections(search.Text);
         return dock;
+    }
+
+    private void FilterSections(string term)
+    {
+        var key = HudHud360.Core.Localization.CaptionSearch.Key(term);
+        foreach (ListBoxItem item in _sections.Items)
+            item.Visibility = item.Tag is SectionDef sec && HudHud360.Core.Localization.CaptionSearch.Matches(sec.Title, key)
+                ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private UIElement BuildPreviewColumn()
     {
-        var header = Ui.Row(
-            Ui.Btn("👁 إخفاء المعاينة", TogglePreview, null, "إخفاء أو إظهار لوحة المعاينة الحية"),
-            Ui.Btn("داكن", () => _previewOverride = AppearanceMode.Dark, null, "معاينة الوضع الداكن مؤقتًا دون تغيير إعداداتك"),
-            Ui.Btn("فاتح", () => _previewOverride = AppearanceMode.Light, null, "معاينة الوضع الفاتح مؤقتًا دون تغيير إعداداتك"),
-            Ui.Btn("وضعي الحالي", () => _previewOverride = null, null, "إلغاء المعاينة المؤقتة والعودة إلى خصائصك"));
-        header.Margin = new Thickness(6, 6, 6, 2);
+        var showButton = Ui.Btn("👁", TogglePreview, null, "إظهار لوحة المعاينة الحية");
+        _previewShowButton = showButton;
+        showButton.HorizontalAlignment = HorizontalAlignment.Stretch;
+        showButton.Margin = new Thickness(4);
+        showButton.Visibility = Visibility.Collapsed;
+        AutomationProperties.SetName(showButton, "إظهار المعاينة الحية");
+        _previewGrid.Children.Add(showButton);
+
+        var caption = Ui.Text("المعاينة الحية", 14, true);
+        caption.Margin = new Thickness(10, 10, 10, 0);
+        var modes = Ui.Row(
+            Ui.Btn("داكن", () => { _previewOverride = AppearanceMode.Dark; RefreshPreview(); }, null, "معاينة الوضع الداكن مؤقتًا دون تغيير إعداداتك"),
+            Ui.Btn("فاتح", () => { _previewOverride = AppearanceMode.Light; RefreshPreview(); }, null, "معاينة الوضع الفاتح مؤقتًا دون تغيير إعداداتك"),
+            Ui.Btn("وضعي الحالي", () => { _previewOverride = null; RefreshPreview(); }, null, "إلغاء المعاينة المؤقتة والعودة إلى خصائصك"));
+        modes.Margin = new Thickness(10, 4, 10, 2);
+        var zoomValue = Ui.Text("100%", 12, muted: true);
+        _zoomValue = zoomValue;
+        zoomValue.MinWidth = 44;
         var zoom = Ui.Row(Ui.Text("تكبير المعاينة:", 13, muted: true),
-            new Slider { Minimum = 0.6, Maximum = 1.5, Value = 1, Width = 130, TickFrequency = 0.1, IsSnapToTickEnabled = true, ToolTip = "تكبير أو تصغير لوحة المعاينة" });
+            new Slider { Minimum = 0.6, Maximum = 1.5, Value = 1, Width = 130, TickFrequency = 0.1, IsSnapToTickEnabled = true, ToolTip = "تكبير أو تصغير لوحة المعاينة" },
+            zoomValue);
         if (zoom.Children[1] is Slider zoomSlider)
         {
-            zoomSlider.ValueChanged += (_, _) => { _previewZoom = zoomSlider.Value; RefreshPreview(); };
+            zoomSlider.ValueChanged += (_, _) =>
+            {
+                _previewZoom = zoomSlider.Value;
+                if (_zoomValue is not null) _zoomValue.Text = $"{zoomSlider.Value * 100:0}%";
+                RefreshPreview();
+            };
         }
-        zoom.Margin = new Thickness(6, 0, 6, 4);
+        zoom.Margin = new Thickness(10, 2, 10, 6);
+        var hide = Ui.Btn("👁 إخفاء المعاينة", TogglePreview, null, "إخفاء لوحة المعاينة الحية");
+        hide.HorizontalAlignment = HorizontalAlignment.Stretch;
+        hide.Margin = new Thickness(10, 0, 10, 8);
+
         var dock = new DockPanel();
-        DockPanel.SetDock(header, Dock.Top);
+        DockPanel.SetDock(caption, Dock.Top);
+        DockPanel.SetDock(modes, Dock.Top);
         DockPanel.SetDock(zoom, Dock.Top);
+        DockPanel.SetDock(hide, Dock.Bottom);
         var scroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        scroll.SetResourceReference(Control.BackgroundProperty, "Hh.Bg");
         scroll.Content = _previewHost;
+        dock.Children.Add(caption);
+        dock.Children.Add(modes);
+        dock.Children.Add(zoom);
+        dock.Children.Add(hide);
         dock.Children.Add(scroll);
         var border = new Border { Child = dock };
         border.SetResourceReference(Border.BackgroundProperty, "Hh.Surface");
@@ -200,6 +313,30 @@ public sealed class AppearanceWindow : HhWindow
     }
 
     // ------------------------------------------------------------------ state helpers
+
+    /// <summary>Ctrl+S saves; Ctrl+Z/Ctrl+Y undo/redo (left to text boxes while typing in them).</summary>
+    private void OnWindowKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers != ModifierKeys.Control) return;
+        if (e.Key == Key.S) { Save(); e.Handled = true; }
+        else if (e.OriginalSource is not TextBox)
+        {
+            if (e.Key == Key.Z) { Undo(); e.Handled = true; }
+            else if (e.Key == Key.Y) { Redo(); e.Handled = true; }
+        }
+    }
+
+    /// <summary>Keeps the header honest: undo/redo availability, the unsaved-changes marker,
+    /// the current-mode caption and the window-title dot.</summary>
+    private void RefreshHeaderState()
+    {
+        if (_undoButton is not null) _undoButton.IsEnabled = _undo.Count > 0;
+        if (_redoButton is not null) _redoButton.IsEnabled = _redo.Count > 0;
+        var dirty = IsDirty();
+        if (_dirtyCaption is not null) _dirtyCaption.Visibility = dirty ? Visibility.Visible : Visibility.Collapsed;
+        if (_modeCaption is not null) _modeCaption.Text = "الوضع الحالي: " + ModeName(_draft.Mode);
+        if (_baseTitle.Length > 0) Title = _baseTitle + (dirty ? " •" : "");
+    }
 
     private void SetStatus(string text) => _status.Text = text;
 
@@ -226,6 +363,7 @@ public sealed class AppearanceWindow : HhWindow
         PushHistory();
         mutate();
         RefreshPreview();
+        RefreshHeaderState();
     }
 
     private void RefreshAllControls()
@@ -233,6 +371,7 @@ public sealed class AppearanceWindow : HhWindow
         _refreshing = true;
         try { foreach (var refresh in _refreshers) refresh(_draft); }
         finally { _refreshing = false; }
+        RefreshHeaderState();
     }
 
     private void ApplyDraftOnly()
@@ -256,6 +395,7 @@ public sealed class AppearanceWindow : HhWindow
         _saved = _draft.Clone();
         ApplyDraftOnly();
         SyncLegacySettings();
+        RefreshHeaderState();
         SetStatus("تم حفظ تخصيص المظهر على هذا الجهاز. سيُستعاد تلقائيًا عند تشغيل " + Brand.Name + ".");
         Ui.Info("تم حفظ تخصيص المظهر بنجاح. سيُستعاد تلقائيًا عند كل تشغيل للمنصة.", "تخصيص المظهر");
     }
@@ -331,17 +471,25 @@ public sealed class AppearanceWindow : HhWindow
 
     private void ToggleSidebar()
     {
-        var collapsed = _sidebarColumn.Width.Value < 10;
-        _sidebarColumn.Width = collapsed ? new GridLength(244) : new GridLength(0);
-        _sections.Visibility = collapsed ? Visibility.Visible : Visibility.Collapsed;
+        var collapse = _sidebarColumn.Width.Value >= 200;
+        _sidebarColumn.Width = new GridLength(collapse ? 44 : 244);
+        _sections.Visibility = collapse ? Visibility.Collapsed : Visibility.Visible;
+        if (_sectionSearch is not null) _sectionSearch.Visibility = collapse ? Visibility.Collapsed : Visibility.Visible;
+        if (_sidebarCaption is not null) _sidebarCaption.Visibility = collapse ? Visibility.Collapsed : Visibility.Visible;
+        if (_sidebarToggle is not null)
+        {
+            _sidebarToggle.Content = collapse ? "☰" : "☰ إخفاء الأقسام";
+            _sidebarToggle.ToolTip = collapse ? "إظهار أقسام التخصيص" : "إخفاء قائمة أقسام التخصيص";
+        }
     }
 
     private void TogglePreview()
     {
-        var collapsed = _previewColumn.Width.Value < 10;
-        _previewColumn.Width = collapsed ? new GridLength(340) : new GridLength(0);
-        if (_previewGrid.Tag is UIElement border) border.Visibility = collapsed ? Visibility.Visible : Visibility.Collapsed;
-        if (collapsed) RefreshPreview();
+        var collapse = _previewColumn.Width.Value >= 200;
+        _previewColumn.Width = new GridLength(collapse ? 44 : 340);
+        if (_previewGrid.Tag is UIElement border) border.Visibility = collapse ? Visibility.Collapsed : Visibility.Visible;
+        if (_previewShowButton is not null) _previewShowButton.Visibility = collapse ? Visibility.Visible : Visibility.Collapsed;
+        if (!collapse) RefreshPreview();
     }
 
     private void SetMode(AppearanceMode mode)
@@ -396,11 +544,24 @@ public sealed class AppearanceWindow : HhWindow
         return scroll;
     }
 
+    /// <summary>Fixed-width row label so controls start in one aligned column across every row type.</summary>
+    private static TextBlock RowLabel(string label)
+    {
+        var t = Ui.Text(label + ":", 13, true);
+        t.MinWidth = 170;
+        return t;
+    }
+
     private static StackPanel Section(string title, string description, params UIElement[] children)
     {
         var panel = new StackPanel { Margin = new Thickness(16, 10, 16, 16) };
-        panel.Children.Add(Ui.Text(title, 18, true));
-        panel.Children.Add(Ui.Text(description, 13, muted: true));
+        panel.Children.Add(Ui.Text(title, 19, true));
+        var desc = Ui.Text(description, 13, muted: true);
+        desc.Margin = new Thickness(0, 2, 0, 0);
+        panel.Children.Add(desc);
+        var divider = new Border { Height = 1, Margin = new Thickness(0, 10, 0, 4), SnapsToDevicePixels = true };
+        divider.SetResourceReference(Border.BackgroundProperty, "Hh.Border");
+        panel.Children.Add(divider);
         foreach (var child in children) panel.Children.Add(child);
         return panel;
     }
@@ -920,7 +1081,7 @@ public sealed class AppearanceWindow : HhWindow
         reset.Padding = new Thickness(6, 2, 6, 2);
         AutomationProperties.SetName(copy, "نسخ لون " + label);
         AutomationProperties.SetName(reset, "إعادة لون " + label + " للافتراضي");
-        var row = Ui.Row(Ui.Text(label + ":", 13, true), swatchButton, hex, rgb, copy, reset);
+        var row = Ui.Row(RowLabel(label), swatchButton, hex, rgb, copy, reset);
         row.Margin = new Thickness(0, 4, 0, 4);
         _refreshers.Add(p =>
         {
@@ -958,7 +1119,7 @@ public sealed class AppearanceWindow : HhWindow
             slider.Value = v;
             value.Text = format(v);
         });
-        var row = Ui.Row(Ui.Text(label + ":", 13, true), slider, value);
+        var row = Ui.Row(RowLabel(label), slider, value);
         row.Margin = new Thickness(0, 4, 0, 4);
         return row;
     }
@@ -974,7 +1135,7 @@ public sealed class AppearanceWindow : HhWindow
             Changed(() => set(_draft, value));
         };
         _refreshers.Add(p => combo.SelectedItem = get(p));
-        var row = Ui.Row(Ui.Text(label + ":", 13, true), combo);
+        var row = Ui.Row(RowLabel(label), combo);
         row.Margin = new Thickness(0, 4, 0, 4);
         return row;
     }

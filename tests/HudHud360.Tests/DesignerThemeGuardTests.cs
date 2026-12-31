@@ -150,6 +150,20 @@ public sealed class DesignerThemeGuardTests
     }
 
     [Fact]
+    public void Appearance_chrome_groups_actions_and_tracks_dirty_state()
+    {
+        // grouped action bar with separators, stateful undo/redo, unsaved-changes marker,
+        // section search, and collapsed panels that keep a reopen strip (never width 0)
+        Assert.Contains("_undoButton.IsEnabled", AppearanceWindow);
+        Assert.Contains("_redoButton.IsEnabled", AppearanceWindow);
+        Assert.Contains("_dirtyCaption", AppearanceWindow);
+        Assert.Contains("FilterSections", AppearanceWindow);
+        Assert.Contains("new GridLength(collapse ? 44 : 244)", AppearanceWindow);
+        Assert.Contains("new GridLength(collapse ? 44 : 340)", AppearanceWindow);
+        Assert.DoesNotContain("new GridLength(0)", AppearanceWindow);
+    }
+
+    [Fact]
     public void Appearance_screen_is_reachable_from_settings_and_persists_on_startup()
     {
         Assert.Contains("OpenAppearanceCommand", ManagerXaml);

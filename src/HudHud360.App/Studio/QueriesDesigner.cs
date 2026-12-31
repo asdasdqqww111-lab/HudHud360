@@ -612,6 +612,7 @@ public sealed class QueriesDesigner : IStudioSection
         var tab = EnsureResultTab("tbl:" + t.Id, t.DisplayName, isTable: true);
         if (tab is null) return;
         tab.VisualQuery = q;
+        tab.Table = t;
         tab.SqlMode = false;
         BuildVisual();
         BuildParamsPanel();
@@ -1159,7 +1160,8 @@ public sealed class QueriesDesigner : IStudioSection
         try
         {
             if (File.Exists(ViewStatePath))
-                _viewStates = Json.Deserialize<Dictionary<string, ColumnViewState>>(File.ReadAllText(ViewStatePath));
+                foreach (var (k, v) in Json.Deserialize<Dictionary<string, ColumnViewState>>(File.ReadAllText(ViewStatePath)))
+                    _viewStates[k] = v;
         }
         catch { /* corrupt view-state file: start empty rather than block the studio */ }
     }

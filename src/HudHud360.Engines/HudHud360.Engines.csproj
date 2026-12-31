@@ -6,6 +6,7 @@
     <ProjectReference Include="..\HudHud360.Data\HudHud360.Data.csproj" />
     <ProjectReference Include="..\HudHud360.Security\HudHud360.Security.csproj" />
     <ProjectReference Include="..\HudHud360.Office\HudHud360.Office.csproj" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="HudHud360.Tests" />

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Dapper;
+using Microsoft.Data.Sqlite;
 using HudHud360.Core.Common;
 using HudHud360.Core.Expressions;
 using HudHud360.Data.Records;

@@ -13,13 +13,18 @@ on:
     tags:
       - "v*"
 
+# Queue release builds per tag; never cancel a release already building.
+concurrency:
+  group: release-packages-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
 jobs:
   release:
     name: windows-latest release packages
-    runs-on: windows-latest
+    runs-on: ${{ vars.HUDHUD_WINDOWS_RUNNER || 'windows-latest' }}
     timeout-minutes: 60
     permissions:
       contents: write
@@ -34,6 +39,14 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/packages.lock.json') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-
 
       - name: Package (scripts/publish.ps1 - portable + installer)
         shell: pwsh

@@ -32,6 +32,7 @@ public sealed class RuntimeWindow : HhWindow, ISystemWindow, IActionHost, Infras
     private readonly Button _bell = new() { ToolTip = "الإشعارات", Padding = new Thickness(10, 2, 10, 2) };
     private readonly TextBox _globalSearch = new() { Width = 260, ToolTip = "بحث شامل في كل الجداول والمرفقات والمهام (Ctrl+F)", VerticalContentAlignment = VerticalAlignment.Center };
     private readonly DispatcherTimer _changeDebounce = new() { Interval = TimeSpan.FromMilliseconds(600) };
+    private bool _closing;
     private readonly HashSet<string> _changedTables = [];
     private readonly Stack<HhWindow> _dialogs = new();
     private bool UseTabs => _s.Sys.Context.Design.NavigationSettings.UseTabs;
@@ -54,17 +55,19 @@ public sealed class RuntimeWindow : HhWindow, ISystemWindow, IActionHost, Infras
         _s.Sys.Records.RecordChanged += OnRecordChanged;
         _s.Sys.Notifications.Changed += OnNotificationsChanged;
         _changeDebounce.Tick += async (_, _) => await FlushChanges();
-        Closed += (_, _) =>
-        {
-            _s.Sys.Records.RecordChanged -= OnRecordChanged;
-            _s.Sys.Notifications.Changed -= OnNotificationsChanged;
-            _changeDebounce.Stop();
-        };
+        // Unsubscribe in Closing (after the unsaved-changes confirmation), NOT in Closed:
+        // SystemSessions.Attach subscribed its Closed->Release handler first, so on close the
+        // system engine is disposed BEFORE this window's Closed handlers run — touching
+        // _s.Sys.* there threw ObjectDisposedException ('HudHudCoreEngine') on every exit.
         Closing += (_, e) =>
         {
             var dirty = AllScreens().Select(v => v.CurrentForm).OfType<RecordFormPanel>().Any(f => f.IsDirty)
                         || AllPages().OfType<ReportStudio.ReportStudioPage>().Any(p => p.HasUnsavedDesign);
-            if (dirty && !Ui.Confirm("توجد نماذج بها تغييرات غير محفوظة. إغلاق بيئة التشغيل؟", "تغييرات غير محفوظة", yes: "إغلاق", no: "إلغاء")) e.Cancel = true;
+            if (dirty && !Ui.Confirm("توجد نماذج بها تغييرات غير محفوظة. إغلاق بيئة التشغيل؟", "تغييرات غير محفوظة", yes: "إغلاق", no: "إلغاء")) { e.Cancel = true; return; }
+            _closing = true;
+            _s.Sys.Records.RecordChanged -= OnRecordChanged;
+            _s.Sys.Notifications.Changed -= OnNotificationsChanged;
+            _changeDebounce.Stop();
         };
         PreviewKeyDown += (_, e) =>
         {
@@ -476,6 +479,7 @@ public sealed class RuntimeWindow : HhWindow, ISystemWindow, IActionHost, Infras
 
     private async Task FlushChanges()
     {
+        if (_closing) return; // window is going away: never touch the system while it is released
         _changeDebounce.Stop();
         string[] tables;
         lock (_changedTables) { tables = [.. _changedTables]; _changedTables.Clear(); }
@@ -491,6 +495,7 @@ public sealed class RuntimeWindow : HhWindow, ISystemWindow, IActionHost, Infras
 
     private void UpdateBell()
     {
+        if (_closing) return;
         int n;
         try { n = _s.Sys.Notifications.UnreadCount(_s.User); }
         catch (Microsoft.Data.Sqlite.SqliteException ex) { AppHost.Log("Runtime").LogWarning(ex, "تعذر قراءة عدد الإشعارات"); return; }

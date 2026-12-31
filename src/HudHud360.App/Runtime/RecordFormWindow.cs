@@ -87,7 +87,7 @@ public sealed class RecordFormPanel : DockPanel
             {
                 var access = _s.User.FieldAccessFor(_t.Id, f.Id);
                 if (access == FieldAccess.Hidden || f.Settings.HideInForms) continue;
-                var ed = new FieldEditor(_s, _t, f) { CurrentRecordId = _id };
+                var ed = new FieldEditor(_s, _t, f, ff?.Required ?? f.Required) { CurrentRecordId = _id };
                 ed.ReadOnly = !canEdit || access == FieldAccess.ReadOnly || (ff?.ReadOnly ?? false);
                 ed.Changed += () => OnFieldChanged(f);
                 _editors[f.Name] = ed;

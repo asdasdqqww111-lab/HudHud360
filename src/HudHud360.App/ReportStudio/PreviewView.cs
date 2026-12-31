@@ -228,15 +228,24 @@ public sealed class PreviewView : DockPanel
         if (_result is null) return;
         var viewport = new Rect(0, 0, _scroll.ViewportWidth, _scroll.ViewportHeight);
         var first = -1;
+        var pendingArrange = false;
         foreach (var host in _pagesPanel.Children.OfType<Grid>())
         {
             if (!host.IsLoaded) continue;
-            var r = host.TransformToAncestor(_scroll).TransformBounds(new Rect(0, 0, host.ActualWidth, host.ActualHeight));
+            // Not arranged yet: ActualWidth/Height are still 0, so the Rect below would be
+            // Empty and TransformBounds throws "Cannot call this method on the Empty Rect".
+            // (LoadVisible is queued at DispatcherPriority.Loaded, before the arrange pass.)
+            // Skip now and retry once at Render priority, after layout has run.
+            if (host.ActualWidth <= 0 || host.ActualHeight <= 0) { pendingArrange = true; continue; }
+            var transform = host.TransformToAncestor(_scroll);
+            if (transform is null) continue;
+            var r = transform.TransformBounds(new Rect(0, 0, host.ActualWidth, host.ActualHeight));
             var visible = r.IntersectsWith(new Rect(viewport.X, viewport.Y - viewport.Height, viewport.Width, viewport.Height * 3));
             var img = (Image)host.Children[0];
             if (visible) { if (first < 0 && r.Bottom > 0) first = (int)host.Tag; if (img.Source is null) _ = Render(host); }
             else if (img.Source is not null && Math.Abs(r.Top) > viewport.Height * 6) img.Source = null;   // release far pages
         }
+        if (pendingArrange) Dispatcher.BeginInvoke(LoadVisible, global::System.Windows.Threading.DispatcherPriority.Render);
         if (first >= 0 && first != _page) { _page = first; UpdatePageBox(); }
     }
 

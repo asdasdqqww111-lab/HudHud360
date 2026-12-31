@@ -21,28 +21,56 @@ public sealed class SystemServices : IDisposable
 {
     public HudHudCoreEngine Engine { get; }
     public System.SystemContext Context { get; }
-    public System.AuditService Audit => Engine.Service<System.AuditService>("audit");
-    public Security.UserService Users => Engine.Service<Security.UserService>("users");
-    public NotificationService Notifications => Engine.Service<NotificationService>("notifications");
-    public RulesEngine Rules => Engine.Service<RulesEngine>("rules");
-    public RecordService Records => Engine.Service<RecordService>("records");
-    public AttachmentService Attachments => Engine.Service<AttachmentService>("files");
-    public TaskService Tasks => Engine.Service<TaskService>("tasks");
-    public ActionEngine Actions => Engine.Service<ActionEngine>("actions");
-    public WorkflowEngine Workflows => Engine.Service<WorkflowEngine>("workflows");
-    public Operations.ComplexOperationsEngine Operations => Engine.Service<Operations.ComplexOperationsEngine>("operations");
-    public BlockEngine Blocks => Engine.Service<BlockEngine>("blocks");
-    public SearchService Search => Engine.Service<SearchService>("search");
-    public VersionService Versions => Engine.Service<VersionService>("versions");
-    public Documents.OfficeService Office => Engine.Service<Documents.OfficeService>("office");
-    public QueryService Queries => Engine.Service<QueryService>("queries");
-    public TransactionEngine Transactions => Engine.Service<TransactionEngine>("transactions");
-    public Inventory.InventoryService Inventory => Engine.Service<Inventory.InventoryService>("inventory");
-    public Warehouse.WarehouseEngine Warehouse => Engine.Service<Warehouse.WarehouseEngine>("warehouse");
-    public SystemDiagnostics Diagnostics => Engine.Service<SystemDiagnostics>("diagnostics");
+    // Service access is cached: merely touching a property (event unsubscribe, cleanup on window
+    // close) must never throw ObjectDisposedException once the engine is closing — the window's
+    // Closed handlers routinely run after SystemSessions.Release has disposed this bus. Real
+    // operations still go through Engine.Invoke/Enter inside the services and are denied after
+    // disposal. (No service is ever restarted at runtime, so the cache cannot go stale.)
+    private System.AuditService? _audit;
+    private Security.UserService? _users;
+    private NotificationService? _notifications;
+    private RulesEngine? _rules;
+    private AttachmentService? _files;
+    private TaskService? _tasks;
+    private ActionEngine? _actions;
+    private WorkflowEngine? _workflows;
+    private Operations.ComplexOperationsEngine? _operations;
+    private BlockEngine? _blocks;
+    private SearchService? _search;
+    private VersionService? _versions;
+    private Documents.OfficeService? _office;
+    private QueryService? _queries;
+    private TransactionEngine? _transactions;
+    private Inventory.InventoryService? _inventory;
+    private Warehouse.WarehouseEngine? _warehouse;
+    private SystemDiagnostics? _diagnostics;
+    private T Svc<T>(string name, ref T? slot) where T : class
+    {
+        try { return slot = Engine.Service<T>(name); }
+        catch (ObjectDisposedException) when (slot is not null) { return slot; }
+    }
+    public System.AuditService Audit => Svc("audit", ref _audit);
+    public Security.UserService Users => Svc("users", ref _users);
+    public NotificationService Notifications => Svc("notifications", ref _notifications);
+    public RulesEngine Rules => Svc("rules", ref _rules);
+    public RecordService Records => Svc("records", ref _records);
+    public AttachmentService Attachments => Svc("files", ref _files);
+    public TaskService Tasks => Svc("tasks", ref _tasks);
+    public ActionEngine Actions => Svc("actions", ref _actions);
+    public WorkflowEngine Workflows => Svc("workflows", ref _workflows);
+    public Operations.ComplexOperationsEngine Operations => Svc("operations", ref _operations);
+    public BlockEngine Blocks => Svc("blocks", ref _blocks);
+    public SearchService Search => Svc("search", ref _search);
+    public VersionService Versions => Svc("versions", ref _versions);
+    public Documents.OfficeService Office => Svc("office", ref _office);
+    public QueryService Queries => Svc("queries", ref _queries);
+    public TransactionEngine Transactions => Svc("transactions", ref _transactions);
+    public Inventory.InventoryService Inventory => Svc("inventory", ref _inventory);
+    public Warehouse.WarehouseEngine Warehouse => Svc("warehouse", ref _warehouse);
+    public SystemDiagnostics Diagnostics => Svc("diagnostics", ref _diagnostics);
     public IExportService? Exporter { get; set; }
     public Plugins.IPluginInvoker? PluginInvoker { get; set; }
-    private readonly RecordService _records;
+    private RecordService? _records;
     public SystemServices(System.SystemContext context, IExportService? exporter = null, Func<IEnumerable<Domain.Logic.BlockDefinition>>? blockLibrary = null)
     {
         Context=context; Exporter=exporter;
@@ -71,7 +99,7 @@ public sealed class SystemServices : IDisposable
         Engine.Add("diagnostics",()=>new SystemDiagnostics(this),"design");
         Engine.Start();
         _records=Records;
-        _records.Transactions=Transactions;
+        _records!.Transactions=Transactions;
         var inventoryGuard=new Inventory.InventoryGuard(Inventory);
         _records.Guards.Add(inventoryGuard);
         _records.ReadScopes.Add(inventoryGuard);
@@ -104,7 +132,7 @@ public sealed class SystemServices : IDisposable
     public UserSession Login(string userName,string password)=>Engine.Invoke("users",null,()=>Users.Login(userName,password));
     public void Dispose()
     {
-        _records.RuleActionsRequested-=OnRuleActions;
+        if (_records is not null) _records.RuleActionsRequested-=OnRuleActions;
         Engine.Dispose();
     }
 }

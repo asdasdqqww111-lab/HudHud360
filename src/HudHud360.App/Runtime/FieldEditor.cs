@@ -41,9 +41,14 @@ public sealed class FieldEditor
 
     private void Raise() { if (!_suspend) Changed?.Invoke(); }
 
-    public FieldEditor(SystemSession s, TableDef table, FieldDef f)
+    /// <summary>True when the form/table requires a value: empty placeholders ("", "— بدون —")
+    /// are then not offered, so users cannot pick a null the save validation would reject.</summary>
+    public bool IsRequired { get; }
+
+    public FieldEditor(SystemSession s, TableDef table, FieldDef f, bool required = false)
     {
         _s = s; _table = table; Field = f;
+        IsRequired = required || f.Required;
         Build();
         if (Computed) ReadOnly = true;
         if (f.Settings.HelpText is { } help) Element.ToolTip = help;
@@ -160,7 +165,7 @@ public sealed class FieldEditor
             case FieldType.SingleChoice:
             {
                 var combo = new ComboBox{IsEditable=f.Settings.PresetNumber==102,IsTextSearchEnabled=true,StaysOpenOnEdit=true};
-                combo.Items.Add("");
+                if (!IsRequired) combo.Items.Add("");
                 foreach (var c in f.Settings.Choices) combo.Items.Add(c);
                 combo.SelectionChanged += (_, _) => Raise();
                 if(combo.IsEditable)combo.AddHandler(System.Windows.Controls.Primitives.TextBoxBase.TextChangedEvent,new TextChangedEventHandler((_,_)=>Raise()));
@@ -303,7 +308,7 @@ public sealed class FieldEditor
         void Load()
         {
             combo.Items.Clear();
-            combo.Items.Add(new ComboBoxItem { Content = "— بدون —", Tag = null });
+            if (!IsRequired) combo.Items.Add(new ComboBoxItem { Content = "— بدون —", Tag = null });
             if (target is null || !_s.User.Can(target.Id, Domain.Security.TablePermission.View)) return;
             var display = DisplayFieldOf(target);
             var rows = _s.Sys.Records.List(_s.User, new RecordQuery { Table = target, Limit = 500, IncludeLookups = false, Sort = display is null ? [] : [new Domain.Logic.SortSpec { Path = display.Name }] }).Rows;
@@ -319,7 +324,10 @@ public sealed class FieldEditor
                 item = new ComboBoxItem { Content = row is null ? $"#{id}" : RowTitle(target, row), Tag = id };
                 combo.Items.Add(item);
             }
-            combo.SelectedItem = item ?? combo.Items[0];
+            if (item is null && id is null && IsRequired)
+                item = combo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => i.Tag is long);
+            combo.SelectedItem = item ?? (combo.Items.Count > 0 ? combo.Items[0] : null);
+            if (item is not null) current = item.Tag as long?;
         }
         Load();
         combo.SelectionChanged += (_, _) => { current = (combo.SelectedItem as ComboBoxItem)?.Tag as long?; Raise(); };

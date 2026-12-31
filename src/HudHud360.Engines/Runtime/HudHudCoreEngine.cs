@@ -208,12 +208,16 @@ public sealed class HudHudCoreEngine : IDisposable
         Published=null;
         try{OnDrained?.Invoke();_drained.TrySetResult();}catch(Exception e){_drained.TrySetException(e);}
         OnDrained=null;
+        // The shutdown source outlives Dispose() while calls are in flight (deferred release):
+        // disposing it here would make Shutdown-token registrations throw ObjectDisposedException.
+        try{_stop.Dispose();}catch(ObjectDisposedException){}
     }
     public void Dispose()
     {
         lock(_gate){if(_closing)return;_closing=true;}
         try{_stop.Cancel();}catch(AggregateException e){_log.LogWarning("Shutdown errors: {Count}",e.InnerExceptions.Count);}
         lock(_gate){_cancelled=true;if(_inflight==0) Release();}
-        _stop.Dispose();
+        // _stop is disposed in Release() once the last in-flight call drains (see above) — during
+        // the drain window the Shutdown token must stay registrable.
     }
 }

@@ -21,6 +21,7 @@ public sealed class AutomationScheduler : IDisposable
 
     private readonly Func<bool>? _acquire;
     private readonly Action? _release;
+    private volatile bool _disposed;
 
     /// <param name="acquire">Optional cross-process lease (see JobCoordinator); when it returns false another process runs the job.</param>
     public AutomationScheduler(SystemServices sys, TimeSpan? interval = null, Func<bool>? acquire = null, Action? release = null)
@@ -37,6 +38,7 @@ public sealed class AutomationScheduler : IDisposable
         var leased = false;
         try
         {
+            if (_disposed) return 0; // disposal won the race: never touch the (released) system
             if (_acquire is not null && !(leased = _acquire())) { SkippedLocked++; return 0; }
             var n = _sys.Workflows.Tick();
             LastTick = DateTime.Now; LastError = null;
@@ -56,5 +58,12 @@ public sealed class AutomationScheduler : IDisposable
         }
     }
 
-    public void Dispose() => _timer.Dispose();
+    public void Dispose()
+    {
+        _disposed = true;
+        _timer.Dispose();
+        // Let a tick that already started finish BEFORE the caller releases the system engine,
+        // so it can never invoke a disposed engine (bounded wait; ticks are short).
+        for (var i = 0; i < 2000 && Volatile.Read(ref _running) == 1; i++) Thread.Sleep(2);
+    }
 }

@@ -119,11 +119,13 @@ jobs:
 
       - name: Upload test results (TRX)
         if: always()
+        continue-on-error: true # evidence only; a storage-quota failure must not mask test/smoke results
         uses: actions/upload-artifact@v4
         with:
           name: test-results-trx
           path: tests/HudHud360.Tests/TestResults/results.trx
           if-no-files-found: warn
+          retention-days: 5
 
       # WPF smoke needs an interactive desktop; GitHub Windows runners may or may not provide one,
       # so this step is allowed to fail without masking the build/test/packaging results above.
@@ -321,8 +323,10 @@ jobs:
 
       - name: Upload packages and Office samples
         if: always()
+        continue-on-error: true # evidence only; see TRX upload note above
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 5
           name: release-packages
           path: |
             release/*.zip

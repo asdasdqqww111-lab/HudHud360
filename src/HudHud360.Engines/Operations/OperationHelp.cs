@@ -368,7 +368,7 @@ public sealed class LessonRunner
     private void EnsureInput(string name)
     {
         Draft.Variables ??= [];
-        if (!(Draft.Variables?.Any(v => string.Equals(v.Name, name, StringComparison.OrdinalIgnoreCase)) ?? false))
+        if (!Draft.Variables.Any(v => string.Equals(v.Name, name, StringComparison.OrdinalIgnoreCase)))
             Draft.Variables.Add(new OperationVariable { Name = name, Scope = S.Input });
     }
 

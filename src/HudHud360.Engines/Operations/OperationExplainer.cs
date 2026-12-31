@@ -187,9 +187,10 @@ public static class OperationExplainer
         if (!Blank(n.Reference) && n.Kind is K.Read or K.Query or K.Create or K.Update or K.Delete or K.ExportExcel or K.Rules or K.Call or K.Filter or K.Sort or K.Group or K.Merge or K.Map)
             parts.Add($"‹{tableName(n.Reference)}›");
         if (n.Kind == K.If && !Blank(n.Expression)) parts.Add("(عند التحقق يُتّبع مسار «نعم»، وإلا «لا»)");
-        if ((n.Bindings?.Count ?? 0) > 0 && n.Kind is K.Create or K.Update)
-            parts.Add("(" + string.Join("، ", n.Bindings.Select(b => $"{b.Key} = {b.Value}")) + ")");
-        else if ((n.Bindings?.Count ?? 0) > 0 && n.Kind == K.CreateWord)
+        var bindings = n.Bindings;
+        if (bindings is { Count: > 0 } && n.Kind is K.Create or K.Update)
+            parts.Add("(" + string.Join("، ", bindings.Select(b => $"{b.Key} = {b.Value}")) + ")");
+        else if (bindings is { Count: > 0 } && n.Kind == K.CreateWord)
             parts.Add("(قالب مستند)");
         if (!Blank(n.Comment)) parts.Add($"— تعليق: {n.Comment}");
         return string.Join(" ", parts);

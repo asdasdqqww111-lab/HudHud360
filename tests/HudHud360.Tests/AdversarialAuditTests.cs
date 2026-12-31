@@ -301,8 +301,8 @@ public class AdversarialAuditTests : IDisposable
         Directory.CreateDirectory(outside);
         File.WriteAllText(Path.Combine(outside, "secret.txt"), "سر");
         var junction = Path.Combine(sys.Context.Paths.Attachments, "linkdir");
-        try { Directory.CreateJunction(junction, outside); }
-        catch (Exception ex) { Assert.Fail($"junction creation unavailable in this environment: {ex.Message}"); }
+        try { Directory.CreateSymbolicLink(junction, outside); }
+        catch (Exception ex) { Assert.Fail($"symlink creation unavailable in this environment: {ex.Message}"); }
 
         Assert.ThrowsAny<HudHudException>(() =>
             sys.Attachments.FullPath(new AttachmentInfo { StoredPath = Path.Combine("linkdir", "secret.txt") }));
@@ -397,7 +397,7 @@ public class AdversarialAuditTests : IDisposable
         {
             fs.Seek(100, SeekOrigin.Begin);
             var buf = new byte[16];
-            fs.Read(buf, 0, buf.Length);
+            fs.ReadExactly(buf);
             for (var i = 0; i < buf.Length; i++) buf[i] ^= 0xFF;
             fs.Seek(100, SeekOrigin.Begin);
             fs.Write(buf, 0, buf.Length);

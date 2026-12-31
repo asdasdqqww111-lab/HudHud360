@@ -81,6 +81,10 @@ public sealed partial class ComplexOperationsStudio
         {
             if (Formula(get(), title) is { } value && value != get()) Edit(title, _ => set(value));
         }));
+        box.Children.Add(Ui.Btn("منشئ مرئي للمعادلة", () =>
+        {
+            if (VisualFormulaBuilder(get(), title) is { } value && value != get()) Edit(title, _ => set(value));
+        }, tooltip: "ابنِ المعادلة من حقل وعملية وقيمة مع معاينة فورية — دون كتابة صيغة تقنية"));
     }
 
     private static IEnumerable<string> Names(ComplexOperation op) => op.Variables.Select(v => v.Name)

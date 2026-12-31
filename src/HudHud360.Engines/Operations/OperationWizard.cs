@@ -16,6 +16,7 @@ public sealed class WizardInputSpec
     public OperationType Type { get; set; } = T.Decimal;
     public bool Required { get; set; } = true;
     public string Default { get; set; } = ""; // expression
+    public string Choices { get; set; } = ""; // Enum only: members separated by |
     public string Description { get; set; } = "";
 }
 
@@ -31,6 +32,8 @@ public sealed class WizardLogicStep
     public string Field { get; set; } = "";
     public string Value { get; set; } = "";      // save value expression / comparison value / alternate return value
     public string Value2 { get; set; } = "";     // between upper bound
+    /// <summary>Condition steps only: expression returned on the false branch (default "false").</summary>
+    public string AlternateExpression { get; set; } = "";
     public CompareOp Operator { get; set; } = CompareOp.Equals;
     public string WordTemplate { get; set; } = "";
     public string WordTitle { get; set; } = "";
@@ -89,6 +92,8 @@ public static class OperationWizard
                 {
                     if (!ValidName(input.Name)) { errors.Add($"اسم مدخل غير صالح: «{input.Name}». استخدم اسمًا بلا . أو [ ] وبلا مسافات في الطرفين."); continue; }
                     if (!seen.Add(input.Name)) errors.Add($"المدخل «{input.Name}» مكرر.");
+                if (input.Type == T.Enum && (input.Choices ?? "").Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Length == 0)
+                    errors.Add($"المدخل «{input.Name}» من نوع قائمة بلا خيارات. اكتب الخيارات مفصولة بـ |.");
                 }
                 break;
             }
@@ -177,7 +182,7 @@ public static class OperationWizard
             {
                 Name = input.Name.Trim(), Type = input.Type, Scope = S.Input,
                 Nullable = !input.Required, Default = (input.Default ?? "").Trim(),
-                Group = input.Description ?? ""
+                Choices = input.Type == T.Enum ? (input.Choices ?? "").Trim() : ""
             });
 
         var nodes = new List<OperationNode>();
@@ -231,7 +236,7 @@ public static class OperationWizard
                     var alt = new OperationNode
                     {
                         Kind = K.Return, Name = $"بدون تحقق «{name}»",
-                        Expression = Blank(step.Value) ? "false" : step.Value!.Trim(),
+                        Expression = Blank(step.AlternateExpression) ? "false" : step.AlternateExpression.Trim(),
                         X = 360, Y = ifNode.Y
                     };
                     nodes.Add(alt);

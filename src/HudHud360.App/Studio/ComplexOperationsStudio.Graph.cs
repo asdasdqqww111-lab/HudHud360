@@ -66,7 +66,7 @@ public sealed partial class ComplexOperationsStudio
         };
         foreach (var element in new FrameworkElement[] { kinds, add, Ui.Btn("نسخ", Copy), Ui.Btn("لصق", Paste), Ui.Btn("تجميع", () => Group(true)),
             Ui.Btn("فك", () => Group(false), tooltip: "فك مجموعة التحديد"), Ui.Btn("ترتيب", ArrangeNodes, tooltip: "ترتيب العقد تلقائياً حسب مسارات التنفيذ"),
-            Ui.Btn("●", Breakpoints, tooltip: "تبديل نقاط التوقف F9"), Ui.Btn("حذف", DeleteNodes) })
+            Ui.Btn("●", Breakpoints, tooltip: "تبديل نقاط التوقف F9"), Ui.Btn("؟ شرح الأداة", ContextHelpForSelection, tooltip: "مساعدة سياقية للعقدة المحددة"), Ui.Btn("حذف", DeleteNodes) })
         { element.Margin = new Thickness(2); _editTools.Children.Add(element); }
         var nav = Kit.Tools(Ui.Btn("خصائص العملية", () => SelectNodes([])), Ui.Btn("بحث", FindNode), Ui.Btn("−", () => Zoom(_zoom / 1.2)),
             _zoomText, Ui.Btn("＋", () => Zoom(_zoom * 1.2)), Ui.Btn("ملاءمة", () => Zoom(Math.Min(_viewport.ViewportWidth / _canvas.Width, _viewport.ViewportHeight / _canvas.Height))));
@@ -306,6 +306,7 @@ public sealed partial class ComplexOperationsStudio
         _selected.Clear(); _selected.UnionWith(values); _link = null;
         _status.Text = _selected.Count == 0 ? "" : $"المحدد: {_selected.Count} • Ctrl لتحديد عدة عقد";
         Highlight(); Inspect(); _properties.ScrollToTop();
+        RefreshSimplePanelsSafe();
     }
 
     private void CardDown(string id, MouseButtonEventArgs e)

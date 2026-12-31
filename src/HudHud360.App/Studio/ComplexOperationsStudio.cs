@@ -68,7 +68,8 @@ public sealed partial class ComplexOperationsStudio : IStudioSection
         root.Children.Add(top); root.Children.Add(_status); root.Children.Add(panels);
         AutomationProperties.SetAutomationId(root, Id);
         AutomationProperties.SetHelpText(root, "تصميم العمليات الحسابية والمنطقية ومعالجة البيانات واختبارها وتصحيحها ونشرها محلياً");
-        View = root;
+        _editorRoot = root;
+        InitShell();
     }
 
     private FrameworkElement Library()
@@ -165,6 +166,7 @@ public sealed partial class ComplexOperationsStudio : IStudioSection
         _selected.IntersectWith(Current?.Nodes.Select(n => n.Id) ?? []);
         _status.Text = "";
         Refresh(); Inspect();
+        RefreshHomeSafe();
     }
 
     private void Refresh()

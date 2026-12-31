@@ -157,6 +157,20 @@ public sealed class DesignerThemeGuardTests
     }
 
     [Fact]
+    public void Complex_operations_mode_and_wizard_buttons_never_null_the_style()
+    {
+        // ".Style = null" blocks the implicit themed Button style, leaving the light default
+        // Aero chrome under pale theme text (washed-out unreadable mode/wizard buttons).
+        // ClearValue(StyleProperty) restores the implicit themed style instead.
+        foreach (var file in new[] { "ComplexOperationsStudio.Home.cs", "ComplexOperationsStudio.Wizard.cs" })
+        {
+            var src = Read("src", "HudHud360.App", "Studio", file);
+            Assert.DoesNotContain(".Style = null", src);
+            Assert.Contains("ClearValue(FrameworkElement.StyleProperty)", src);
+        }
+    }
+
+    [Fact]
     public void Appearance_screen_surfaces_section_build_failures_inside_the_window()
     {
         Assert.Contains("تعذر بناء قسم تخصيص المظهر", AppearanceWindow);

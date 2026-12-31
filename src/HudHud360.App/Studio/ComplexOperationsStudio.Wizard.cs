@@ -66,7 +66,7 @@ public sealed partial class ComplexOperationsStudio
                 var valid = OperationWizard.ValidateStage(spec, stage).Count == 0;
                 railButtons[i].Content = $"{(valid ? "✓ " : "")}{stage}. {OperationWizard.StageTitle(stage)}";
                 if (b_IsCurrent(railButtons[i], stage)) railButtons[i].SetResourceReference(FrameworkElement.StyleProperty, "Hh.PrimaryButton");
-                else railButtons[i].Style = null;
+                else railButtons[i].ClearValue(FrameworkElement.StyleProperty); // Style=null would expose the light default template (see Home.cs)
             }
         }
         bool b_IsCurrent(Button b, int stage) => stage == currentStage;

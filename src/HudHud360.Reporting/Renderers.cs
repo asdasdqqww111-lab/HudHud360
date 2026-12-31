@@ -37,6 +37,7 @@ public static class PdfRenderer
             QuestPDF.Settings.UseSystemFonts = true;
             QuestPDF.Settings.ThrowOnMissingTextGlyphs = false;
             QuestPDF.Settings.ThrowOnMissingFontFamilies = false;
+            QuestPDF.Settings.EnableDetailedLayoutErrors = true; // failures carry the probable location into the app log
             Layout.ReportFonts.RegisterBundled();
             _initialized = true;
         }
@@ -83,7 +84,7 @@ public static class PdfRenderer
                     if (g.Key is not null) col.Item().PaddingTop(8).PaddingBottom(3).Text($"{g.Key}  ({g.Rows.Count})").FontSize(11).Bold().FontColor(gold);
                     col.Item().Table(table =>
                     {
-                        table.ColumnsDefinition(cd => { foreach (var c in d.Columns) cd.RelativeColumn((float)c.Width); });
+                        table.ColumnsDefinition(cd => { foreach (var c in d.Columns) cd.RelativeColumn((float)Math.Max(0.1, c.Width)); }); // zero/negative widths conflict in QuestPDF layout
                         table.Header(h =>
                         {
                             foreach (var c in d.Columns)
@@ -93,21 +94,22 @@ public static class PdfRenderer
                         foreach (var r in g.Rows)
                         {
                             string bg = i++ % 2 == 0 ? "#FFFFFF" : light;
-                            for (var k = 0; k < r.Length; k++)
+                            for (var k = 0; k < d.Columns.Count; k++) // normalize: QuestPDF tables need a stable cell count per row
                             {
                                 var cell = table.Cell().Background(bg).BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(3.5f);
-                                (d.Columns[k].Numeric ? cell.AlignLeft() : cell).Text(r[k]);
+                                (d.Columns[k].Numeric ? cell.AlignLeft() : cell).Text(k < r.Length ? r[k] : "");
                             }
                         }
                         if (g.Totals.Any(x => x is not null))
-                            foreach (var tt in g.Totals) table.Cell().Background("#FBF5E3").Padding(3.5f).Text(tt ?? "").Bold().FontSize(8.5f);
+                            for (var k = 0; k < d.Columns.Count; k++) // pad/truncate totals to the column count
+                                table.Cell().Background("#FBF5E3").Padding(3.5f).Text(k < g.Totals.Length ? g.Totals[k] ?? "" : "").Bold().FontSize(8.5f);
                     });
                 }
                 if (d.RowCount == 0) col.Item().PaddingTop(20).AlignCenter().Text("لا توجد بيانات مطابقة.").FontColor(Colors.Grey.Darken1);
                 if (d.GrandTotals.Any(x => x is not null))
                 {
                     col.Item().PaddingTop(10).Text("الإجماليات العامة").Bold().FontColor(gold);
-                    col.Item().Text(string.Join("   •   ", d.GrandTotals.Select((t, i) => t is null ? null : $"{d.Columns[i].Header} — {t}").Where(x => x is not null))).FontSize(9);
+                    col.Item().Text(string.Join("   •   ", d.GrandTotals.Take(d.Columns.Count).Select((t, i) => t is null ? null : $"{d.Columns[i].Header} — {t}").Where(x => x is not null))).FontSize(9);
                 }
                 col.Item().PaddingTop(6).Text($"عدد السجلات: {d.RowCount:N0}").FontSize(8).FontColor(Colors.Grey.Darken1);
                 if (d.Signatures.Count > 0)
@@ -134,7 +136,12 @@ public static class PdfRenderer
                     });
             });
         }));
-        return doc.GeneratePdf();
+        try { return doc.GeneratePdf(); }
+        catch (Exception ex)
+        {
+            throw new HudHudException(ErrorCategory.Unexpected,
+                "تعذر إنشاء ملف PDF لهذا التقرير بسبب تعارض في تخطيط الصفحة. حاول تقليل أعمدة التقرير أو تغيير حجم الورق أو اتجاهه ثم أعد المحاولة.", ex);
+        }
     }
 }
 
@@ -178,7 +185,7 @@ public static class XlsxRenderer
                 }
             if (g.Totals.Any(x => x is not null))
             {
-                for (var c = 0; c < d.Columns.Count; c++) if (g.Totals[c] is { } t) { ws.Cell(r, c + 1).Value = t; ws.Cell(r, c + 1).Style.Font.Bold = true; }
+                for (var c = 0; c < d.Columns.Count; c++) if (c < g.Totals.Length && g.Totals[c] is { } t) { ws.Cell(r, c + 1).Value = t; ws.Cell(r, c + 1).Style.Font.Bold = true; }
                 r++;
             }
         }
@@ -187,7 +194,7 @@ public static class XlsxRenderer
             wb.DefinedNames.Add(DataRangeName, ws.Range(headerRow, 1, Math.Max(headerRow, r - 1), d.Columns.Count));
         if (d.GrandTotals.Any(x => x is not null))
         {
-            for (var c = 0; c < d.Columns.Count; c++) if (d.GrandTotals[c] is { } t) { ws.Cell(r, c + 1).Value = t; ws.Cell(r, c + 1).Style.Font.Bold = true; ws.Cell(r, c + 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#F2E6BF"); }
+            for (var c = 0; c < d.Columns.Count; c++) if (c < d.GrandTotals.Length && d.GrandTotals[c] is { } t) { ws.Cell(r, c + 1).Value = t; ws.Cell(r, c + 1).Style.Font.Bold = true; ws.Cell(r, c + 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#F2E6BF"); }
             r++;
         }
         if (d.Columns.Count > 0)

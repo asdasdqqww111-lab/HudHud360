@@ -117,7 +117,7 @@ public sealed partial class ComplexOperationsStudio
         {
             if (b is null) return;
             if (active) b.SetResourceReference(FrameworkElement.StyleProperty, "Hh.PrimaryButton");
-            else b.Style = null;
+            else b.ClearValue(FrameworkElement.StyleProperty); // NOT Style=null: that blocks the implicit themed button style (light Aero chrome under pale text)
         }
         Set(_modeHomeBtn, _viewMode == "home");
         Set(_modeSimpleBtn, _viewMode == "simple");

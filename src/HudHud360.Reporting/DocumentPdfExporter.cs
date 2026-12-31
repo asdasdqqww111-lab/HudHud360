@@ -25,13 +25,18 @@ public static class DocumentPdfExporter
 
         var pageSetup = doc.Page;
         var pageSize = pageSetup.Landscape ? PageSizes.A4.Landscape() : PageSizes.A4;
-        var marginMm = Math.Max(pageSetup.MarginTopMm, Math.Max(pageSetup.MarginBottomMm,
-            Math.Max(pageSetup.MarginStartMm, pageSetup.MarginEndMm)));
+        var marginMm = Math.Clamp(Math.Max(pageSetup.MarginTopMm, Math.Max(pageSetup.MarginBottomMm,
+            Math.Max(pageSetup.MarginStartMm, pageSetup.MarginEndMm))), 0, 45);
+        // QuestPDF margins are points (1mm = 2.83465pt); always leave a usable content strip so fixed-size
+        // items (footer page numbers, shapes) can never exceed the page and conflict with its size.
+        var marginPt = Math.Min((float)(marginMm * 2.83465), Math.Max(0f, (pageSize.Width - 220f) / 2f));
+        var contentWidthPt = pageSize.Width - 2 * marginPt;
+        var contentHeightPt = pageSize.Height - 2 * marginPt;
 
         var docObj = Document.Create(container => container.Page(page =>
         {
             page.Size(pageSize);
-            page.Margin((float)Math.Round(marginMm * 0.3528f));
+            page.Margin(marginPt);
             page.DefaultTextStyle(x => x.FontFamily(FontChain).FontSize(11f).FontColor(Colors.Black));
             if (doc.RightToLeft) page.ContentFromRightToLeft();
 
@@ -107,10 +112,10 @@ public static class DocumentPdfExporter
                     col.Item().Table(table =>
                     {
                         table.ColumnsDefinition(cd => { for (int i = 0; i < maxCols; i++) cd.RelativeColumn(1f); });
-                        foreach (var row in block.Rows)
-                            foreach (var cell in row)
+                        foreach (var row in block.Rows) // pad ragged rows: every row must supply maxCols cells
+                            for (int ci = 0; ci < maxCols; ci++)
                                 table.Cell().Border(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(4)
-                                    .Text(string.Join(" ", cell.Select(p => p.PlainText))).FontSize(10);
+                                    .Text(ci < row.Count ? string.Join(" ", row[ci].Select(p => p.PlainText)) : "").FontSize(10);
                     });
                 }
 
@@ -140,8 +145,11 @@ public static class DocumentPdfExporter
                                 {
                                     try { fill = Color.FromHex(sh.Fill.StartsWith("#") ? sh.Fill[1..] : sh.Fill); } catch { /* ignore bad colour */ }
                                 }
-                                var item = col.Item().Background(fill).AlignCenter()
-                                    .Height((float)Math.Round(sh.HeightPt)).Width((float)Math.Round(sh.WidthPt));
+                                // A shape larger than the page content area makes QuestPDF throw
+                                // "conflicting size constraints" — clamp to the usable area instead.
+                                var shapeW = Math.Clamp((float)Math.Round(sh.WidthPt), 1f, contentWidthPt);
+                                var shapeH = Math.Clamp((float)Math.Round(sh.HeightPt), 1f, Math.Max(1f, contentHeightPt));
+                                var item = col.Item().Background(fill).AlignCenter().Height(shapeH).Width(shapeW);
                                 if (!string.IsNullOrEmpty(sh.Text)) item.Text(sh.Text).FontSize(10).AlignCenter();
                             }
                             break;
@@ -169,7 +177,12 @@ public static class DocumentPdfExporter
         if (doc.Blocks.Any(b => b.Kind == BlockKind.SectionBreak)) rep.Warnings.Add("فواصل الأقسام صُدّرت كفواصل صفحات (إعدادات الصفحة التالية تُقرّب بإعدادات الصفحة الأساسية).");
         if (doc.TrackChanges) rep.Supported.Add("تتبع التغييرات (الإدراجات مقبولة، الحذوفات مُسَطَّرة)");
         LastReport = rep;
-        return docObj.GeneratePdf();
+        try { return docObj.GeneratePdf(); }
+        catch (Exception ex)
+        {
+            throw new HudHudException(ErrorCategory.Unexpected,
+                "تعذر إنشاء ملف PDF لهذا المستند بسبب تعارض في تخطيط الصفحة. قلّل حجم الأشكال أو هوامش الصفحة ثم أعد المحاولة.", ex);
+        }
     }
 
     /// <summary>The compatibility report produced by the most recent <see cref="Export"/> call.</summary>

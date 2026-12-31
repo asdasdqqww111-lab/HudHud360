@@ -35,8 +35,7 @@ public sealed class QuerySqlEditor : DockPanel
         FontSize = 14,
         Padding = new Thickness(8, 6, 8, 6),
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-        HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-        SpellCheck.IsEnabled = false
+        HorizontalScrollBarVisibility = ScrollBarVisibility.Auto
     };
     private readonly TextBlock _gutterText = new()
     {
@@ -62,6 +61,7 @@ public sealed class QuerySqlEditor : DockPanel
 
     public QuerySqlEditor()
     {
+        SpellCheck.SetIsEnabled(_box, false);
         _gutterText.RenderTransform = _gutterTransform;
         _gutterText.SetResourceReference(TextBlock.ForegroundProperty, "Hh.SecondaryText");
         var gutterBorder = new Border { Child = _gutterText, ClipToBounds = true, MinWidth = 46 };
@@ -191,14 +191,14 @@ public sealed class QuerySqlEditor : DockPanel
 
     private int CaretOffset()
     {
-        try { return _box.Document.ContentStart.GetOffsetPosition(_box.CaretPosition); }
+        try { return _box.Document.ContentStart.GetOffsetToPosition(_box.CaretPosition); }
         catch { return 0; }
     }
 
     private TextPointer PointAt(int offset)
     {
         var doc = _box.Document.ContentStart;
-        var len = doc.GetOffsetPosition(_box.Document.ContentEnd);
+        var len = doc.GetOffsetToPosition(_box.Document.ContentEnd);
         return doc.GetPositionAtOffset(Math.Clamp(offset, 0, len));
     }
 
@@ -265,9 +265,9 @@ public sealed class QuerySqlEditor : DockPanel
         _choices.SelectedIndex = 0;
         try
         {
-            var p = _box.GetPositionFromCharIndex(Math.Min(CaretOffset(), GetText().Length));
-            _popup.HorizontalOffset = p.X;
-            _popup.VerticalOffset = p.Y + _box.FontSize * 1.6;
+            var rect = _box.CaretPosition.GetCharacterRect();
+            _popup.HorizontalOffset = rect.X;
+            _popup.VerticalOffset = rect.Bottom + 2;
         }
         catch { _popup.HorizontalOffset = 12; _popup.VerticalOffset = 24; }
         _popup.IsOpen = true;
@@ -348,8 +348,8 @@ public sealed class QuerySqlEditor : DockPanel
         var selEnd = caret;
         try
         {
-            selStart = _box.Document.ContentStart.GetOffsetPosition(_box.Selection.Start);
-            selEnd = _box.Document.ContentStart.GetOffsetPosition(_box.Selection.End);
+            selStart = _box.Document.ContentStart.GetOffsetToPosition(_box.Selection.Start);
+            selEnd = _box.Document.ContentStart.GetOffsetToPosition(_box.Selection.End);
         }
         catch { /* keep caret fallbacks */ }
         var hasSelection = selEnd > selStart;

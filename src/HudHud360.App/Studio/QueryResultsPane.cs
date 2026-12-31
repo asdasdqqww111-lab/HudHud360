@@ -158,7 +158,7 @@ public sealed class QueryResultsPane : DockPanel
         DockPanel.SetDock(statusBar, Dock.Bottom);
         Children.Add(statusBar);
 
-        _grid.ClipboardCopyMode = DataGridClipboardCopyMode.All;
+        _grid.ClipboardCopyMode = DataGridClipboardCopyMode.FormatText;
         _grid.PreviewMouseLeftButtonDown += OnHeaderMouseDown;
         _grid.SelectionChanged += (_, _) => RefreshEditButtons();
         _grid.CellEditEnding += (_, _) => System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(() => RefreshEditButtons());

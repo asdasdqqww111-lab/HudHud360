@@ -220,7 +220,7 @@ public sealed class QueriesDesigner : IStudioSection
         _logBorder.BorderThickness = new Thickness(0, 1, 0, 0);
         _logBorder.SetResourceReference(Border.BorderBrushProperty, "Hh.Border");
 
-        var dbName = Path.GetFileName(_s.Sys.Context.Database);
+        var dbName = Path.GetFileName(_s.Sys.Context.Paths.Database);
         var statusBar = new Border { Padding = new Thickness(8, 3, 8, 3) };
         statusBar.Child = Ui.Row(_status, Ui.Text("·", 12, muted: true), _caretStatus,
             Ui.Text($"النظام: {_s.Sys.Context.Info.Name} · القاعدة: {dbName}", 12, muted: true));
@@ -300,7 +300,7 @@ public sealed class QueriesDesigner : IStudioSection
 
     private void ToggleLog()
     {
-        _logVisible = !_lsible;
+        _logVisible = !_logVisible;
         _logBorder.Visibility = _logVisible ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -1151,7 +1151,7 @@ public sealed class QueriesDesigner : IStudioSection
 
     // ==================================================================== view state persistence
 
-    private string ViewStatePath => Path.Combine(_s.Sys.Context.Root, "Layouts", "query-views.json");
+    private string ViewStatePath => Path.Combine(_s.Sys.Context.Paths.Root, "Layouts", "query-views.json");
 
     private void LoadViewStates()
     {

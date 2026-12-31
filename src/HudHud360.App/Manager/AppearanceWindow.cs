@@ -744,6 +744,15 @@ public sealed class AppearanceWindow : HhWindow
             ApplyDraftOnly();
             SetStatus($"طُبّقت سمة «{name}» على الواجهات الحالية. اضغط «حفظ» في الأعلى لاعتمادها بصورة دائمة.");
         }, null, "تطبيق السمة على واجهات المنصة الحالية"));
+        buttons.Children.Add(Ui.Btn("نسخ كسمة مخصصة", () =>
+        {
+            var copyName = Ui.Prompt("نسخ سمة", "اسم النسخة المخصصة:", name + " - نسخة");
+            if (string.IsNullOrWhiteSpace(copyName)) return;
+            AppearanceStore.SaveCustomTheme(_root, prefs, copyName.Trim());
+            _sectionCache.Remove("themes");
+            _host.Content = BuildThemes();
+            Ui.Info($"تم حفظ نسخة مخصصة من السمة باسم «{copyName.Trim()}».", "نسخ سمة");
+        }, null, "حفظ نسخة مخصصة قابلة للتعديل والحذف من هذه السمة"));
         buttons.Children.Add(Ui.Btn("تصدير", () =>
         {
             var file = Ui.SaveFile("سمة هدهد|*.hh-theme.json", name + ".hh-theme.json", "تصدير السمة");

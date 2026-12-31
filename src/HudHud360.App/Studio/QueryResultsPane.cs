@@ -36,15 +36,15 @@ public sealed class QueryResultsPane : DockPanel
     private readonly DataGrid _grid = QueryGrid.Create();
     private readonly TextBlock _status = Ui.Text("", 12, muted: true);
     private readonly TextBlock _pageInfo = Ui.Text("", 12.5, bold: true);
-    private readonly Button _prev = Ui.Btn("⏮ السابقة", null!);
-    private readonly Button _next = Ui.Btn("⏭ التالية", null!);
+    private readonly Button _prev = Ui.Btn("⏮ السابقة", () => { });
+    private readonly Button _next = Ui.Btn("⏭ التالية", () => { });
     private readonly ComboBox _pageSizeBox = new() { Width = 74, ToolTip = "عدد الصفوف في الصفحة" };
     private readonly TextBox _findBox = new() { Width = 190 };
-    private readonly Button _editToggle = Ui.Btn("✎ تحرير الجدول", null!);
-    private readonly Button _addRow = Ui.Btn("＋ سجل جديد", null!);
-    private readonly Button _deleteRows = Ui.Btn("🗑 حذف المحدد", null!);
-    private readonly Button _saveEdits = Ui.Btn("💾 حفظ التعديلات", null!, "Hh.PrimaryButton");
-    private readonly Button _discardEdits = Ui.Btn("↩ تراجع عن غير المحفوظ", null!);
+    private readonly Button _editToggle = Ui.Btn("✎ تحرير الجدول", () => { });
+    private readonly Button _addRow = Ui.Btn("＋ سجل جديد", () => { });
+    private readonly Button _deleteRows = Ui.Btn("🗑 حذف المحدد", () => { });
+    private readonly Button _saveEdits = Ui.Btn("💾 حفظ التعديلات", () => { }, "Hh.PrimaryButton");
+    private readonly Button _discardEdits = Ui.Btn("↩ تراجع عن غير المحفوظ", () => { });
     private readonly WrapPanel _editBar;
     private readonly Popup _columnsPopup = new() { StaysOpen = false };
     private bool _busy;
@@ -424,7 +424,7 @@ public sealed class QueryResultsPane : DockPanel
     private void Export(string format)
     {
         var r = ExportSource();
-        if (r is null || r.Rows.Count == 0 && r.Captions.Count == 0) { if (r is not null) Ui.Info("لا توجد نتائج للتصدير بعد. شغّل الاستعلام أولاً."); return; }
+        if (r is null) { if (!_editMode) Ui.Info("لا توجد نتائج بعد. شغّل الاستعلام أولاً."); return; }
         if (!GuardExport()) return;
         try
         {
@@ -735,6 +735,7 @@ public sealed class QueryResultsPane : DockPanel
    =>
             {
                 var row = new EditRow { Id = Convert.ToInt64(r[SystemColumns.Id], CultureInfo.InvariantCulture) };
+                row.Values[SystemColumns.Id] = row.Id;
                 foreach (var f in _editFields)
                 {
                     r.TryGetValue(f.Name, out var v);
@@ -753,7 +754,6 @@ public sealed class QueryResultsPane : DockPanel
         finally { _busy = false; RefreshPagingUi(); RefreshEditButtons(); }
     }
 
-    private static readonly NullDisplayConverter BoolConverter = null!;
     private sealed class BoolDisplayConverter : IValueConverter
     {
         public object Convert(object value, Type t, object p, CultureInfo c) => value switch
@@ -896,6 +896,7 @@ public sealed class QueryResultsPane : DockPanel
                     if (isNew && !CanUser(TablePermission.Add)) { errs.Add("ليست لديك صلاحية إضافة سجلات."); continue; }
                     if (!isNew && !CanUser(TablePermission.Edit)) { errs.Add("ليست لديك صلاحية تعديل سجلات."); continue; }
                     var input = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+                    var rowHadError = false;
                     foreach (var f in _editFields)
                     {
                         if (f.ReadOnly || f.Type is FieldType.AutoNumber or FieldType.Secret or FieldType.Signature or FieldType.Calculated or FieldType.Formula) continue;
@@ -903,11 +904,12 @@ public sealed class QueryResultsPane : DockPanel
                         var original = row.Original.TryGetValue(f.Name, out var o) ? o : null;
                         if (!isNew && string.Equals(ResultExport.FormatCell(current), ResultExport.FormatCell(original), StringComparison.Ordinal)) continue;
                         var normalized = FieldValues.Normalize(f, current, out var error);
-                        if (error is not null) { errs.Add($"سجل {(isNew ? "جديد" : row.Id?.ToString(CultureInfo.InvariantCulture))} — الحقل «{f.DisplayName}»: {error}"); continue; }
+                        if (error is not null) { rowHadError = true; errs.Add($"سجل {(isNew ? "جديد" : row.Id?.ToString(CultureInfo.InvariantCulture))} — الحقل «{f.DisplayName}»: {error}"); continue; }
                         input[f.Name] = normalized;
                     }
-                    if (errs.Count > 0 && input.Count == 0 && !isNew) continue;
+                    if (rowHadError) continue;
                     if (input.Count == 0 && isNew) { errs.Add("سجل جديد بلا قيم: املأ الخلايا أولاً أو احذفه."); continue; }
+                    if (input.Count == 0) continue;
                     try
                     {
                         var save = _s.Sys.Records.Save(_s.User, _editTable, row.Id, input);

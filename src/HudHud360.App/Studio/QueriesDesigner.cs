@@ -71,7 +71,6 @@ public sealed class QueriesDesigner : IStudioSection
     private string? _id;
     private QueryDef? _ephemeral;
     private string? _lastSql;
-    private int _revision;
 
     private sealed class ResultTab
     {
@@ -197,7 +196,7 @@ public sealed class QueriesDesigner : IStudioSection
         modeHost.SetResourceReference(Border.BorderBrushProperty, "Hh.Border");
         modeHost.BorderThickness = new Thickness(0, 0, 0, 1);
         center.Children.Add(modeHost);
-        Grid.SetRow(_modeTabs, 0);
+        Grid.SetRow(modeHost, 0);
         center.Children.Add(_midSplitter);
         Grid.SetRow(_midSplitter, 1);
         center.Children.Add(_resultTabs);
@@ -705,7 +704,8 @@ public sealed class QueriesDesigner : IStudioSection
         var sw = global::System.Diagnostics.Stopwatch.StartNew();
         tab.Pane.SetStatus("جارٍ التشغيل…");
         var r = await Ui.Busy(() => _s.Sys.Queries.RunPage(_s.User, copy, offset, size, parameters), "تشغيل الاستعلام");
-        if (r is null || revision != tab.Revision || !_tabs.Contains(tab)) return;
+        if (r is null) { if (revision == tab.Revision) tab.Pane.SetStatus("تعذّر التشغيل — راجع رسالة الخطأ."); return; }
+        if (revision != tab.Revision || !_tabs.Contains(tab)) return;
         if (!ReferenceEquals(q, _ephemeral) && Json.Serialize(q, false) != snapshot)
         {
             tab.Pane.SetStatus("تغيّر الاستعلام أثناء التشغيل — أعد التشغيل.");
@@ -740,7 +740,8 @@ public sealed class QueriesDesigner : IStudioSection
         tab.Pane.SetStatus("جارٍ تشغيل SQL…");
         var fetchLimit = _sqlFetchBox.SelectedItem is ComboBoxItem { Tag: int n } ? n : 1000;
         var r = await Ui.Busy(() => _s.Sys.Queries.RunSql(_s.User, sql, parameters, fetchLimit), "تشغيل SQL");
-        if (r is null || revision != tab.Revision || !_tabs.Contains(tab)) return;
+        if (r is null) { if (revision == tab.Revision) tab.Pane.SetStatus("تعذّر تشغيل SQL — راجع رسالة الخطأ."); return; }
+        if (revision != tab.Revision || !_tabs.Contains(tab)) return;
         if (!tab.Pane.ShowClientResult(r)) return;
         ConfigurePane(tab, tab.Title);
         tab.Pane.ApplyColumnState(_viewStates.TryGetValue(tab.Key, out var st) ? st : null);
@@ -1188,7 +1189,6 @@ public sealed class QueriesDesigner : IStudioSection
 
     private void BuildVisual()
     {
-        _revision++;
         _visualPanel.Children.Clear();
         _visualPanel.Children.Add(Ui.Text("هذا القسم يبني الاستعلامات ويربط الجداول بحقول علاقات موجودة. تعريف العلاقات نفسها (الجداول المرتبطة وإجراءات الحذف) يتم من «استوديو العلاقات»..SQL الحر في تبويب «محرر SQL»..", 12, muted: true, wrap: true));
         if (Query is not { } q) { _visualPanel.Children.Add(Ui.Text("أنشئ استعلاماً لربط عدة جداول عبر حقول العلاقة واستخراج بيانات مجمعة، أو افتح جدولاً من المستكشف لعرض سجلاته الحقيقية وتحريرها.", 13, muted: true, wrap: true)); return; }

@@ -15,6 +15,14 @@ namespace HudHud360.Engines.Records;
 
 public sealed record QueryResult(List<string> Columns, List<string> Captions, List<object?[]> Rows, string Sql, bool Truncated);
 
+/// <summary>Live physical structure of one table (columns/types/PK/FK/indexes/row count), read from the opened system database.</summary>
+public sealed record TableColumnInfo(string Name, string DeclaredType, bool NotNull, int PrimaryKeyOrdinal, string? DefaultValue);
+public sealed record TableForeignKeyInfo(string FromColumn, string ReferencedTable, string ReferencedColumn);
+public sealed record TableMetaInfo(string TableName, List<TableColumnInfo> Columns, List<TableForeignKeyInfo> ForeignKeys, List<string> Indexes, long RowCount)
+{
+    public bool HasPrimaryKey => Columns.Any(c => c.PrimaryKeyOrdinal > 0);
+}
+
 /// <summary>
 /// Compiles a visual <see cref="QueryDef"/> (joins through Relation fields, columns, aggregates, per-table filters, sort) into
 /// parameterized SQL. Every referenced identifier is resolved through the design; values are always bound parameters.
@@ -26,6 +34,7 @@ public sealed partial class QueryService(System.SystemContext ctx, System.AuditS
 {
     public const int MaxRows = 100_000;
     [GeneratedRegex("^[A-Za-z][A-Za-z0-9_]{0,15}$")] private static partial Regex AliasRx();
+    [GeneratedRegex("@([A-Za-z_][A-Za-z0-9_]*)")] private static partial Regex ParamTokenRx();
 
     private sealed record Src(string Alias, TableDef Table);
 
@@ -317,7 +326,7 @@ public sealed partial class QueryService(System.SystemContext ctx, System.AuditS
         if (string.IsNullOrWhiteSpace(sql)) throw new HudHudException(ErrorCategory.Validation, "اكتب استعلام SELECT أولاً.");
         var text = sql.Trim();
         if (text.EndsWith(';')) text = text[..^1].TrimEnd();
-        var bare = StripQuoted(text);
+        var bare = StripComments(StripQuoted(text));
         if (bare.Contains(';'))
             throw new HudHudException(ErrorCategory.Validation, "عبارة واحدة فقط مسموحة في SQL الحر (افصل بين العبارات بتشغيل كلٍّ على حدة).");
         var head = Regex.Match(bare, @"^\s*([A-Za-z]+)").Groups[1].Value.ToUpperInvariant();
@@ -332,11 +341,34 @@ public sealed partial class QueryService(System.SystemContext ctx, System.AuditS
     /// <summary>Table names mentioned after FROM/JOIN in the given SQL (string literals ignored).</summary>
     public static IReadOnlyList<string> ReferencedTables(string sql)
     {
-        var cleaned = StripStringLiterals(sql);
+        var cleaned = StripComments(StripStringLiterals(sql));
         var names = new List<string>();
         foreach (Match m in Regex.Matches(cleaned, @"(?i)\b(?:from|join)\s+[""\x60\[]?\s*([A-Za-z_][A-Za-z0-9_]*)"))
             if (!names.Contains(m.Groups[1].Value, StringComparer.OrdinalIgnoreCase)) names.Add(m.Groups[1].Value);
         return names;
+    }
+
+    /// <summary>Blanks -- line comments and block comments (callers pass literal-stripped text first).</summary>
+    private static string StripComments(string text)
+    {
+        var buf = text.ToCharArray();
+        var i = 0;
+        while (i < buf.Length - 1)
+        {
+            if (buf[i] == '-' && buf[i + 1] == '-')
+            {
+                while (i < buf.Length && buf[i] != '\n') { buf[i] = ' '; i++; }
+            }
+            else if (buf[i] == '/' && buf[i + 1] == '*')
+            {
+                buf[i] = buf[i + 1] = ' ';
+                i += 2;
+                while (i < buf.Length - 1 && !(buf[i] == '*' && buf[i + 1] == '/')) { if (buf[i] != '\n') buf[i] = ' '; i++; }
+                if (i < buf.Length - 1) { buf[i] = buf[i + 1] = ' '; i += 2; }
+            }
+            else i++;
+        }
+        return new string(buf);
     }
 
     /// <summary>Blanks single-quoted literals (keeps quoted identifiers for table extraction).</summary>

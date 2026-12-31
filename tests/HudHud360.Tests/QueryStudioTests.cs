@@ -249,6 +249,11 @@ public sealed class QueryStudioTests : IDisposable
         Assert.Single(literal.Rows);
         Assert.Equal("DELETE FROM Customers", literal.Rows[0][0]);
         Assert.NotNull(literal.Rows[0][1]);
+
+        // leading/trailing comments (the studio template starts with one) must not break the policy check,
+        // and forbidden words inside comments must not false-positive
+        var commented = sys.Queries.RunSql(admin, "-- تجريبي: DELETE ممنوع من هنا\nSELECT \"Name\" FROM \"Customers\" /* UPDATE أيضاً ممنوع */");
+        Assert.Single(commented.Rows);
     }
 
     [Fact]

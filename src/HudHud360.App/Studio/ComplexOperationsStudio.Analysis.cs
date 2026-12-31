@@ -45,7 +45,7 @@ public sealed partial class ComplexOperationsStudio
                 dlg.DialogResult = false;
                 ShowAdvanced();
                 SelectNodes([nodeId]);
-                _cards[nodeId].BringIntoView();
+                if (_cards.TryGetValue(nodeId, out var card)) card.BringIntoView();
             }
         };
         var summary = Ui.Text(
@@ -60,7 +60,7 @@ public sealed partial class ComplexOperationsStudio
                     dlg.DialogResult = false;
                     ShowAdvanced();
                     SelectNodes([nodeId]);
-                    _cards[nodeId].BringIntoView();
+                    if (_cards.TryGetValue(nodeId, out var card)) card.BringIntoView();
                 }
                 else hint.Text = "اختر نتيجة مرتبطة بعنصر أولًا.";
             }, "Hh.PrimaryButton"),
@@ -80,7 +80,6 @@ public sealed partial class ComplexOperationsStudio
         var health = OperationAnalyzer.HealthText(OperationAnalyzer.HealthOf(op, _w.Design));
         var dlg = new HhWindow($"شرح عملية «{op.Name}»", 860, 640, true);
         var text = Ui.Text(ex.Narrative, Sz(13.5), wrap: true);
-        text.IsTextSelectionEnabled = true;
         var head = Ui.Text($"الهدف: {ex.Goal}\nالحالة: {ex.StatusText} • التحليل: {health} • آخر تعديل: {ex.LastModifiedText}", Sz(14), true, wrap: true);
         var facts = Ui.Text(
             $"المدخلات ({ex.Inputs.Count}): {(ex.Inputs.Count == 0 ? "لا شيء" : string.Join("، ", ex.Inputs))}\n" +

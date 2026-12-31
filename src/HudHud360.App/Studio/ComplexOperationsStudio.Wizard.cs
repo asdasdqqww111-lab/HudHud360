@@ -115,7 +115,7 @@ public sealed partial class ComplexOperationsStudio
             rail.Children.Add(b);
         }
         var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = 215 });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(215) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var railBorder = Kit.Panel(rail);
         grid.Children.Add(railBorder);
@@ -239,7 +239,7 @@ public sealed partial class ComplexOperationsStudio
         var newRadio = new RadioButton { Content = "إنشاء شاشة جديدة (فارغة — صمّمها لاحقًا في قسم الشاشات)", IsChecked = spec.CreateScreen, GroupName = "wz-screen" };
         var screenCombo = new ComboBox();
         foreach (var s in _w.Design.Screens) screenCombo.Items.Add(new ComboBoxItem { Content = s.ToString(), Tag = s.Id });
-        screenCombo.SelectedItem = screenCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag! == spec.ExistingScreenId) ?? screenCombo.Items.FirstOrDefault();
+        screenCombo.SelectedItem = screenCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag! == spec.ExistingScreenId) ?? screenCombo.Items.OfType<ComboBoxItem>().FirstOrDefault();
         var newNameBox = new TextBox { Text = spec.ScreenName, MinHeight = 34 };
         var buttonCheck = new CheckBox { Content = "أضف زر «تشغيل العملية» في الشاشة المختارة", IsChecked = spec.CreateButton, ToolTip = "زر حقيقي بإجراء تشغيل هذه العملية — يعمل بعد نشرها" };
         var buttonTextBox = new TextBox { Text = spec.ButtonText, MinHeight = 34 };
@@ -339,7 +339,7 @@ public sealed partial class ComplexOperationsStudio
             slidesBox = new TextBox { Text = existing is null ? "" : string.Join("\n", existing.Slides.Select(s => $"{s.Title} | {s.Bullets.Replace("\n", "؛ ")}")), AcceptsReturn = true, MinHeight = 100, TextWrapping = TextWrapping.Wrap };
             tableCombo = new ComboBox();
             foreach (var t in _w.Design.Tables) tableCombo.Items.Add(TableItem(t));
-            tableCombo.SelectedItem = tableCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag! == existing?.TableId) ?? tableCombo.Items.FirstOrDefault();
+            tableCombo.SelectedItem = tableCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag! == existing?.TableId) ?? tableCombo.Items.OfType<ComboBoxItem>().FirstOrDefault();
             opCombo = new ComboBox();
             foreach (var (opv, label) in ConditionNode.ArabicOps) opCombo.Items.Add(new ComboBoxItem { Content = label, Tag = opv });
             opCombo.SelectedItem = opCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (CompareOp)i.Tag! == (existing?.Operator ?? CompareOp.Equals)) ?? opCombo.Items[0];
@@ -448,7 +448,7 @@ public sealed partial class ComplexOperationsStudio
         var exprBox = new TextBox { Text = spec.OutputExpression, MinHeight = 36, FlowDirection = FlowDirection.LeftToRight };
         var tableCombo = new ComboBox();
         foreach (var t in _w.Design.Tables) tableCombo.Items.Add(TableItem(t));
-        tableCombo.SelectedItem = tableCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag! == spec.OutputTableId) ?? tableCombo.Items.FirstOrDefault();
+        tableCombo.SelectedItem = tableCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag! == spec.OutputTableId) ?? tableCombo.Items.OfType<ComboBoxItem>().FirstOrDefault();
         var wordTitleBox = new TextBox { Text = spec.WordTitle, MinHeight = 32 };
         var wordTemplateBox = new TextBox { Text = spec.WordTemplate, AcceptsReturn = true, MinHeight = 110, TextWrapping = TextWrapping.Wrap };
         var presTitleBox = new TextBox { Text = spec.PresentationTitle, MinHeight = 32 };

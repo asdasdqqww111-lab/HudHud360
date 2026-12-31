@@ -48,7 +48,7 @@ public sealed partial class ComplexOperationsStudio
                     foreach (var op in _w.Design.ComplexOperations.Where(o => o.Status == OperationStatus.Published))
                         operationsCombo.Items.Add(new ComboBoxItem { Content = op.Name, Tag = op.OperationId });
                     operationsCombo.SelectedItem = operationsCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag! == Current?.OperationId)
-                        ?? operationsCombo.Items.FirstOrDefault();
+                        ?? operationsCombo.Items.OfType<ComboBoxItem>().FirstOrDefault();
                     argsBox = new TextBox { AcceptsReturn = true, MinHeight = 70, TextWrapping = TextWrapping.Wrap, FlowDirection = FlowDirection.LeftToRight };
                     showResultCheck = new CheckBox { Content = "اعرض نتيجة التنفيذ (المخرجات) للمستخدم", IsChecked = true };
                     paramsHost.Children.Add(Kit.Row("العملية المنشورة", operationsCombo, _w.Design.ComplexOperations.Any(o => o.Status == OperationStatus.Published) ? "الزر يشغّل النسخة المنشورة المحفوظة فقط." : "لا توجد عملية منشورة بعد — انشر عملية أولًا من زر «نشر»."));
@@ -65,7 +65,7 @@ public sealed partial class ComplexOperationsStudio
                 case "add-record" or "edit-record" or "delete-record" or "search" or "validate" or "export-excel" or "print":
                     tableCombo = new ComboBox();
                     foreach (var t in _w.Design.Tables) tableCombo.Items.Add(TableItem(t));
-                    tableCombo.SelectedItem = tableCombo.Items.FirstOrDefault();
+                    tableCombo.SelectedItem = tableCombo.Items.OfType<ComboBoxItem>().FirstOrDefault();
                     paramsHost.Children.Add(Kit.Row("الجدول", tableCombo, choice == "delete-record" ? "سيُطلب تأكيد قبل الحذف دائمًا." : "الحقول والصلاحيات تُفرض عند التنفيذ من محرك الإجراءات."));
                     break;
                 case "set-variable":

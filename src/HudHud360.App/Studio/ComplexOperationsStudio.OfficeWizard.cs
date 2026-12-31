@@ -25,7 +25,7 @@ public sealed partial class ComplexOperationsStudio
         var slidesBox = new TextBox { AcceptsReturn = true, MinHeight = 110, TextWrapping = TextWrapping.Wrap };
         var tableCombo = new ComboBox();
         foreach (var t in _w.Design.Tables) tableCombo.Items.Add(TableItem(t));
-        tableCombo.SelectedItem = tableCombo.Items.FirstOrDefault();
+        tableCombo.SelectedItem = tableCombo.Items.OfType<ComboBoxItem>().FirstOrDefault();
         var errorText = Ui.Text("", 13, wrap: true);
         Kit.LiveStatus(errorText);
 

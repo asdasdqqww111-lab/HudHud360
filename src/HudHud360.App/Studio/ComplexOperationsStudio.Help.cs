@@ -43,7 +43,7 @@ public sealed partial class ComplexOperationsStudio
         };
         var detail = Kit.Scroll(Ui.Col(title, body, example, mistakes, toolHint));
         var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = 300 });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(300) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var left = new DockPanel();
         var find = Kit.FindIn(topics, "مواضيع المساعدة");
@@ -169,7 +169,7 @@ public sealed partial class ComplexOperationsStudio
         }, tooltip: "الخطوة الوحيدة التي تنقل مسودة الدرس المعزولة إلى النظام — بقرارك الصريح");
         var bottom = Kit.Tools(saveLessonBtn, Ui.Btn("إغلاق", () => dlg.DialogResult = false));
         var body = Ui.Col(
-            Ui.Row("الدرس:", lessonCombo),
+            Kit.Row("الدرس:", lessonCombo),
             goal,
             stepsList,
             instruction,

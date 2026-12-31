@@ -18,7 +18,7 @@ public sealed partial class ComplexOperationsStudio : IStudioSection
     public const string Glyph = "🔀";
     public string Title => Caption;
     public string Icon => Glyph;
-    public FrameworkElement View { get; }
+    public FrameworkElement View { get; private set; }
 
     private readonly StudioWindow _w;
     private readonly TextBlock _heading = Ui.Text("", 15, true, wrap: true);

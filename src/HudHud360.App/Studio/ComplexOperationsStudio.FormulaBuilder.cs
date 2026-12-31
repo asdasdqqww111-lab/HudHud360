@@ -1,4 +1,5 @@
 using System.Windows;
+using System.ComponentModel;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using HudHud360.App.Infrastructure;
@@ -139,7 +140,7 @@ public sealed partial class ComplexOperationsStudio
         }
         valueIsField.Click += (_, _) => { valueFieldCombo.IsEnabled = valueIsField.IsChecked == true; valueBox.IsEnabled = valueIsField.IsChecked != true; Rebuild(); };
         valueFieldCombo.IsEnabled = false;
-        valueFieldCombo.TextChanged += (_, _) => { if (valueIsField.IsChecked == true) Rebuild(); };
+        DependencyPropertyDescriptor.FromProperty(ComboBox.TextProperty, typeof(ComboBox))?.AddValueChanged(valueFieldCombo, (_, _) => { if (valueIsField.IsChecked == true) Rebuild(); });
         extraCheck.Click += (_, _) => Rebuild();
         logicCombo.SelectionChanged += (_, _) => Rebuild();
         resultBox.TextChanged += (_, _) => UpdatePreview();
@@ -167,7 +168,7 @@ public sealed partial class ComplexOperationsStudio
             Kit.Row("2) العملية", opCombo),
             Kit.Row("3) القيمة", Ui.Col(valueBox, valueIsField, valueFieldCombo), "رقم أو TRUE/FALSE أو نص (سيُقتبس آمنًا) — وللقائمة افصل بفاصلة، ولـ«بين» اكتب الحد الثاني بالأسفل."),
             Kit.Row("الحد الثاني (لعملية «بين» فقط)", value2Box),
-            Kit.Row("شرط إضافي (اختياري)", Ui.Col(extraCheck, Ui.Row("الربط", logicCombo, "AND تعني تحقق الكل، OR تعني تحقق أحدهما"), field2Combo, op2Combo, value2CondBox)),
+            Kit.Row("شرط إضافي (اختياري)", Ui.Col(extraCheck, Kit.Row("الربط", logicCombo, "AND تعني تحقق الكل، OR تعني تحقق أحدهما"), field2Combo, op2Combo, value2CondBox)),
             Kit.Row("المعادلة الناتجة", resultBox),
             preview,
             Kit.Tools(

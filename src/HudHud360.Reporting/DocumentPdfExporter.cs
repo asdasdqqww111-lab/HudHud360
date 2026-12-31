@@ -148,7 +148,7 @@ public static class DocumentPdfExporter
                                 // A shape larger than the page content area makes QuestPDF throw
                                 // "conflicting size constraints" — clamp to the usable area instead.
                                 var shapeW = Math.Clamp((float)Math.Round(sh.WidthPt), 1f, contentWidthPt);
-                                var shapeH = Math.Clamp((float)Math.Round(sh.HeightPt), 1f, Math.Max(1f, contentHeightPt));
+                                var shapeH = Math.Clamp((float)Math.Round(sh.HeightPt), 1f, Math.Max(1f, contentHeightPt * 0.75f)); // leave room for header/footer/title on the same page
                                 var item = col.Item().Background(fill).AlignCenter().Height(shapeH).Width(shapeW);
                                 if (!string.IsNullOrEmpty(sh.Text)) item.Text(sh.Text).FontSize(10).AlignCenter();
                             }

@@ -47,6 +47,7 @@ public sealed class QueryResultsPane : DockPanel
     private readonly Button _discardEdits = Ui.Btn("↩ تراجع عن غير المحفوظ", () => { });
     private readonly WrapPanel _editBar;
     private readonly Popup _columnsPopup = new() { StaysOpen = false };
+    private readonly Dictionary<DataGridColumn, int> _columnTags = [];
     private bool _busy;
 
     // server-paged (visual) state
@@ -158,7 +159,6 @@ public sealed class QueryResultsPane : DockPanel
         DockPanel.SetDock(statusBar, Dock.Bottom);
         Children.Add(statusBar);
 
-        _grid.ClipboardCopyMode = DataGridClipboardCopyMode.FormatText;
         _grid.PreviewMouseLeftButtonDown += OnHeaderMouseDown;
         _grid.SelectionChanged += (_, _) => RefreshEditButtons();
         _grid.CellEditEnding += (_, _) => System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(() => RefreshEditButtons());
@@ -269,9 +269,10 @@ public sealed class QueryResultsPane : DockPanel
         RefreshPagingUi();
     }
 
-    private static void TagColumns(DataGrid grid, int offset)
+    private void TagColumns(DataGrid grid, int offset)
     {
-        for (var i = 0; i < grid.Columns.Count; i++) grid.Columns[i].Tag = i - offset;
+        _columnTags.Clear();
+        for (var i = 0; i < grid.Columns.Count; i++) _columnTags[grid.Columns[i]] = i - offset;
     }
 
     private void ApplySortArrows()
@@ -355,7 +356,7 @@ public sealed class QueryResultsPane : DockPanel
     {
         var d = e.OriginalSource as DependencyObject;
         while (d is not null && d is not DataGridColumnHeader) d = VisualTreeHelper.GetParent(d);
-        if (d is not DataGridColumnHeader { Column.Tag: int colIndex } || colIndex < 0) return;
+        if (d is not DataGridColumnHeader hdr || hdr.Column is null || !_columnTags.TryGetValue(hdr.Column, out var colIndex) || colIndex < 0) return;
         e.Handled = true;
         if (_editMode)
         {
@@ -520,7 +521,7 @@ public sealed class QueryResultsPane : DockPanel
             var dlg = new PrintDialog();
             if (dlg.ShowDialog() != true) return;
             var doc = BuildReportDocument(r, note);
-            dlg.PrintDocument(doc.DocumentPaginator, DumpName);
+            dlg.PrintDocument(((IDocumentPaginatorSource)doc).DocumentPaginator, DumpName);
             _s.Sys.Audit.Write(_s.User, "طباعة تقرير استعلام", newValues: new { DumpName, rows = r.Rows.Count }, source: "استوديو الاستعلامات");
             WriteLog($"طُبع تقرير «{DumpName}» ({r.Rows.Count:N0} صف)");
         }
@@ -543,7 +544,7 @@ public sealed class QueryResultsPane : DockPanel
         var meta = $"تاريخ الإصدار: {DateTime.Now:yyyy-MM-dd HH:mm} · عدد الصفوف: {r.Rows.Count:N0}" + (note is { Length: > 0 } ? $" · {note}" : "");
         doc.Blocks.Add(new Paragraph(new Run(meta)) { FontSize = 11 });
         var table = new Table();
-        table.Columns.AddRange(r.Captions.Select(_ => new TableColumn()));
+        foreach (var _ in r.Captions) table.Columns.Add(new TableColumn());
         var headerRow = new TableRow();
         foreach (var cap in r.Captions)
         {
@@ -748,7 +749,7 @@ public sealed class QueryResultsPane : DockPanel
             BuildEditColumns();
             RefillEditGrid();
             RefreshEditToggle();
-            SetStatus($"وضع التحرير: {_editTable.DisplayName} — {_editRows.Count:N0} سجل في الصفحة. تعديل الخلية لا يُحفظ إلا بزر «حفظ التعديلات».");
+            SetStatus($"وضع التحرير: {_editTable.DisplayName} — {_editRows.Count:N0} سجل في الصفحة. تعديل الخلية لا يُحفظ إلا بزر «حفظ التعديلات». حقول العلاقات تُحرَّر بقيم id.");
         }
         catch (Exception ex) { ErrorHandler.Handle(ex, "تحميل سجلات الجدول"); }
         finally { _busy = false; RefreshPagingUi(); RefreshEditButtons(); }
@@ -796,11 +797,9 @@ public sealed class QueryResultsPane : DockPanel
                 CanUserSort = false,
                 IsReadOnly = readOnly
             };
-            if (f.Type == FieldType.Relation) col.ToolTip = "حقل علاقة: تُحرَّر قيمته بـ id السجل المرتبط.";
             _grid.Columns.Add(col);
         }
         TagColumns(_grid, 1);
-        _grid.Columns[0].Tag = -1;
     }
 
     private void RefillEditGrid()
@@ -886,7 +885,7 @@ public sealed class QueryResultsPane : DockPanel
         var applied = 0;
         try
         {
-            var result = await Ui.Busy(() =>
+            await Ui.Busy(() =>
             {
                 var errs = new List<string>();
                 var done = 0;
@@ -935,10 +934,10 @@ public sealed class QueryResultsPane : DockPanel
                     }
                     catch (Exception ex) { errs.Add($"حذف السجل {id}: {ex.Message}"); }
                 }
-                return (done, errs);
+                applied = done;
+                errors = errs;
+                return true;
             }, "حفظ تعديلات الجدول");
-            if (result is null) return;
-            (applied, errors) = result.Value;
         }
         catch (Exception ex) { ErrorHandler.Handle(ex, "حفظ تعديلات الجدول"); }
         finally { _busy = false; }

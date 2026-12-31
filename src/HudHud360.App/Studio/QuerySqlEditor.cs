@@ -265,7 +265,7 @@ public sealed class QuerySqlEditor : DockPanel
         _choices.SelectedIndex = 0;
         try
         {
-            var rect = _box.CaretPosition.GetCharacterRect();
+            var rect = _box.CaretPosition.GetCharacterRect(LogicalDirection.Forward);
             _popup.HorizontalOffset = rect.X;
             _popup.VerticalOffset = rect.Bottom + 2;
         }

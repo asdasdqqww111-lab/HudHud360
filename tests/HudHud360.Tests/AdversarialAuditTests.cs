@@ -103,7 +103,7 @@ public class AdversarialAuditTests : IDisposable
     {
         var (_, sys, admin) = _env.NewSystem();
         var t = TestEnv.AddCustomers(sys, admin);
-        sys.Records.Save(admin, t, null, new Dictionary<string, object?> { ["Name"] = "أحمد", ["Phone"] = "0100", ["Pin"] = "1234" });
+        sys.Records.Save(admin, t, null, new Dictionary<string, object?> { ["Name"] = "أحمد", ["Phone"] = "01001234567", ["Pin"] = "1234" });
 
         var qSecret = new QueryDef
         {
@@ -430,7 +430,7 @@ public class AdversarialAuditTests : IDisposable
         var role = new RoleDef { Name = "مشاهد مؤقت" };
         role.Permissions.Tables[t.Id] = new TableAccess { Permissions = TablePermission.View };
         sys.Users.SaveRole(admin, role);
-        sys.Users.SaveUser(admin, new UserAccount { UserName = "temp1", DisplayName = "مؤقت", RoleIds = [role.Id] }, "Temp@12345");
+        sys.Users.SaveUser(admin, new UserAccount { UserName = "temp1", DisplayName = "مؤقت", RoleIds = [role.Id] }, "Start@12345");
         var uid = sys.Users.FindUser("temp1")!.Id;
         sys.Users.ResetPassword(admin, uid, "Temp@12345", mustChange: true);
 

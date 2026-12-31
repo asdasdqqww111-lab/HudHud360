@@ -32,6 +32,39 @@ public sealed class AppearanceHistoryEntry
 /// still passes through the existing WCAG contrast correction in <see cref="ThemePalette.From"/> — a customization
 /// can therefore restyle the whole platform but can never make text unreadable.
 /// </summary>
+/// <summary>
+/// The polarity tokens of one display mode (backgrounds, text, borders and the optional input/selection
+/// tokens). Switching Dark↔Light↔HighContrast remembers each mode's set here, so a mode toggle changes only
+/// the polarity family while every other customization stays exactly as the user saved it — and toggling back
+/// restores the precise previous shades instead of factory defaults.
+/// </summary>
+public sealed class AppearancePolarity
+{
+    public string Background { get; set; } = "";
+    public string Surface { get; set; } = "";
+    public string Text { get; set; } = "";
+    public string MutedText { get; set; } = "";
+    public string Border { get; set; } = "";
+    public string? InputBackground { get; set; }
+    public string? FocusBackground { get; set; }
+    public string? SelectionBackground { get; set; }
+    public string? SelectionText { get; set; }
+    public string? DisabledBackground { get; set; }
+    public string? DisabledText { get; set; }
+    public string? InputBorder { get; set; }
+    public string BgStart { get; set; } = "";
+    public string BgEnd { get; set; } = "";
+
+    public AppearancePolarity Clone() => new()
+    {
+        Background = Background, Surface = Surface, Text = Text, MutedText = MutedText, Border = Border,
+        InputBackground = InputBackground, FocusBackground = FocusBackground,
+        SelectionBackground = SelectionBackground, SelectionText = SelectionText,
+        DisabledBackground = DisabledBackground, DisabledText = DisabledText, InputBorder = InputBorder,
+        BgStart = BgStart, BgEnd = BgEnd
+    };
+}
+
 public sealed class AppearancePrefs
 {
     public const int CurrentVersion = 1;
@@ -94,6 +127,13 @@ public sealed class AppearancePrefs
 
     public string? ActiveTheme { get; set; }
     public List<AppearanceHistoryEntry> History { get; set; } = [];
+
+    // Per-mode remembered polarity tokens (see AppearancePolarity). Null = never customized for that mode;
+    // the factory polarity of the mode is used until the user makes (and saves) their own shades for it.
+    public AppearancePolarity? DarkPolarity { get; set; }
+    public AppearancePolarity? LightPolarity { get; set; }
+    public AppearancePolarity? ContrastPolarity { get; set; }
+    public AppearancePolarity? CalmPolarity { get; set; }
 
     public AppearancePrefs Clone() => AppearanceJson.Deserialize(AppearanceJson.Serialize(this));
 
@@ -158,6 +198,66 @@ public sealed class AppearancePrefs
         DisabledBackground = other.DisabledBackground; DisabledText = other.DisabledText; InputBorder = other.InputBorder;
         Danger = other.Danger; Success = other.Success; Warning = other.Warning; Info = other.Info;
         BgStart = other.BgStart; BgEnd = other.BgEnd;
+    }
+
+    private AppearancePolarity? PolarityBucket(AppearanceMode mode) => mode switch
+    {
+        AppearanceMode.Dark => DarkPolarity,
+        AppearanceMode.Light => LightPolarity,
+        AppearanceMode.HighContrast => ContrastPolarity,
+        AppearanceMode.Calm => CalmPolarity,
+        _ => null
+    };
+
+    private void SetPolarityBucket(AppearanceMode mode, AppearancePolarity value)
+    {
+        switch (mode)
+        {
+            case AppearanceMode.Dark: DarkPolarity = value; break;
+            case AppearanceMode.Light: LightPolarity = value; break;
+            case AppearanceMode.HighContrast: ContrastPolarity = value; break;
+            case AppearanceMode.Calm: CalmPolarity = value; break;
+        }
+    }
+
+    /// <summary>Snapshots the current polarity tokens (the live Background..BgEnd family).</summary>
+    public AppearancePolarity CapturePolarity() => new()
+    {
+        Background = Background, Surface = Surface, Text = Text, MutedText = MutedText, Border = Border,
+        InputBackground = InputBackground, FocusBackground = FocusBackground,
+        SelectionBackground = SelectionBackground, SelectionText = SelectionText,
+        DisabledBackground = DisabledBackground, DisabledText = DisabledText, InputBorder = InputBorder,
+        BgStart = BgStart, BgEnd = BgEnd
+    };
+
+    /// <summary>Writes a polarity set onto the live tokens. Identity colours and all non-colour tokens are untouched.</summary>
+    public void ApplyPolarity(AppearancePolarity polarity)
+    {
+        Background = polarity.Background; Surface = polarity.Surface; Text = polarity.Text;
+        MutedText = polarity.MutedText; Border = polarity.Border;
+        InputBackground = polarity.InputBackground; FocusBackground = polarity.FocusBackground;
+        SelectionBackground = polarity.SelectionBackground; SelectionText = polarity.SelectionText;
+        DisabledBackground = polarity.DisabledBackground; DisabledText = polarity.DisabledText;
+        InputBorder = polarity.InputBorder; BgStart = polarity.BgStart; BgEnd = polarity.BgEnd;
+    }
+
+    /// <summary>
+    /// Switches the display mode without ever discarding a customization. The current mode's polarity tokens
+    /// are remembered per mode; the target mode's remembered tokens (or its factory polarity on first visit)
+    /// become live. Brand/status colours, fonts, sizes, spacing, radius, density, shadows and motion always
+    /// carry over untouched, so toggling Dark→Light→Dark restores the exact previous look. A Custom look is
+    /// remembered under its own polarity family (dark or light by its actual background).
+    /// </summary>
+    public void SwitchMode(AppearanceMode mode)
+    {
+        if (mode == Mode) return;
+        var home = Mode == AppearanceMode.Custom
+            ? (IsDarkEffective ? AppearanceMode.Dark : AppearanceMode.Light)
+            : Mode;
+        SetPolarityBucket(home, CapturePolarity());
+        Mode = mode;
+        if (mode == AppearanceMode.Custom) return; // the live tokens already are the custom set
+        ApplyPolarity(PolarityBucket(mode) ?? ForMode(mode).CapturePolarity());
     }
 
     /// <summary>Resolves to the theme definition the platform consumes. Assumes sanitized values (see validator).</summary>
@@ -255,6 +355,30 @@ public static class AppearanceValidator
         p.DisabledBackground = OptionalColor(p.DisabledBackground, null, "خلفية المعطّل", issues);
         p.DisabledText = OptionalColor(p.DisabledText, null, "نص المعطّل", issues);
         p.InputBorder = OptionalColor(p.InputBorder, null, "حدود الحقول", issues);
+
+        void Polarity(AppearancePolarity? bucket, AppearanceMode mode, string label)
+        {
+            if (bucket is null) return;
+            var f = AppearancePrefs.ForMode(mode);
+            bucket.Background = Color(bucket.Background, f.Background, label + " — الخلفية", issues);
+            bucket.Surface = Color(bucket.Surface, f.Surface, label + " — الأسطح", issues);
+            bucket.Text = Color(bucket.Text, f.Text, label + " — النص الأساسي", issues);
+            bucket.MutedText = Color(bucket.MutedText, f.MutedText, label + " — النص الثانوي", issues);
+            bucket.Border = Color(bucket.Border, f.Border, label + " — الحدود", issues);
+            bucket.BgStart = Color(bucket.BgStart, f.BgStart, label + " — بداية التدرج", issues);
+            bucket.BgEnd = Color(bucket.BgEnd, f.BgEnd, label + " — نهاية التدرج", issues);
+            bucket.InputBackground = OptionalColor(bucket.InputBackground, null, label + " — خلفية الحقول", issues);
+            bucket.FocusBackground = OptionalColor(bucket.FocusBackground, null, label + " — خلفية التركيز", issues);
+            bucket.SelectionBackground = OptionalColor(bucket.SelectionBackground, null, label + " — خلفية التحديد", issues);
+            bucket.SelectionText = OptionalColor(bucket.SelectionText, null, label + " — نص التحديد", issues);
+            bucket.DisabledBackground = OptionalColor(bucket.DisabledBackground, null, label + " — خلفية المعطّل", issues);
+            bucket.DisabledText = OptionalColor(bucket.DisabledText, null, label + " — نص المعطّل", issues);
+            bucket.InputBorder = OptionalColor(bucket.InputBorder, null, label + " — حدود الحقول", issues);
+        }
+        Polarity(p.DarkPolarity, AppearanceMode.Dark, "قطبية الوضع الداكن المحفوظة");
+        Polarity(p.LightPolarity, AppearanceMode.Light, "قطبية الوضع الفاتح المحفوظة");
+        Polarity(p.ContrastPolarity, AppearanceMode.HighContrast, "قطبية التباين العالي المحفوظة");
+        Polarity(p.CalmPolarity, AppearanceMode.Calm, "قطبية الوضع المريح المحفوظة");
 
         if (string.IsNullOrWhiteSpace(p.FontFamily) || p.FontFamily.Trim().Length > 80)
         {

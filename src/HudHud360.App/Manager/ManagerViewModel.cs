@@ -109,9 +109,22 @@ public sealed partial class ManagerViewModel : ObservableObject
     {
         // Startup has already applied both preferences. Initializing the fields
         // directly avoids rewriting either setting when the manager is opened.
-        _darkTheme = AppHost.Platform.GetSetting("theme") != "light";
-        _highContrast = AppHost.Platform.GetSetting("highContrast") switch
-        { "1" => true, "0" => false, _ => System.Windows.SystemParameters.HighContrast };
+        // The saved appearance customization is the single source of truth when it exists;
+        // the legacy platform settings only seed installs that never customized.
+        AppearancePrefs? prefs = null;
+        try { prefs = AppearanceStore.LoadIfExists(AppHost.Paths.Root); }
+        catch (Exception ex) { AppHost.Log("Manager").LogWarning(ex, "تعذرت قراءة تخصيص المظهر المحفوظ عند فتح مدير المنصة"); }
+        if (prefs is not null)
+        {
+            _darkTheme = prefs.IsDarkEffective;
+            _highContrast = prefs.Mode == AppearanceMode.HighContrast;
+        }
+        else
+        {
+            _darkTheme = AppHost.Platform.GetSetting("theme") != "light";
+            _highContrast = AppHost.Platform.GetSetting("highContrast") switch
+            { "1" => true, "0" => false, _ => System.Windows.SystemParameters.HighContrast };
+        }
     }
 
     private SystemCardViewModel[] _catalog = [];
@@ -130,35 +143,38 @@ public sealed partial class ManagerViewModel : ObservableObject
     partial void OnHighContrastChanged(bool value) => ApplyAppearanceMode();
 
     /// <summary>
-    /// Keeps the legacy dark/light + high-contrast toggles and the saved appearance customization in sync:
-    /// switching the toggle switches the customization mode (built-in colour bases), while a Custom mode keeps
-    /// the user's own colours. Any storage problem falls back to the plain platform theme — never breaks the toggle.
+    /// The dark/light and high-contrast toggles change ONLY the display mode. AppearancePrefs.SwitchMode
+    /// remembers the current mode's polarity tokens and restores the target mode's, so every saved
+    /// customization (brand/status colours, fonts, sizes, spacing, radius, density) survives any sequence
+    /// of toggles and the exact previous look returns when toggling back — a mode switch can never rewrite
+    /// the user's saved colours to factory values. Storage problems fall back to re-reading the saved
+    /// customization, and only then to the plain platform theme.
     /// </summary>
     private void ApplyAppearanceMode()
     {
         try
         {
             var prefs = AppearanceStore.LoadOrDefault(AppHost.Paths.Root);
-            if (prefs.Mode != AppearanceMode.Custom)
-            {
-                var mode = HighContrast ? AppearanceMode.HighContrast
-                    : DarkTheme ? AppearanceMode.Dark : AppearanceMode.Light;
-                // Only a real mode switch rewrites the colour base: re-asserting the current mode
-                // (e.g. toggling high-contrast off again) must never discard the saved colours.
-                if (prefs.Mode != mode)
-                {
-                    prefs.Mode = mode;
-                    prefs.CopyColorsFrom(AppearancePrefs.ForMode(mode));
-                    if (mode == AppearanceMode.Light) { prefs.InputBackground = null; prefs.SelectionBackground = null; }
-                }
-            }
+            var mode = HighContrast ? AppearanceMode.HighContrast
+                : DarkTheme ? AppearanceMode.Dark : AppearanceMode.Light;
+            prefs.SwitchMode(mode);
+            prefs.AddHistory($"وضع العرض من مدير المنصة: {mode}");
             AppearanceStore.Save(AppHost.Paths.Root, prefs);
             AppHost.Services.GetRequiredService<ThemeService>().ApplyAppearance(prefs);
         }
         catch (Exception ex)
         {
-            AppHost.Log("Manager").LogWarning(ex, "تعذر تطبيق وضع المظهر المحفوظ — سيُستخدم مظهر المنصة");
-            AppHost.Services.GetRequiredService<ThemeService>().ApplyPlatform(DarkTheme, HighContrast);
+            AppHost.Log("Manager").LogWarning(ex, "تعذر تطبيق وضع المظهر — ستتم إعادة قراءة التخصيص المحفوظ");
+            try
+            {
+                AppHost.Services.GetRequiredService<ThemeService>()
+                    .ApplyAppearance(AppearanceStore.LoadOrDefault(AppHost.Paths.Root));
+            }
+            catch (Exception ex2)
+            {
+                AppHost.Log("Manager").LogWarning(ex2, "تعذرت إعادة قراءة تخصيص المظهر — سيُستخدم مظهر المنصة");
+                AppHost.Services.GetRequiredService<ThemeService>().ApplyPlatform(DarkTheme, HighContrast);
+            }
         }
         P.SetSetting(AppHost.S, "theme", DarkTheme ? "dark" : "light");
         P.SetSetting(AppHost.S, "highContrast", HighContrast ? "1" : "0");

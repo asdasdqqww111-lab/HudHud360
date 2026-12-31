@@ -351,9 +351,9 @@ public sealed class AppearanceWindow : HhWindow
         _lastPush = DateTime.UtcNow;
     }
 
-    /// <summary>Colour-token edits also switch the draft to Custom mode: the Settings dark/light toggles
-    /// rewrite the factory colours of built-in modes (see ManagerViewModel.ApplyAppearanceMode), so an
-    /// unmarked edit would be silently wiped the next time a toggle flips. Custom colours are preserved.</summary>
+    /// <summary>Colour-token edits also switch the draft to Custom mode so the edited shades stay authoritative
+    /// (ManagerViewModel toggles / SwitchMode additionally remember polarity per mode, so either way a toggle
+    /// can never discard them).</summary>
     private void ChangedColor(Action mutate) => Changed(() => { mutate(); _draft.Mode = AppearanceMode.Custom; });
 
     /// <summary>Every edit flows through here: snapshot for undo, mutate, then live-refresh controls + preview.</summary>
@@ -496,10 +496,10 @@ public sealed class AppearanceWindow : HhWindow
     {
         Changed(() =>
         {
-            if (mode == AppearanceMode.Custom) { _draft.Mode = mode; return; }
-            var bases = AppearancePrefs.ForMode(mode);
-            _draft.Mode = mode;
-            _draft.CopyColorsFrom(bases);
+            // Same rule as the platform toggles: switching mode remembers this mode's polarity tokens and
+            // restores the target mode's (factory polarity only on first visit); identity customizations
+            // (brand/status colours, fonts, sizes…) always carry over.
+            _draft.SwitchMode(mode);
             if (_draft.BackgroundKind == AppearanceBackgroundKind.Image) _draft.BackgroundKind = AppearanceBackgroundKind.Color;
         });
         RefreshAllControls();
@@ -1177,8 +1177,7 @@ public sealed class AppearanceWindow : HhWindow
             if (_previewOverride is { } overrideMode)
             {
                 effective = _draft.Clone();
-                effective.Mode = overrideMode;
-                if (overrideMode != AppearanceMode.Custom) effective.CopyColorsFrom(AppearancePrefs.ForMode(overrideMode));
+                effective.SwitchMode(overrideMode); // preview exactly what the mode toggle would produce
             }
             var def = effective.ToThemeDef();
             var palette = ThemePalette.From(def);

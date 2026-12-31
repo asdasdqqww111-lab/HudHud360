@@ -61,8 +61,8 @@ public sealed partial class ComplexOperationsStudio
                     case 0:
                         if (string.IsNullOrWhiteSpace(bodyBox.Text)) { errorText.Text = "اكتب نص قالب المستند (يمكن أن يحتوي مواضع مثل {CustomerName})."; return; }
                         node.Kind = K.CreateWord;
-                        node.Bindings["Title"] = string.IsNullOrWhiteSpace(titleBox.Text) ? node.Name : titleBox.Text.Trim();
-                        node.Bindings["Body"] = bodyBox.Text;
+                        node.Bindings["Title"] = ConditionExpression.Literal(string.IsNullOrWhiteSpace(titleBox.Text) ? node.Name : titleBox.Text.Trim());
+                        node.Bindings["Body"] = ConditionExpression.Literal(bodyBox.Text);
                         break;
                     case 1:
                     {
@@ -77,8 +77,8 @@ public sealed partial class ComplexOperationsStudio
                         var slides = ParseSlides(slidesBox.Text);
                         if (slides.Count == 0) { errorText.Text = "أضف شريحة واحدة على الأقل بصيغة: العنوان | النقاط مفصولة بـ ؛"; return; }
                         node.Kind = K.CreatePresentation;
-                        node.Bindings["Title"] = string.IsNullOrWhiteSpace(titleBox.Text) ? node.Name : titleBox.Text.Trim();
-                        foreach (var (slideTitle, bullets) in slides) node.Bindings[slideTitle] = bullets;
+                        node.Bindings["Title"] = ConditionExpression.Literal(string.IsNullOrWhiteSpace(titleBox.Text) ? node.Name : titleBox.Text.Trim());
+                        foreach (var (slideTitle, bullets) in slides) node.Bindings[slideTitle] = ConditionExpression.Literal(bullets);
                         break;
                     }
                 }

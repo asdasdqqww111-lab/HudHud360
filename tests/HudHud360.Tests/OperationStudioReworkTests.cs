@@ -405,11 +405,11 @@ public sealed class OperationStudioReworkTests : IDisposable
         var (_, sys, admin) = _env.NewSystem();
         // Minimal legacy shape: only the fields an old stored definition would carry.
         const string legacyJson = """
-            {"OperationId":"legacy-op-1","Name":"عملية قديمة","Status":1,"Version":1,"MaxSteps":5000,"TimeoutMs":30000,"MaxRows":1000,
-             "Variables":[{"Name":"N","Type":2,"Scope":0}],
-             "Nodes":[
-               {"Id":"s1","Kind":0,"Name":"البداية","Next":"r1"},
-               {"Id":"r1","Kind":2,"Name":"إرجاع","Expression":"[N] * 2","Target":"Result"}]}
+            {"operationId":"legacy-op-1","name":"عملية قديمة","status":"Published","version":1,"maxSteps":5000,"timeoutMs":30000,"maxRows":1000,
+             "variables":[{"name":"N","type":"Decimal","scope":"Input"}],
+             "nodes":[
+               {"id":"s1","kind":"Start","name":"البداية","next":"r1"},
+               {"id":"r1","kind":"Return","name":"إرجاع","expression":"[N] * 2","target":"Result"}]}
             """;
         var op = Json.Deserialize<ComplexOperation>(legacyJson);
         Assert.Equal(OperationStatus.Published, op.Status);

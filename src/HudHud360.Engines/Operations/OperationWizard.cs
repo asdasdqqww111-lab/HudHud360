@@ -273,8 +273,8 @@ public static class OperationWizard
                 {
                     var target = Blank(step.TargetVariable) ? $"WordFile{index}" : step.TargetVariable.Trim();
                     var node = Add(K.CreateWord, name, "", target);
-                    node.Bindings["Title"] = Blank(step.WordTitle) ? name : step.WordTitle.Trim();
-                    node.Bindings["Body"] = step.WordTemplate;
+                    node.Bindings["Title"] = ConditionExpression.Literal(Blank(step.WordTitle) ? name : step.WordTitle.Trim());
+                    node.Bindings["Body"] = ConditionExpression.Literal(step.WordTemplate);
                     Chain(node);
                     lastTarget = target;
                     break;
@@ -283,8 +283,8 @@ public static class OperationWizard
                 {
                     var target = Blank(step.TargetVariable) ? $"PresentationFile{index}" : step.TargetVariable.Trim();
                     var node = Add(K.CreatePresentation, name, "", target);
-                    node.Bindings["Title"] = Blank(step.WordTitle) ? name : step.WordTitle.Trim();
-                    foreach (var (title, bullets) in step.Slides) node.Bindings[title] = bullets;
+                    node.Bindings["Title"] = ConditionExpression.Literal(Blank(step.WordTitle) ? name : step.WordTitle.Trim());
+                    foreach (var (title, bullets) in step.Slides) node.Bindings[title] = ConditionExpression.Literal(bullets);
                     Chain(node);
                     lastTarget = target;
                     break;
@@ -315,8 +315,8 @@ public static class OperationWizard
             case WizardOutputKind.WordDocument:
             {
                 var node = Add(K.CreateWord, "إنشاء مستند Word", "", "WordFile");
-                node.Bindings["Title"] = Blank(spec.WordTitle) ? spec.Name : spec.WordTitle.Trim();
-                node.Bindings["Body"] = spec.WordTemplate;
+                node.Bindings["Title"] = ConditionExpression.Literal(Blank(spec.WordTitle) ? spec.Name : spec.WordTitle.Trim());
+                node.Bindings["Body"] = ConditionExpression.Literal(spec.WordTemplate);
                 Chain(node);
                 Chain(Add(K.Return, "إرجاع مسار الملف", "[WordFile]", "Result"));
                 break;
@@ -324,8 +324,8 @@ public static class OperationWizard
             case WizardOutputKind.Presentation:
             {
                 var node = Add(K.CreatePresentation, "إنشاء عرض PowerPoint", "", "PresentationFile");
-                node.Bindings["Title"] = Blank(spec.PresentationTitle) ? spec.Name : spec.PresentationTitle.Trim();
-                foreach (var (title, bullets) in spec.Slides) node.Bindings[title] = bullets;
+                node.Bindings["Title"] = ConditionExpression.Literal(Blank(spec.PresentationTitle) ? spec.Name : spec.PresentationTitle.Trim());
+                foreach (var (title, bullets) in spec.Slides) node.Bindings[title] = ConditionExpression.Literal(bullets);
                 Chain(node);
                 Chain(Add(K.Return, "إرجاع مسار الملف", "[PresentationFile]", "Result"));
                 break;

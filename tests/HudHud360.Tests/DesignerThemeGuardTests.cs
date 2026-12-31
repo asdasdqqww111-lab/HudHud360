@@ -132,14 +132,14 @@ public sealed class DesignerThemeGuardTests
     }
 
     [Fact]
-    public void Settings_toggles_rewrite_factory_colours_only_on_a_real_mode_switch()
+    public void Settings_toggles_switch_mode_without_rewriting_saved_colours()
     {
+        // The toggles must go through AppearancePrefs.SwitchMode (remembers polarity per mode, preserves
+        // identity customizations) and must never copy factory colours over the saved customization again.
         var region = Between(ManagerVm, "private void ApplyAppearanceMode()", "[RelayCommand]");
-        Assert.Contains("prefs.Mode != AppearanceMode.Custom", region);
-        Assert.Contains("if (prefs.Mode != mode)", region);
-        Assert.True(region.IndexOf("if (prefs.Mode != mode)", StringComparison.Ordinal)
-                    < region.IndexOf("CopyColorsFrom", StringComparison.Ordinal),
-            "CopyColorsFrom must stay behind the mode-change guard");
+        Assert.Contains("prefs.SwitchMode(mode)", region);
+        Assert.Contains("ApplyAppearance(prefs)", region);
+        Assert.DoesNotContain("CopyColorsFrom", region);
     }
 
     [Fact]

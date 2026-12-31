@@ -235,15 +235,17 @@ public sealed class FormSystemTests
     [Fact]
     public void Publisher_diff_reports_changes_and_empty_when_same()
     {
-        var (_, t) = NewTable(("A", FieldType.ShortText), ("B", FieldType.ShortText));
-        var a = NewForm(t, "Name", "A");
-        var b = NewForm(t, "Name", "B");
+        var (_, t) = NewTable(("A", FieldType.ShortText), ("B", FieldType.ShortText), ("C", FieldType.ShortText));
+        var a = NewForm(t, "Name", "A", "B");
+        var b = NewForm(t, "Name", "A", "B", "C");
         FF(b, t, "B").Label = "بي";
         FF(b, t, "B").Hidden = true;
+        FF(b, t, "C").Label = "سي";
         var lines = FormPublisher.Diff(a, b);
-        Assert.Contains(lines, l => l.Contains("مضاف"));
-        Assert.Contains(lines, l => l.Contains("محذوف"));
+        Assert.Contains(lines, l => l.Contains("مضاف") && l.Contains("سي"));
         Assert.Contains(lines, l => l.Contains("بي") && l.Contains("مخفي"));
+        var shrunk = NewForm(t, "Name", "A");
+        Assert.Contains(FormPublisher.Diff(b, shrunk), l => l.Contains("محذوف"));
         Assert.Empty(FormPublisher.Diff(a, Json.DeepClone(a)));
     }
 

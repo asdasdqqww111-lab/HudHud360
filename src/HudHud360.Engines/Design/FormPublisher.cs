@@ -30,7 +30,7 @@ public static class FormPublisher
         var bFields = b.AllFields.GroupBy(x => x.FieldId).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         foreach (var (id, bf) in bFields)
         {
-            if (!aFields.TryGetValue(id, out var af)) { lines.Add($"حقل مضاف: {bf.FieldId}"); continue; }
+            if (!aFields.TryGetValue(id, out var af)) { lines.Add($"حقل مضاف: {Label(bf)}"); continue; }
             if (af.Label != bf.Label) lines.Add($"تغيّرت التسمية: {Label(bf)}");
             if (af.Hidden != bf.Hidden) lines.Add($"تغيّر الإخفاء: {Label(bf)} {(bf.Hidden ? "مخفي" : "ظاهر")}");
             if (af.ReadOnly != bf.ReadOnly) lines.Add($"تغيّرت القراءة فقط: {Label(bf)} {(bf.ReadOnly ? "للقراءة فقط" : "قابل للتحرير")}");

@@ -398,5 +398,6 @@
   "لا توجد سجلات لعرضها": "No records to display",
   "تبديل كثافة الصفوف": "Toggle row density",
   "🔍 بحث في الجدول": "Search table",
-  "فتح خارجي": "Open externally"
+  "فتح خارجي": "Open externally",
+  "حقول إلزامية شرطياً فارغة: ": "Conditionally required fields are empty: "
 }

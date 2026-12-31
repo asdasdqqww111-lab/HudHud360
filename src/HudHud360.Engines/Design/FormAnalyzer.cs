@@ -40,6 +40,7 @@ public static class FormAnalyzer
             return;
         }
         var unknown = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (ast is null) return;
         foreach (var name in CollectVariables(ast))
         {
             if (!knownNames.Contains(name) && !knownIds.Contains(name)) unknown.Add(name);

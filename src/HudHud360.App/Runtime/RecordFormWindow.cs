@@ -310,12 +310,12 @@ public sealed class RecordFormPanel : DockPanel
         for (int i = 0; i < _focusOrder.Count; i++)
         {
             var name = _focusOrder[i];
-            if (_rows.TryGetValue(name, out var row)) row.TabIndex = i + 1;
+            if (_rows.TryGetValue(name, out var row) && row is Control rowControl) rowControl.TabIndex = i + 1;
             if (_editors.TryGetValue(name, out var ed) && ed.Element is Control c) c.TabIndex = i + 1;
         }
         int tail = _focusOrder.Count + 1000;
         foreach (var (name, row) in _rows)
-            if (IndexInOrder(name) < 0) row.TabIndex = tail++;
+            if (IndexInOrder(name) < 0 && row is Control rowControl) rowControl.TabIndex = tail++;
     }
 
     private int IndexInOrder(string name)

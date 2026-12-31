@@ -1,0 +1,82 @@
+# HudHud 360 v1.2.x release build on CircleCI (free plan, Windows VM).
+#
+# Why CircleCI: the Free plan includes 30,000 credits/month with no credit card,
+# Windows machine executors are included, and private repositories can spend
+# those free credits. This pipeline runs ONLY on version tags (vX.Y.Z), so
+# ordinary pushes never consume credits. It mirrors the GitHub release
+# pipeline exactly: scripts/publish.ps1 (tests gate -> publish -> portable +
+# installer zips + checksums) followed by the Inno Setup compile.
+#
+# Artifacts land in the `release/` folder and are downloadable from the
+# CircleCI web UI (works from a phone browser).
+
+version: 2.1
+
+jobs:
+  build-release:
+    machine:
+      image: 'windows-server-2022-gui:current'
+      resource_class: windows.medium
+    shell: powershell.exe -ExecutionPolicy Bypass
+    steps:
+      - checkout
+      - run:
+          name: Install .NET 10 SDK and build release packages (tests gate included in publish.ps1)
+          command: |
+            $ErrorActionPreference = 'Stop'
+
+            # --- .NET 10 SDK (the image ships older SDKs) ---
+            $dotnetDir = Join-Path $env:USERPROFILE ".dotnet10"
+            if (-not (Test-Path (Join-Path $dotnetDir "dotnet.exe"))) {
+              Invoke-WebRequest https://dot.net/v1/dotnet-install.ps1 -OutFile "$env:TEMP\dotnet-install.ps1"
+              & "$env:TEMP\dotnet-install.ps1" -Channel 10.0 -InstallDir $dotnetDir
+              if ($LASTEXITCODE -ne 0) { throw "dotnet-install failed: $LASTEXITCODE" }
+            }
+            $env:PATH = "$dotnetDir;$env:PATH"
+            dotnet --info
+
+            # --- python shim: publish.ps1 calls `python` for gen-notices.py ---
+            if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
+              $pyExe = Get-ChildItem "C:\Program Files\Python3*\python.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+              if ($pyExe) { $env:PATH = "$($pyExe.DirectoryName);$env:PATH" }
+            }
+            python --version
+
+            # --- full package pipeline: tests -> publish -> portable/setup zips + checksums ---
+            ./scripts/publish.ps1
+            if ($LASTEXITCODE) { throw "publish.ps1 reported failure: $LASTEXITCODE" }
+
+            # --- Inno Setup installer (same flags as release-packages.yml) ---
+            choco install innosetup -y --no-progress
+            $ver = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+            $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+            if (-not (Test-Path $iscc)) {
+              $found = Get-ChildItem "C:\Program Files*" -Recurse -Filter "ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+              if ($found) { $iscc = $found.FullName }
+            }
+            if (-not (Test-Path $iscc)) { throw "ISCC.exe not found after innosetup install" }
+            $pubDir = Join-Path $PWD "artifacts\publish\HudHud360"
+            if (-not (Test-Path $pubDir)) { throw "Publish output not found: $pubDir" }
+            & $iscc "/DAppVersion=$ver" "/DPublishDir=$pubDir" "installer\HudHud360.iss"
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed: $LASTEXITCODE" }
+            $exe = Get-ChildItem -Path $PWD -Recurse -Filter "HudHud360-$ver-setup.exe" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notlike "*\release\*" } | Select-Object -First 1
+            if (-not $exe) { throw "Inno Setup output HudHud360-$ver-setup.exe not found" }
+            $dest = Join-Path $PWD "release\$($exe.Name)"
+            Copy-Item $exe.FullName $dest -Force
+            $hash = (Get-FileHash $dest -Algorithm SHA256).Hash
+            "$hash  $($exe.Name)" | Add-Content (Join-Path $PWD "release\checksums-$ver.txt")
+            Write-Host "Inno installer: $($exe.Name) SHA256=$hash"
+            Get-ChildItem release | Format-Table Name, Length -AutoSize
+      - store_artifacts:
+          path: release
+          destination: release
+
+workflows:
+  release-tags-only:
+    jobs:
+      - build-release:
+          filters:
+            tags:
+              only: /^v\d+\.\d+\.\d+$/
+            branches:
+              ignore: /.*/

@@ -422,7 +422,7 @@ public static class AppearanceStore
     private static string SafeFileName(string name)
     {
         var bad = Path.GetInvalidFileNameChars();
-        var cleaned = new string(name.Select(ch => bad.Contains(ch) ? '_' : ch)).Trim().TrimEnd('.');
+        var cleaned = new string(name.Select(ch => bad.Contains(ch) ? '_' : ch).ToArray()).Trim().TrimEnd('.');
         if (cleaned.Length > 60) cleaned = cleaned[..60];
         return string.IsNullOrWhiteSpace(cleaned) ? "theme" : cleaned;
     }

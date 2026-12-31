@@ -5,6 +5,7 @@ using System.IO;
 using System.Windows.Automation;
 using System.Windows.Media;
 using HudHud360.App.Infrastructure;
+using HudHud360.Core.Common;
 using HudHud360.Domain.Ui;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -48,7 +49,7 @@ public sealed class AppearanceWindow : HhWindow
     // ------------------------------------------------------------------ construction
 
     public AppearanceWindow(string root)
-        : base("تخصيص المظهر والواجهة — HudHud 360", 1340, 840)
+        : base("تخصيص المظهر والواجهة — " + Brand.Name, 1340, 840)
     {
         _root = root;
         _themeService = AppHost.Services.GetRequiredService<ThemeService>();
@@ -245,7 +246,7 @@ public sealed class AppearanceWindow : HhWindow
         _saved = _draft.Clone();
         ApplyDraftOnly();
         SyncLegacySettings();
-        SetStatus("تم حفظ تخصيص المظهر على هذا الجهاز. سيُستعاد تلقائيًا عند تشغيل HudHud 360.");
+        SetStatus("تم حفظ تخصيص المظهر على هذا الجهاز. سيُستعاد تلقائيًا عند تشغيل " + Brand.Name + ".");
         Ui.Info("تم حفظ تخصيص المظهر بنجاح. سيُستعاد تلقائيًا عند كل تشغيل للمنصة.", "تخصيص المظهر");
     }
 
@@ -822,7 +823,7 @@ public sealed class AppearanceWindow : HhWindow
             SetStatus("استُوردت إعدادات المظهر في المعاينة الحية. طبّق ثم احفظ لاعتمادها.");
             Ui.Info("تم استيراد إعدادات المظهر بنجاح. راجع المعاينة ثم اضغط «تطبيق» و«حفظ».", "استيراد");
         }
-        catch (Exception ex) { Ui.Error("تعذر استيراد الملف. تأكد أنه ملف سمة HudHud 360 سليم:\n" + ex.Message, "استيراد"); }
+        catch (Exception ex) { Ui.Error("تعذر استيراد الملف. تأكد أنه ملف سمة " + Brand.Name + " سليم:\n" + ex.Message, "استيراد"); }
     }
 
     private UIElement BuildRestore()
@@ -1020,7 +1021,7 @@ public sealed class AppearanceWindow : HhWindow
             TextBlock Txt(string text, double size, Rgb color, bool bold = false) => new()
             {
                 Text = text,
-                FontSize = Math.Max(11, size),
+                FontSize = Math.Max(Ui.MinFontSize, size),
                 FontFamily = font,
                 FontWeight = bold ? FontWeights.SemiBold : weight,
                 Foreground = Brush(color),
@@ -1053,7 +1054,7 @@ public sealed class AppearanceWindow : HhWindow
                 Background = Brush(palette.Surface2),
                 CornerRadius = new CornerRadius(radius, radius, 0, 0),
                 Padding = new Thickness(10, 5, 10, 5),
-                Child = Txt("🪟 نافذة رئيسية — HudHud 360", body * 1.05, palette.Text, true)
+                Child = Txt("🪟 نافذة رئيسية — " + Brand.Name, body * 1.05, palette.Text, true)
             };
             root.Children.Add(chrome);
             var mainGrid = new Grid();
@@ -1073,9 +1074,9 @@ public sealed class AppearanceWindow : HhWindow
                     CornerRadius = new CornerRadius(radius * 0.6),
                     Padding = new Thickness(8, 5, 8, 5),
                     Margin = new Thickness(4, 2, 4, 2),
-                    Child = Txt($"{icon} {labelText}", Math.Max(11, body * 0.95 * effective.IconScale), selected ? palette.SelectionText : palette.Text)
+                    Child = Txt($"{icon} {labelText}", Math.Max(Ui.MinFontSize, body * 0.95 * effective.IconScale), selected ? palette.SelectionText : palette.Text)
                 };
-                if (icon == "🎨") item.Child = Txt($"{icon} {labelText}", Math.Max(11, iconSize), selected ? palette.SelectionText : palette.Text);
+                if (icon == "🎨") item.Child = Txt($"{icon} {labelText}", Math.Max(Ui.MinFontSize, iconSize), selected ? palette.SelectionText : palette.Text);
                 sidebar.Children.Add(item);
             }
             Grid.SetColumn(sidebar, 0);

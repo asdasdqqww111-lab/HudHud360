@@ -55,6 +55,10 @@
     <sys:Double x:Key="Hh.SectionSize">16</sys:Double>
     <sys:Double x:Key="Hh.CardTitleSize">16</sys:Double>
     <sys:Double x:Key="Hh.BodySize">14</sys:Double>
+    <sys:Boolean x:Key="Hh.MotionEnabled">True</sys:Boolean>
+    <sys:Double x:Key="Hh.MotionSpeed">1</sys:Double>
+    <sys:Double x:Key="Hh.IconScale">1</sys:Double>
+    <sys:Double x:Key="Hh.SidebarWidth">240</sys:Double>
     <sys:Double x:Key="Hh.SmallSize">13</sys:Double>
     <sys:Double x:Key="Hh.LabelSize">13</sys:Double>
     <sys:Double x:Key="Hh.InputSize">14</sys:Double>

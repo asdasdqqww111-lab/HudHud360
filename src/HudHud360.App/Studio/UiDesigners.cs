@@ -5,6 +5,8 @@ using HudHud360.Core.Common;
 using HudHud360.Domain.Data;
 using HudHud360.Domain.Ui;
 using HudHud360.Engines.Design;
+using HudHud360.App.Runtime;
+using HudHud360.Engines.System;
 
 namespace HudHud360.App.Studio;
 
@@ -32,7 +34,8 @@ public sealed class FormsDesigner : IStudioSection
         var tools = new WrapPanel();
         foreach (var (t, a, tip) in new (string, Action, string)[] {
             ("＋ قسم", AddSection, "إضافة قسم"), ("＋ حقول", AddFields, "إضافة حقول من الجدول إلى القسم المحدد"), ("▲", () => Move(-1), "لأعلى"), ("▼", () => Move(1), "لأسفل"),
-            ("⇄ نقل لقسم", MoveToSection, "نقل الحقل إلى قسم آخر"), ("🗑", RemoveSelected, "إزالة من النموذج (لا يحذف الحقل من الجدول)") })
+            ("⇄ نقل لقسم", MoveToSection, "نقل الحقل إلى قسم آخر"), ("🗑", RemoveSelected, "إزالة من النموذج (لا يحذف الحقل من الجدول)"),
+            ("👁 معاينة", Preview, "معاينة تشغيلية حقيقية داخل المصمم (دون حفظ بيانات)"), ("🔍 فحص", AnalyzeDialog, "فحص سلامة التصميم"), ("🚀 نشر إصدار", Publish, "حفظ نسخة مجمّدة مرقّمة من التصميم الحالي"), ("🕘 الإصدارات", VersionsDialog, "عرض إصدارات النموذج واستعادتها ومقارنتها") })
         { var b = Ui.Btn(t, a, tooltip: tip); b.Margin = new Thickness(0, 0, 4, 4); tools.Children.Add(b); }
         var center = new DockPanel();
         var head = new StackPanel { Children = { _formProps, Ui.Text("الأقسام والحقول", 15, bold: true), tools } };
@@ -107,7 +110,12 @@ public sealed class FormsDesigner : IStudioSection
         _formProps.Children.Add(Ui.Text($"الجدول: {t.DisplayName}", 12, muted: true));
         _formProps.Children.Add(Ui.Row(
             Kit.Check(_w, "السماح بحفظ مسودة", () => f.AllowDrafts, v => f.AllowDrafts = v),
-            Kit.Check(_w, "عرض المرفقات", () => f.ShowAttachments, v => f.ShowAttachments = v)));
+            Kit.Check(_w, "عرض المرفقات", () => f.ShowAttachments, v => f.ShowAttachments = v),
+            Kit.Check(_w, "مفعّل (يُستخدم كافتراضي عند التشغيل)", () => f.Enabled, v => f.Enabled = v)));
+        _formProps.Children.Add(Ui.Row(
+            Kit.Row("سلوك Enter", Kit.Combo(_w, "سلوك Enter في النموذج", [(FormEnterBehavior.NextField, "التالي"), (FormEnterBehavior.Stay, "ثابت"), (FormEnterBehavior.Wrap, "يلتف للأول")], () => f.EnterBehavior, v => f.EnterBehavior = v), "لا يحفظ Enter السجل أبداً؛ الحفظ بزر أو Ctrl+S."),
+            Kit.Row("الكثافة", Kit.Combo(_w, "كثافة العرض", [(FormDensity.Comfortable, "مريحة"), (FormDensity.Compact, "مدمجة")], () => f.Density, v => f.Density = v))));
+        _formProps.Children.Add(Kit.Row("خلفية النموذج", Kit.Text(_w, "خلفية النموذج", () => f.Background, v => f.Background = v, after: Build), "لون #RRGGBB أو اسم مورد سمة مثل Hh.Surface — فارغ = الافتراضي."));
         _formProps.Children.Add(Kit.Row("خطوات المعالج (أسماء مفصولة بفواصل، فارغ = بدون خطوات)", Kit.Text(_w, "خطوات النموذج", () => string.Join("، ", f.Steps), v =>
             f.Steps = (v ?? "").Split([',', '،'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList(), after: Build), "كل قسم يحدد رقم خطوته من خصائصه."));
         var childRels = _w.Design.Relations.Where(r => r.FromTableId == t.Id && r.Type != RelationType.OneToOne).ToList();
@@ -245,6 +253,11 @@ public sealed class FormsDesigner : IStudioSection
                 _inspector.Children.Add(Kit.Check(_w, "إكمال تلقائي من القيم السابقة", () => ff.AutoComplete, v => ff.AutoComplete = v));
                 _inspector.Children.Add(Kit.Row("قيمة افتراضية في هذا النموذج", Kit.Text(_w, "قيمة افتراضية", () => ff.DefaultValue, v => ff.DefaultValue = v), "ثابتة أو تعبير يبدأ بـ ="));
                 _inspector.Children.Add(Kit.Row("يظهر فقط إذا", Expr("شرط ظهور الحقل", () => ff.VisibleWhen, v => ff.VisibleWhen = v)));
+                _inspector.Children.Add(Kit.Row("يُفعّل فقط إذا", Expr("شرط تفعيل الحقل", () => ff.EnabledWhen, v => ff.EnabledWhen = v), "عند عدم تحقق الشرط يصبح الحقل للقراءة فقط."));
+                _inspector.Children.Add(Kit.Row("إلزامي فقط إذا", Expr("شرط إلزامية الحقل", () => ff.RequiredWhen, v => ff.RequiredWhen = v), "يظهر نجمة ويُمنع الحفظ أثناء تحقق الشرط."));
+                _inspector.Children.Add(Kit.Row("تعليمات تحت الحقل", Kit.Text(_w, "تعليمات الحقل في النموذج", () => ff.HelpText, v => ff.HelpText = v), "فارغ = تعليمات الحقل من الجدول."));
+                _inspector.Children.Add(Kit.Row("ترتيب التبويب (0 = تلقائي)", Kit.Number(_w, "ترتيب تبويب الحقل", () => ff.TabIndex, v => ff.TabIndex = (int)Math.Clamp(v ?? 0, 0, 9999))));
+                _inspector.Children.Add(Kit.Row("سلوك Enter للحقل", Kit.Combo(_w, "سلوك Enter للحقل", [(FormFieldEnterBehavior.Inherit, "حسب النموذج"), (FormFieldEnterBehavior.NextField, "التالي"), (FormFieldEnterBehavior.Stay, "ثابت"), (FormFieldEnterBehavior.Wrap, "يلتف للأول")], () => ff.EnterBehavior, v => ff.EnterBehavior = v)));
                 break;
             default:
                 _inspector.Children.Add(Ui.Text("اختر قسماً أو حقلاً لتعديل خصائصه.", 13, muted: true, wrap: true));
@@ -252,11 +265,94 @@ public sealed class FormsDesigner : IStudioSection
         }
     }
 
+    /// <summary>Real run-mode preview inside the designer: the actual RecordFormPanel with saving disabled.</summary>
+    private void Preview()
+    {
+        if (Form is not { } f || Table is not { } t) return;
+        new FormPreviewWindow(_w.S, t, f).ShowDialog();
+    }
+
+    private void AnalyzeDialog()
+    {
+        if (Form is not { } f || Table is not { } t) return;
+        var r = FormAnalyzer.Analyze(f, t);
+        var text = r.Issues.Count == 0 ? "النموذج سليم: لا توجد ملاحظات." :
+            string.Join("\n", r.Issues.Select(i => (i.Severity == FormIssueSeverity.Error ? "⛔ خطأ: " : "⚠ تنبيه: ") + i.Message));
+        Ui.Info(text, $"فحص النموذج — {r.Errors.Count} خطأ، {r.Warnings.Count} تنبيه");
+    }
+
+    private void Publish()
+    {
+        if (Form is not { } f || Table is not { } t) return;
+        var analysis = FormAnalyzer.Analyze(f, t);
+        if (analysis.HasErrors)
+        {
+            Ui.Info("لا يمكن نشر الإصدار قبل إصلاح الأخطاء:\n" + string.Join("\n", analysis.Errors.Select(e => "• " + e.Message)), "أخطاء تمنع النشر");
+            return;
+        }
+        var note = Ui.Prompt("نشر إصدار نموذج", "ملاحظة الإصدار (اختياري، وإلغاء = بدون ملاحظة):");
+        _w.Change("نشر إصدار نموذج", () => FormPublisher.Publish(_w.Design.FormVersions, f, _w.S.User.UserName, note));
+        var version = _w.Design.FormVersions.Where(v => v.FormId == f.Id).Select(v => v.Version).DefaultIfEmpty(0).Max();
+        Ui.Info($"تم نشر الإصدار رقم {version} من النموذج «{f}». التصميم الحالي يبقى قابلاً للتعديل كمسودة.", "نشر إصدار");
+    }
+
+    private void VersionsDialog()
+    {
+        if (Form is not { } f) return;
+        var mine = _w.Design.FormVersions.Where(v => v.FormId == f.Id).OrderByDescending(v => v.Version).ToList();
+        if (mine.Count == 0)
+        {
+            Ui.Info("لا توجد إصدارات منشورة لهذا النموذج بعد.\nاستخدم «🚀 نشر إصدار» لحفظ نسخة مجمّدة مرقّمة من التصميم الحالي.", "إصدارات النموذج");
+            return;
+        }
+        var pick = Ui.Choose("إصدارات النموذج", "اختر إصداراً:", mine,
+            v => $"إصدار {v.Version} — {v.PublishedAt:yyyy-MM-dd HH:mm} — {v.PublishedBy}{(string.IsNullOrWhiteSpace(v.Note) ? "" : " — " + v.Note)}");
+        if (pick is null) return;
+        var act = Ui.Choose("إصدار النموذج", "ماذا تفعل بهذا الإصدار؟", ["استعادة كتصميم حالي (مسودة)", "مقارنة مع التصميم الحالي", "إلغاء"]);
+        if (act is null || act == "إلغاء") return;
+        if (act.StartsWith("مقارنة"))
+        {
+            var lines = FormPublisher.Diff(f, pick.Snapshot);
+            Ui.Info(lines.Count == 0 ? "لا توجد فروق بين هذا الإصدار والتصميم الحالي." : string.Join("\n", lines), $"مقارنة إصدار {pick.Version} بالتصميم الحالي");
+            return;
+        }
+        if (!Ui.Confirm($"استعادة إصدار {pick.Version} كتصميم حالي؟\nسيُستبدل التصميم الحالي بالكامل (يمكن التراجع بـ Ctrl+Z، والإصدارات المنشورة لا تتأثر).", "استعادة إصدار", yes: "استعادة"))
+            return;
+        var restored = FormPublisher.Restore(pick);
+        var formId = f.Id;
+        _w.Change("استعادة إصدار نموذج", () =>
+        {
+            var i = _w.Design.Forms.FindIndex(x => x.Id == formId);
+            if (i >= 0) _w.Design.Forms[i] = restored; else _w.Design.Forms.Add(restored);
+        });
+        _selected = null;
+        Build();
+    }
+
     private TextBox Expr(string what, Func<string?> get, Action<string?> set) => Kit.Text(_w, what, get, v =>
     {
         if (v is not null && !Core.Expressions.ExpressionParser.TryParse(v.TrimStart('='), out _, out var err)) throw new HudHudException(ErrorCategory.Validation, "خطأ في التعبير: " + err);
         set(v);
     }, ltr: true, after: Build);
+}
+
+/// <summary>Design-mode preview window: hosts a real <see cref="RecordFormPanel"/> for a new record
+/// with saving disabled, so typing, Enter navigation and live rules can be tried safely.</summary>
+public sealed class FormPreviewWindow : HhWindow
+{
+    public FormPreviewWindow(SystemSession s, TableDef t, FormDef f)
+        : base("معاينة النموذج", Math.Max(560, (f.Width > 0 ? f.Width : 640) + 80), 720, false)
+    {
+        var panel = new RecordFormPanel(s, t, null, f, null, null, embedded: true, preview: true);
+        Title = panel.Caption + " — معاينة (لا تحفظ)";
+        var dock = new DockPanel();
+        var note = Ui.Text("وضع المعاينة داخل المصمم: جرّب الكتابة، التنقل بـ Enter، والحقول الشرطية. أزرار الحفظ معطّلة هنا حتى لا تُكتب بيانات حقيقية أثناء التصميم.", 12, muted: true, wrap: true);
+        note.Margin = new Thickness(12, 8, 12, 4);
+        DockPanel.SetDock(note, Dock.Top);
+        dock.Children.Add(note);
+        dock.Children.Add(panel);
+        Content = dock;
+    }
 }
 
 // ============================================================================ Navigation

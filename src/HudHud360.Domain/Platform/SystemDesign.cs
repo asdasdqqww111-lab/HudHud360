@@ -16,6 +16,8 @@ public sealed class SystemDesign
     public List<RelationDef> Relations { get; set; } = [];
     public List<ScreenDef> Screens { get; set; } = [];
     public List<FormDef> Forms { get; set; } = [];
+    /// <summary>Published form-design snapshots (see FormPublisher). Empty for legacy systems; the live Forms remain the editable drafts.</summary>
+    public List<FormVersionSnapshot> FormVersions { get; set; } = [];
     public List<RuleDef> Rules { get; set; } = [];
     public List<WorkflowDef> Workflows { get; set; } = [];
     public List<ReportDef> Reports { get; set; } = [];

@@ -39,7 +39,7 @@ public sealed class RecordGrid : DockPanel
     public event Action<long?>? SelectedChanged;
     public long? SelectedId => (_grid.SelectedItem as Dictionary<string, object?>)?.TryGetValue(SystemColumns.Id, out var v) == true ? Convert.ToInt64(v) : null;
     public IReadOnlyList<long> SelectedIds => _grid.SelectedItems.OfType<Dictionary<string, object?>>().Select(r => Convert.ToInt64(r[SystemColumns.Id])).ToList();
-    private FormDef? Form => _def?.Prop(PropKeys.FormId) is { } fid ? _s.Sys.Context.Design.Forms.FirstOrDefault(f => f.Id == fid) : _s.Sys.Context.Design.Forms.FirstOrDefault(f => f.TableId == Table.Id);
+    private FormDef? Form => _def?.Prop(PropKeys.FormId) is { } fid ? _s.Sys.Context.Design.Forms.FirstOrDefault(f => f.Id == fid) : _s.Sys.Context.Design.Forms.Where(f => f.TableId == Table.Id).OrderByDescending(f => f.Enabled).FirstOrDefault();
 
     public RecordGrid(SystemSession s, TableDef table, ComponentDef? def, IActionHost? host, bool toolbar = true)
     {

@@ -666,7 +666,7 @@ public sealed partial class ScreenView
     {
         var form = c.Prop(PropKeys.FormId) is { } fid ? _s.Sys.Context.Design.Form(fid) : null;
         var t = (form is not null ? _s.Sys.Context.Design.Table(form.TableId) : TableOf(c)) ?? throw Invalid("حدد النموذج أو الجدول لهذا المكوّن.");
-        form ??= _s.Sys.Context.Design.Forms.FirstOrDefault(f => f.TableId == t.Id);
+        form ??= _s.Sys.Context.Design.Forms.Where(f => f.TableId == t.Id).OrderByDescending(f => f.Enabled).FirstOrDefault();
         if (!_s.User.Can(t.Id, TablePermission.View)) throw new HudHud360.Core.Common.HudHudException(HudHud360.Core.Common.ErrorCategory.Permission, $"لا تملك صلاحية عرض «{t.DisplayName}».");
         long? initial = Values.TryNumber(Eval(c.Prop(PropKeys.Value)), out var n) ? (long)n : null;
         var panel = new RecordFormPanel(_s, t, initial, form, null, _host, embedded: true);

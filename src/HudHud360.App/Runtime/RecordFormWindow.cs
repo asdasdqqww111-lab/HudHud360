@@ -11,6 +11,9 @@ using HudHud360.Domain.Ui;
 using HudHud360.Engines.Actions;
 using HudHud360.Engines.Records;
 using HudHud360.Engines.System;
+using HudHud360.Engines.Design;
+using System.Windows.Input;
+using System.Windows.Media;
 
 namespace HudHud360.App.Runtime;
 
@@ -24,6 +27,7 @@ public sealed class RecordFormPanel : DockPanel
     private readonly FormDef? _form;
     private readonly IActionHost? _host;
     private readonly bool _embedded;
+    private readonly bool _preview;
     private long? _id;
     private readonly Dictionary<string, FieldEditor> _editors = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, FrameworkElement> _rows = new(StringComparer.OrdinalIgnoreCase);
@@ -31,6 +35,11 @@ public sealed class RecordFormPanel : DockPanel
     private readonly TextBlock _messages = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 4) };
     private readonly IDictionary<string, object?>? _defaults;
     private bool _dirty, _loading;
+    private FormConditionState? _formConditions;
+    private IReadOnlyList<string> _focusOrder = [];
+    private readonly Dictionary<string, bool> _baseReadOnly = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, FormFieldDef> _formFields = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, GroupBox> _sectionBoxes = new(StringComparer.OrdinalIgnoreCase);
     public long? RecordId => _id;
     public TableDef Table => _t;
     public bool IsDirty => _dirty;
@@ -40,9 +49,9 @@ public sealed class RecordFormPanel : DockPanel
     public event Action? CloseRequested;
     public event Action<string>? TitleChanged;
 
-    public RecordFormPanel(SystemSession s, TableDef t, long? id, FormDef? form, IDictionary<string, object?>? defaults, IActionHost? host, bool embedded = false)
+    public RecordFormPanel(SystemSession s, TableDef t, long? id, FormDef? form, IDictionary<string, object?>? defaults, IActionHost? host, bool embedded = false, bool preview = false)
     {
-        _s = s; _t = t; _form = form; _id = id; _defaults = defaults; _host = host; _embedded = embedded;
+        _s = s; _t = t; _form = form; _id = id; _defaults = defaults; _host = host; _embedded = embedded; _preview = preview;
         _messages.SetResourceReference(TextBlock.ForegroundProperty, "Hh.PrimaryText");
         Build();
         LoadValues();
@@ -54,7 +63,7 @@ public sealed class RecordFormPanel : DockPanel
     public void LoadRecord(long? id)
     {
         _id = id;
-        Children.Clear(); _editors.Clear(); _rows.Clear(); _labels.Clear();
+        Children.Clear(); _editors.Clear(); _rows.Clear(); _labels.Clear(); _baseReadOnly.Clear(); _formFields.Clear(); _sectionBoxes.Clear();
         Build(); LoadValues();
         TitleChanged?.Invoke(Caption);
     }
@@ -71,7 +80,13 @@ public sealed class RecordFormPanel : DockPanel
     private void Build()
     {
         var canEdit = _id is null ? _s.User.Can(_t.Id, TablePermission.Add) : _s.User.Can(_t.Id, TablePermission.Edit);
-        var body = new StackPanel { Margin = new Thickness(16, 10, 16, 10) };
+        var compact = _form?.Density == FormDensity.Compact;
+        var body = new StackPanel { Margin = compact ? new Thickness(12, 6, 12, 6) : new Thickness(16, 10, 16, 10) };
+        if (_form?.Background is { Length: > 0 } bg)
+        {
+            try { body.Background = bg.StartsWith('#') ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(bg)) : (Brush)FindResource(bg); }
+            catch (Exception) { /* an invalid background is ignored, never blocks the form */ }
+        }
         if (_messages.Parent is Panel oldPanel) oldPanel.Children.Remove(_messages);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(_messages, System.Windows.Automation.AutomationLiveSetting.Polite);
         body.Children.Add(_messages);
@@ -88,17 +103,22 @@ public sealed class RecordFormPanel : DockPanel
                 var access = _s.User.FieldAccessFor(_t.Id, f.Id);
                 if (access == FieldAccess.Hidden || f.Settings.HideInForms) continue;
                 var ed = new FieldEditor(_s, _t, f, ff?.Required ?? f.Required) { CurrentRecordId = _id };
-                ed.ReadOnly = !canEdit || access == FieldAccess.ReadOnly || (ff?.ReadOnly ?? false);
+                var baseRo = !canEdit || access == FieldAccess.ReadOnly || (ff?.ReadOnly ?? false);
+                ed.ReadOnly = baseRo;
+                _baseReadOnly[f.Name] = baseRo;
+                if (ff is not null) _formFields[f.Name] = ff;
                 ed.Changed += () => OnFieldChanged(f);
+                var capturedField = f; var capturedDef = ff;
+                ed.Element.PreviewKeyDown += (_, e) => OnEditorKeyDown(e, capturedField, capturedDef);
                 _editors[f.Name] = ed;
                 var required = ff?.Required ?? f.Required;
-                var label = new TextBlock { Text = (ff?.Label ?? f.DisplayName) + (required && !ed.Computed ? " *" : ""), Margin = new Thickness(0, 6, 0, 2), TextWrapping = TextWrapping.Wrap };
+                var label = new TextBlock { Text = (ff?.Label ?? f.DisplayName) + (required && !ed.Computed ? " *" : ""), Margin = new Thickness(0, compact ? 3 : 6, 0, compact ? 1 : 2), TextWrapping = TextWrapping.Wrap };
                 label.FontWeight = FontWeights.SemiBold;
                 System.Windows.Automation.AutomationProperties.SetLabeledBy(ed.Element, label);
                 System.Windows.Automation.AutomationProperties.SetIsRequiredForForm(ed.Element, required && !ed.Computed);
                 _labels[f.Name] = label;
-                var cell = new StackPanel { Margin = new Thickness(4, 0, 4, 2), Children = { label, ed.Element } };
-                if (f.Settings.HelpText is { } help) cell.Children.Add(Ui.Text(help, 11, muted: true, wrap: true));
+                var cell = new StackPanel { Margin = new Thickness(4, 0, 4, compact ? 1 : 2), Children = { label, ed.Element } };
+                if ((ff?.HelpText ?? f.Settings.HelpText) is { } help) cell.Children.Add(Ui.Text(help, 11, muted: true, wrap: true));
                 var span = Math.Clamp(ff?.ColumnSpan ?? (f.Type is FieldType.LongText or FieldType.RichText or FieldType.MultiChoice or FieldType.Signature ? cols : 1), 1, cols);
                 spans.Add(span);
                 grid.Children.Add(cell);
@@ -120,8 +140,11 @@ public sealed class RecordFormPanel : DockPanel
             Arrange(cols);
             grid.SizeChanged += (_, e) => { if (e.WidthChanged) Arrange(AdaptiveFields.Columns(cols, e.NewSize.Width)); };
             var box = new GroupBox { Header = sec.Title, Content = grid };
+            _sectionBoxes[sec.Id] = box;
             stepPanels[Math.Clamp(sec.Step, 0, stepPanels.Count - 1)].Children.Add(box);
         }
+        _focusOrder = FormFocusOrder.Compute(_form ?? EffectiveForm(), _t);
+        ApplyTabIndexes();
         if (steps.Count > 1)
         {
             var tabs = new TabControl();
@@ -138,8 +161,8 @@ public sealed class RecordFormPanel : DockPanel
         var drafts = Ui.Btn("المسودات", LoadDraft);
         var del = Ui.Btn("🗑 حذف", () => Ui.Run(Delete, "حذف السجل"), "Hh.DangerButton");
         var close = Ui.Btn(_embedded ? "جديد" : "إغلاق", () => { if (_embedded) { if (!_dirty || Ui.Confirm("تجاهل التغييرات غير المحفوظة؟")) LoadRecord(null); } else CloseRequested?.Invoke(); });
-        save.IsEnabled = saveNew.IsEnabled = canEdit;
-        draft.Visibility = drafts.Visibility = (_form?.AllowDrafts ?? true) && canEdit ? Visibility.Visible : Visibility.Collapsed;
+        save.IsEnabled = saveNew.IsEnabled = canEdit && !_preview;
+        draft.Visibility = drafts.Visibility = (_form?.AllowDrafts ?? true) && canEdit && !_preview ? Visibility.Visible : Visibility.Collapsed;
         del.Visibility = _id is not null && _s.User.Can(_t.Id, TablePermission.Delete) ? Visibility.Visible : Visibility.Collapsed;
         saveNew.Visibility = _id is null && !_embedded ? Visibility.Visible : Visibility.Collapsed;
         var bar = new DockPanel { Margin = new Thickness(12, 6, 12, 10) };
@@ -239,14 +262,20 @@ public sealed class RecordFormPanel : DockPanel
         var values = CurrentValues();
         if (_id is not null) values[SystemColumns.Id] = _id;
         var o = _s.Sys.Rules.Evaluate(_t, values, trigger, _s.User);
+        // form-local design conditions (VisibleWhen/EnabledWhen/RequiredWhen), evaluated live
+        _formConditions = _form is null ? null : FormConditions.Evaluate(_form, _t, values, _s.User.UserName, _s.User.RoleNames);
         foreach (var (name, ed) in _editors)
         {
             var f = ed.Field;
-            if (_rows.TryGetValue(name, out var row)) row.Visibility = o.IsHidden(f.Id) || o.IsHidden(f.Name) ? Visibility.Collapsed : Visibility.Visible;
-            if (o.IsDisabled(f.Id) || o.IsDisabled(f.Name)) ed.ReadOnly = true;
-            var req = o.Required.Contains(f.Id) || o.Required.Contains(f.Name) || f.Required;
+            var condHidden = _formConditions?.HiddenFields.Contains(f.Name) == true;
+            if (_rows.TryGetValue(name, out var row)) row.Visibility = condHidden || o.IsHidden(f.Id) || o.IsHidden(f.Name) ? Visibility.Collapsed : Visibility.Visible;
+            var baseRo = _baseReadOnly.TryGetValue(name, out var b) && b;
+            ed.ReadOnly = baseRo || o.IsDisabled(f.Id) || o.IsDisabled(f.Name) || _formConditions?.DisabledFields.Contains(f.Name) == true;
+            var req = o.Required.Contains(f.Id) || o.Required.Contains(f.Name) || f.Required || _formConditions?.RequiredFields.Contains(f.Name) == true;
             if (_labels.TryGetValue(name, out var l)) l.Text = l.Text.TrimEnd(' ', '*') + (req && !ed.Computed ? " *" : "");
         }
+        foreach (var (secId, box) in _sectionBoxes)
+            box.Visibility = _formConditions?.HiddenSections.Contains(secId) == true ? Visibility.Collapsed : Visibility.Visible;
         if (o.SetValues.Count > 0)
         {
             var wasLoading = _loading; _loading = true;
@@ -265,10 +294,117 @@ public sealed class RecordFormPanel : DockPanel
         _messages.Visibility = msgs.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    /// <summary>Ephemeral layout used when no FormDef exists (mirrors the table-field fallback in Layout()).</summary>
+    private FormDef EffectiveForm()
+    {
+        var form = new FormDef { TableId = _t.Id, EnterBehavior = FormEnterBehavior.NextField };
+        var section = new FormSection { Title = "البيانات", Columns = 2 };
+        foreach (var f in _t.OrderedFields)
+            section.Fields.Add(new FormFieldDef { FieldId = f.Id, ReadOnly = f.Type is FieldType.AutoNumber or FieldType.Calculated or FieldType.Formula });
+        form.Sections.Add(section);
+        return form;
+    }
+
+    private void ApplyTabIndexes()
+    {
+        for (int i = 0; i < _focusOrder.Count; i++)
+        {
+            var name = _focusOrder[i];
+            if (_rows.TryGetValue(name, out var row)) row.TabIndex = i + 1;
+            if (_editors.TryGetValue(name, out var ed) && ed.Element is Control c) c.TabIndex = i + 1;
+        }
+        int tail = _focusOrder.Count + 1000;
+        foreach (var (name, row) in _rows)
+            if (IndexInOrder(name) < 0) row.TabIndex = tail++;
+    }
+
+    private int IndexInOrder(string name)
+    {
+        for (int i = 0; i < _focusOrder.Count; i++)
+            if (string.Equals(_focusOrder[i], name, StringComparison.OrdinalIgnoreCase)) return i;
+        return -1;
+    }
+
+    /// <summary>Enter navigation (§7): advances within the explicit focus order; NEVER saves.
+    /// Multi-line editors keep their newline; an open combo-box keeps its selection; buttons keep their click.</summary>
+    private void OnEditorKeyDown(KeyEventArgs e, FieldDef field, FormFieldDef? ffDef)
+    {
+        if (e.Key != Key.Enter || Keyboard.Modifiers != ModifierKeys.None) return;
+        if (Keyboard.FocusedElement is Button) return;
+        if (_editors.TryGetValue(field.Name, out var self) && self.Element is ComboBox { IsDropDownOpen: true }) return;
+        var action = FormFocusOrder.Enter(_form ?? EffectiveForm(), ffDef, field, field.Name, _focusOrder);
+        switch (action)
+        {
+            case FormEnterAction.InsertNewline:
+                return; // the multi-line editor handles Enter itself
+            case FormEnterAction.Stay:
+                e.Handled = true;
+                return;
+            case FormEnterAction.MoveNext:
+                if (FocusNextField(field.Name)) e.Handled = true;
+                return;
+            case FormEnterAction.WrapToFirst:
+                if (FocusFirstField()) e.Handled = true;
+                return;
+        }
+    }
+
+    private bool FocusNextField(string current)
+    {
+        int i = IndexInOrder(current);
+        for (int k = i + 1; k < _focusOrder.Count; k++)
+            if (FocusField(_focusOrder[k])) return true;
+        return false;
+    }
+
+    private bool FocusFirstField()
+    {
+        foreach (var name in _focusOrder)
+            if (FocusField(name)) return true;
+        return false;
+    }
+
+    private bool FocusField(string name)
+    {
+        if (!_editors.TryGetValue(name, out var ed)) return false;
+        if (_rows.TryGetValue(name, out var row) && row.Visibility == Visibility.Collapsed) return false;
+        return FocusDeep(ed.Element);
+    }
+
+    private static bool FocusDeep(DependencyObject root)
+    {
+        var queue = new Queue<DependencyObject>();
+        queue.Enqueue(root);
+        while (queue.Count > 0)
+        {
+            var node = queue.Dequeue();
+            if (node is Control c && c.Focusable && c.IsEnabled)
+            {
+                c.Focus();
+                if (Keyboard.FocusedElement == c) return true;
+            }
+            int count = VisualTreeHelper.GetChildrenCount(node);
+            for (int i = 0; i < count; i++) queue.Enqueue(VisualTreeHelper.GetChild(node, i));
+        }
+        return false;
+    }
+
     /// <summary>Validates and saves. Throws on validation/permission errors (shown by the caller's error handler).</summary>
     public long Save(bool andNew = false)
     {
         var values = CurrentValues(commit: true);
+        // form-local conditional requirements (RequiredWhen): enforced here, service validation stays authoritative
+        if (_formConditions is { RequiredFields.Count: > 0 } cond)
+        {
+            var missing = cond.RequiredFields
+                .Where(name => !cond.HiddenFields.Contains(name))
+                .Where(name => !values.TryGetValue(name, out var v) || Values.IsEmpty(v))
+                .Select(name => _t.Field(name)?.DisplayName ?? name)
+                .ToList();
+            if (missing.Count > 0)
+                throw new Core.Common.HudHudException(Core.Common.ErrorCategory.Validation,
+                    "حقول إلزامية شرطياً فارغة: " + string.Join("، ", missing));
+        }
         var r = _s.Sys.Records.Save(_s.User, _t, _id, values, new SaveOptions { Source = "نموذج" + (_form is null ? "" : $": {_form}") });
         var pending = _editors.Values.SelectMany(e => e.PendingAttachments).ToList();
         if (pending.Count > 0) _s.Sys.Attachments.LinkToRecord(_s.User, pending, _t.Id, r.Id);
@@ -376,7 +512,7 @@ public sealed class RecordFormWindow : HhWindow, ISystemWindow
     public static long? Open(SystemSession s, TableDef t, long? id, FormDef? form, IDictionary<string, object?>? defaults = null, IActionHost? host = null)
     {
         s.User.Demand(t.Id, id is null ? TablePermission.Add : TablePermission.View, t.DisplayName);
-        form ??= s.Sys.Context.Design.Forms.FirstOrDefault(f => f.TableId == t.Id);
+        form ??= s.Sys.Context.Design.Forms.Where(f => f.TableId == t.Id).OrderByDescending(f => f.Enabled).FirstOrDefault();
         var w = new RecordFormWindow(s, t, id, form, defaults, host);
         w.ShowDialog();
         return w.SavedId;

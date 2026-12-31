@@ -12,6 +12,7 @@ using HudHud360.Domain.Platform;
 using HudHud360.Engines.Platform;
 using HudHud360.Engines.Templates;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace HudHud360.App.Manager;
 
@@ -609,8 +610,8 @@ public sealed partial class ManagerViewModel : ObservableObject
                 catch (Exception ex) { Ui.Error(ex.Message, "حفظ القالب"); }
                 finally
                 {
-                    try { P.DeleteSystem(AppHost.S, draft.SystemId, draftName, false); } catch { }
-                    if (discarded && materialized && customKey is not null) { try { P.DeleteTemplate(AppHost.S, customKey); } catch { } }
+                    try { P.DeleteSystem(AppHost.S, draft.SystemId, draftName, false); } catch (Exception ex) { AppHost.Log("Manager").LogWarning(ex, "تعذر تنظيف نظام مسودة تحرير القالب"); }
+                    if (discarded && materialized && customKey is not null) { try { P.DeleteTemplate(AppHost.S, customKey); } catch (Exception ex) { AppHost.Log("Manager").LogWarning(ex, "تعذر حذف قالب مخصص بعد حفظ تعديلات القالب"); } }
                     ReloadSystems();
                     ClearTemplateFilter(); RefreshSection();
                     if (savedItemId is not null)
@@ -625,7 +626,7 @@ public sealed partial class ManagerViewModel : ObservableObject
         }
         catch
         {
-            try { P.DeleteSystem(AppHost.S, draft.SystemId, draftName, false); } catch { }
+            try { P.DeleteSystem(AppHost.S, draft.SystemId, draftName, false); } catch (Exception ex) { AppHost.Log("Manager").LogWarning(ex, "تعذر تنظيف نظام مسودة تحرير القالب"); }
             throw;
         }
     }

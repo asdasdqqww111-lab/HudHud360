@@ -322,8 +322,9 @@ jobs:
           ($out | Select-Object -Last 6) | ForEach-Object { Write-Host $_ }
 
       - name: Upload packages and Office samples
+        id: upload-pkg
         if: always()
-        continue-on-error: true # evidence only; see TRX upload note above
+        continue-on-error: true # evidence only; see artifact verdict step below
         uses: actions/upload-artifact@v4
         with:
           retention-days: 5
@@ -335,3 +336,19 @@ jobs:
             artifacts/office-sample/**
             tests/HudHud360.Tests/TestResults/results.trx
           if-no-files-found: warn
+
+      - name: Artifact upload verdict (distinguished from build/test/package verdicts)
+        if: always()
+        shell: pwsh
+        run: |
+          $lines = @(
+            "### Artifact upload verdict (evidence only — not a build/test gate)",
+            "",
+            "| Artifact | Outcome |",
+            "|---|---|",
+            "| Test results (TRX) | `${{ steps.upload-trx.outcome }}` |",
+            "| Release packages + Office samples | `${{ steps.upload-pkg.outcome }}` |",
+            "",
+            "Build, Tests and Packaging have their own step verdicts above. An upload failure (e.g. account storage quota) stays visible here and in the step annotations; it never masks them and is never reported as success."
+          )
+          ($lines -join "`n") | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8

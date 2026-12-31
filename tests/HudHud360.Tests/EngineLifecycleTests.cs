@@ -1,4 +1,5 @@
 using HudHud360.Core.Expressions;
+using HudHud360.Data.Schema;
 using HudHud360.Domain.Data;
 using HudHud360.Engines.Templates;
 using HudHud360.Engines.Workflow;
@@ -108,5 +109,25 @@ public sealed class EngineLifecycleTests : IDisposable
 
         sys.Dispose();
         Assert.Equal(0, sched.TickSafe()); // even after the system itself was released
+    }
+
+    // ================================================================== EL05 every template: open/close/reopen
+    [Fact]
+    public void EL05_All_Templates_Open_Close_Reopen_Safely()
+    {
+        foreach (var tpl in TemplateCatalog.All)
+        {
+            var (info, sys, _) = _env.NewSystem("اختبار حياة " + tpl.Id, tpl.Id);
+            var tableCount = sys.Context.Design.Tables.Count;
+            _env.Close(sys);
+
+            var (reopened, _) = _env.Open(info.SystemId);
+            try
+            {
+                Assert.Equal(tableCount, reopened.Context.Design.Tables.Count);
+                Assert.Empty(DesignValidator.Validate(reopened.Context.Design));
+            }
+            finally { _env.Close(reopened); }
+        }
     }
 }

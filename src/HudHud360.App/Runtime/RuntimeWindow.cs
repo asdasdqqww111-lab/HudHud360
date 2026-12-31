@@ -512,7 +512,10 @@ public sealed class RuntimeWindow : HhWindow, ISystemWindow, IActionHost, Infras
 
     public Task<bool> ConfirmAsync(string message) => OnUi(() => Ui.Confirm(message));
 
-    public Task OpenScreenAsync(string screenId, bool asDialog, bool newTab, ActionContext ctx) => OnUi(() =>
+    public Task OpenScreenAsync(string screenId, bool asDialog, bool newTab, ActionContext ctx)
+    {
+        if (_closing) return Task.CompletedTask; // discarded navigation after close: no-op, not an exception
+        return OnUi(() =>
     {
         var screen = _s.Sys.Context.Design.Screen(screenId) ?? throw new Core.Common.HudHudException(Core.Common.ErrorCategory.NotFound, "الشاشة غير موجودة.");
         if (!_s.User.CanSeeScreen(screen.Id)) throw _s.User.Deny("ليست لديك صلاحية فتح هذه الشاشة.");
@@ -529,16 +532,21 @@ public sealed class RuntimeWindow : HhWindow, ISystemWindow, IActionHost, Infras
         var key = "screen:" + screen.Id + (newTab || ctx.RecordId is not null ? ":" + Guid.NewGuid().ToString("N")[..6] : "");
         OpenPage(key, screen.ToString() + (ctx.RecordId is { } rid ? $" #{rid}" : ""), new ScreenView(_s, screen, this, ctx));
     });
+    }
 
     private void ThemeOf(HhWindow w) => AppHost.Services.GetService(typeof(ThemeService)).As<ThemeService>()?.Apply(_s.Sys.Context.Design.Theme, w.Resources);
 
-    public Task<long?> OpenFormAsync(string formId, long? recordId, ActionContext ctx) => OnUi(() =>
+    public Task<long?> OpenFormAsync(string formId, long? recordId, ActionContext ctx)
+    {
+        if (_closing) return Task.FromResult<long?>(null); // null == cancelled, the host-safe answer during close
+        return OnUi(() =>
     {
         var f = _s.Sys.Context.Design.Form(formId) ?? throw new Core.Common.HudHudException(Core.Common.ErrorCategory.NotFound, "النموذج غير موجود.");
         var t = _s.Sys.Context.Design.Table(f.TableId) ?? throw new Core.Common.HudHudException(Core.Common.ErrorCategory.NotFound, "جدول النموذج غير موجود.");
         var defaults = ctx.Variables.TryGetValue("Defaults", out var d) && d is IDictionary<string, object?> dd ? dd : null;
         return RecordFormWindow.Open(_s, t, recordId, f, defaults, this);
     });
+    }
 
     public Task CloseScreenAsync() => OnUi(() =>
     {
@@ -547,7 +555,10 @@ public sealed class RuntimeWindow : HhWindow, ISystemWindow, IActionHost, Infras
         else if (_back.Count > 0) { _single.Content = _back.Pop(); UpdateBreadcrumb(); }
     });
 
-    public Task NavigateBackAsync() => OnUi(() =>
+    public Task NavigateBackAsync()
+    {
+        if (_closing) return Task.CompletedTask;
+        return OnUi(() =>
     {
         if (_dialogs.Count > 0) { _dialogs.Peek().Close(); return; }
         if (!UseTabs && _back.Count > 0) { _single.Content = _back.Pop(); UpdateBreadcrumb(); }
@@ -562,9 +573,11 @@ public sealed class RuntimeWindow : HhWindow, ISystemWindow, IActionHost, Infras
             finally { _navigatingBack = false; }
         }
     });
+    }
 
     public async Task RefreshAsync(string? componentName)
     {
+        if (_closing) return; // discarded refresh triggers after close must not touch a released system
         var tasks = await OnUi(() => (ActiveScreen is { } v ? v.RefreshAsync(componentName) : Task.CompletedTask));
         await tasks;
         await OnUi(UpdateBell);
@@ -629,6 +642,7 @@ public sealed class RuntimeWindow : HhWindow, ISystemWindow, IActionHost, Infras
 
     public async Task<string?> RunBackupAsync()
     {
+        if (_closing) return null; // never start a backup while the window/system is going away
         _s.User.Demand(SystemPermission.Backup);
         var note = await OnUi(() => Ui.Prompt("نسخة احتياطية", "ملاحظة (اختياري):") ?? "");
         var rec = await Ui.Busy(() => AppHost.Platform.Backup(AppHost.S, SystemId, "manual", null, null, string.IsNullOrWhiteSpace(note) ? $"من بيئة التشغيل بواسطة {_s.User.UserName}" : note), "إنشاء نسخة احتياطية");

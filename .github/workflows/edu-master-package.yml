@@ -40,12 +40,13 @@ jobs:
 
       - name: Upload template package artifact
         if: success()
+        continue-on-error: true # evidence artifact only; the release publish below is the delivery path and must not be skipped on quota
         uses: actions/upload-artifact@v4
         with:
           name: HudHud360-EduMaster-1.0.0.hh360
           path: artifacts/HudHud360-EduMaster-1.0.0.hh360
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
 
       - name: Publish package as release asset
         uses: softprops/action-gh-release@v2

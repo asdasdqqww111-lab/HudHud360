@@ -74,18 +74,26 @@ public sealed class AttachmentService(SystemContext ctx, AuditService audit, Not
         var rel = Path.Combine(DateTime.Now.ToString("yyyy"), DateTime.Now.ToString("MM"), id + ext);
         var dest = Path.Combine(ctx.Paths.Attachments, rel);
         Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+        var maxMb = field?.Settings.MaxFileSizeMb ?? ctx.Design.Settings.MaxAttachmentMb;
+        var maxBytes = maxMb > 0 ? (long)(maxMb * 1024 * 1024) : long.MaxValue;
         string hash;
-        using (var src = File.OpenRead(sourcePath))
-        using (var dst = File.Create(dest))
-        using (var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+        long copied;
+        try
         {
-            var buf = new byte[81920]; int n;
-            while ((n = src.Read(buf)) > 0) { dst.Write(buf, 0, n); sha.AppendData(buf, 0, n); }
+            using var src = File.OpenRead(sourcePath);
+            using var dst = File.Create(dest);
+            using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            copied = CopyBounded(src, dst, maxBytes, sha);
             hash = Convert.ToHexString(sha.GetHashAndReset());
+        }
+        catch
+        {
+            try { File.Delete(dest); } catch { /* best-effort cleanup of the partial copy */ }
+            throw;
         }
         var info = new AttachmentInfo
         {
-            Id = id, TableId = tableId, RecordId = recordId, FieldId = fieldId, FileName = fi.Name, StoredPath = rel, Size = fi.Length,
+            Id = id, TableId = tableId, RecordId = recordId, FieldId = fieldId, FileName = fi.Name, StoredPath = rel, Size = copied,
             ContentType = ContentTypeOf(ext), Sha256 = hash, AddedBy = s.UserName, AddedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
         };
         try
@@ -214,9 +222,9 @@ public sealed class AttachmentService(SystemContext ctx, AuditService audit, Not
 
     public string FullPath(AttachmentInfo a)
     {
-        var root = Path.GetFullPath(ctx.Paths.Attachments);
+        var root = ResolveFinalPath(ctx.Paths.Attachments);
         if (!root.EndsWith(Path.DirectorySeparatorChar)) root += Path.DirectorySeparatorChar;
-        var full = Path.GetFullPath(Path.Combine(ctx.Paths.Attachments, a.StoredPath));
+        var full = ResolveFinalPath(Path.Combine(ctx.Paths.Attachments, a.StoredPath));
         if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new HudHudException(ErrorCategory.Security, "مسار مرفق غير آمن.");
         return full;
     }
@@ -239,6 +247,44 @@ public sealed class AttachmentService(SystemContext ctx, AuditService audit, Not
         using var c = ctx.Db.Open();
         c.Execute("UPDATE _hh_attachments SET deleted = 1 WHERE id = @id", new { id });
         audit.Write(s, "حذف مرفق", a.TableId, null, a.RecordId, oldValues: new { a.FileName, a.Sha256 }, source: "المرفقات");
+    }
+
+    /// <summary>Streams a copy while hashing, aborting the moment the configured size cap is exceeded —
+    /// the pre-copy length check alone cannot stop a file that grows (or is swapped) while being read.
+    /// Returns the number of bytes copied.</summary>
+    internal static long CopyBounded(Stream src, Stream dst, long maxBytes, IncrementalHash sha)
+    {
+        var buf = new byte[81920];
+        long total = 0;
+        int n;
+        while ((n = src.Read(buf)) > 0)
+        {
+            total += n;
+            if (total > maxBytes)
+                throw new HudHudException(ErrorCategory.Validation, "حجم الملف يتجاوز الحد المسموح.");
+            dst.Write(buf, 0, n);
+            sha.AppendData(buf, 0, n);
+        }
+        return total;
+    }
+
+    /// <summary>Follows symlink/junction chains component-by-component (existing ancestors included), so a link
+    /// planted inside the Attachments folder cannot smuggle a read outside it, while a legitimately redirected
+    /// root — resolved the same way on both sides of the containment check — keeps working.</summary>
+    internal static string ResolveFinalPath(string path)
+    {
+        var full = Path.GetFullPath(path);
+        var root = Path.GetPathRoot(full) ?? "";
+        var current = root;
+        foreach (var part in full[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+        {
+            current = Path.Combine(current, part);
+            FileSystemInfo? info = Directory.Exists(current) ? new DirectoryInfo(current)
+                : File.Exists(current) ? new FileInfo(current) : null;
+            var target = info?.ResolveLinkTarget(returnFinalTarget: true);
+            if (target is not null) current = target.FullName;
+        }
+        return current;
     }
 
     public static string ComputeHash(string path)

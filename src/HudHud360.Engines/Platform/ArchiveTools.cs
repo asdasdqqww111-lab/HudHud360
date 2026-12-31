@@ -16,6 +16,10 @@ internal static class ArchiveTools
 {
     public const long MaxEntrySize = 8L * 1024 * 1024 * 1024;
 
+    /// <summary>Ceiling on the total uncompressed size <see cref="ExtractSafe"/> will write — stops multi-entry
+    /// disk-fill archives whose entries each stay under the per-entry cap.</summary>
+    public const long MaxTotalExtractedSize = 32L * 1024 * 1024 * 1024;
+
     public static string FileHash(string path)
     {
         using var fs = File.OpenRead(path);
@@ -53,10 +57,12 @@ internal static class ArchiveTools
             yield return AddFile(zip, f, prefix + "/" + Path.GetRelativePath(dir, f).Replace('\\', '/'));
     }
 
-    /// <summary>Extracts all entries into <paramref name="destination"/>, rejecting entries that escape it.</summary>
-    public static void ExtractSafe(ZipArchive zip, string destination)
+    /// <summary>Extracts all entries into <paramref name="destination"/>, rejecting entries that escape it,
+    /// entries over the per-entry cap, or a running total over <paramref name="maxTotalBytes"/>.</summary>
+    public static void ExtractSafe(ZipArchive zip, string destination, long maxTotalBytes = MaxTotalExtractedSize)
     {
         var root = Path.GetFullPath(destination) + Path.DirectorySeparatorChar;
+        long total = 0;
         foreach (var e in zip.Entries)
         {
             if (string.IsNullOrEmpty(e.Name)) continue;
@@ -64,6 +70,8 @@ internal static class ArchiveTools
             if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
                 throw new HudHudException(ErrorCategory.Integrity, $"الملف يحتوي مساراً غير آمن: {e.FullName}");
             if (e.Length > MaxEntrySize) throw new HudHudException(ErrorCategory.Integrity, "الملف يحتوي عنصراً بحجم غير منطقي.");
+            total += e.Length;
+            if (total > maxTotalBytes) throw new HudHudException(ErrorCategory.Integrity, "الحجم الإجمالي لعناصر الملف يتجاوز الحد الأقصى الآمن.");
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             e.ExtractToFile(target, overwrite: true);
         }

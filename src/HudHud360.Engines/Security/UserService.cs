@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Dapper;
 using HudHud360.Core.Common;
 using HudHud360.Domain.Security;
@@ -14,6 +15,31 @@ public sealed class UserService(SystemContext ctx, AuditService audit)
     /// the live sessions holding that role, so a change applies immediately and not at the next sign-in.
     /// </summary>
     public event Action<string, string>? RoleChanged;
+
+    /// <summary>Live sessions issued by <see cref="Login"/> (weak refs). Disabling, deleting or resetting an account
+    /// revokes them immediately — a disabled user must not keep working on a stale session snapshot.
+    /// Platform-issued sessions are tracked (and revoked/re-issued) by the platform security service instead.</summary>
+    private readonly ConcurrentDictionary<string, WeakReference<UserSession>> _liveSessions = new();
+
+    private void TrackSession(UserSession session)
+    {
+        foreach (var dead in _liveSessions.Where(kv => !kv.Value.TryGetTarget(out _)).Select(kv => kv.Key).ToList())
+            _liveSessions.TryRemove(dead, out _);
+        _liveSessions[session.SessionId] = new WeakReference<UserSession>(session);
+    }
+
+    private void RevokeUserSessions(string userId, string reason, string? exceptSessionId = null)
+    {
+        foreach (var (key, weak) in _liveSessions.ToList())
+        {
+            if (!weak.TryGetTarget(out var target)) { _liveSessions.TryRemove(key, out _); continue; }
+            if (target.User.Id == userId && target.SessionId != exceptSessionId)
+            {
+                target.Revoke(reason);
+                _liveSessions.TryRemove(key, out _);
+            }
+        }
+    }
 
     public bool HasAnyUser()
     {
@@ -231,6 +257,8 @@ public sealed class UserService(SystemContext ctx, AuditService audit)
         GuardLastAdmin(user);
         WriteUser(user);
         audit.Write(session, existing is null ? "إنشاء مستخدم" : "تعديل مستخدم", newValues: new { user.UserName, user.DisplayName, user.IsActive, user.RoleIds, PasswordChanged = !string.IsNullOrEmpty(newPassword) }, source: "إدارة المستخدمين");
+        if (existing is not null && (!user.IsActive || !string.IsNullOrEmpty(newPassword)))
+            RevokeUserSessions(user.Id, !user.IsActive ? "عطّل مسؤول النظام حسابك." : "غيّر مسؤول النظام كلمة المرور الخاصة بك.", session.SessionId);
         return user;
     }
 
@@ -253,6 +281,7 @@ public sealed class UserService(SystemContext ctx, AuditService audit)
         GuardLastAdmin(u);
         WriteUser(u);
         audit.Write(session, active ? "تفعيل مستخدم" : "تعطيل مستخدم", newValues: new { u.UserName }, source: "إدارة المستخدمين");
+        if (!active) RevokeUserSessions(u.Id, "عطّل مسؤول النظام حسابك.");
     }
 
     public void ResetPassword(UserSession session, string userId, string newPassword, bool mustChange = true)
@@ -266,6 +295,7 @@ public sealed class UserService(SystemContext ctx, AuditService audit)
         u.PasswordHash = PasswordHasher.Hash(newPassword); u.MustChangePassword = mustChange; u.FailedAttempts = 0; u.LockedUntil = null;
         WriteUser(u);
         audit.Write(session, "إعادة تعيين كلمة مرور", newValues: new { u.UserName }, source: "إدارة المستخدمين");
+        RevokeUserSessions(u.Id, "أعاد مسؤول النظام تعيين كلمة المرور الخاصة بك.", session.SessionId);
     }
 
     public void ChangeOwnPassword(UserSession session, string current, string newPassword)
@@ -276,7 +306,9 @@ public sealed class UserService(SystemContext ctx, AuditService audit)
         PasswordHasher.PushHistory(u.PasswordHistory, u.PasswordHash, Strength.HistoryCount);
         u.PasswordHash = PasswordHasher.Hash(newPassword); u.MustChangePassword = false;
         WriteUser(u);
+        session.User.MustChangePassword = false; // this live session is clear to operate again
         audit.Write(session, "تغيير كلمة المرور", source: "المستخدم");
+        RevokeUserSessions(u.Id, "غيّرت كلمة المرور الخاصة بك من جلسة أخرى.", session.SessionId);
     }
 
     public void DeleteUser(UserSession session, string userId)
@@ -289,6 +321,7 @@ public sealed class UserService(SystemContext ctx, AuditService audit)
         using var c = ctx.Db.Open();
         c.Execute("DELETE FROM _hh_users WHERE id = @id", new { id = userId });
         audit.Write(session, "حذف مستخدم", oldValues: new { u.UserName }, source: "إدارة المستخدمين");
+        RevokeUserSessions(u.Id, "حُذف حسابك من هذا النظام.");
     }
 
     private void SaveRoleInternal(RoleDef role)
@@ -354,7 +387,7 @@ public sealed class UserService(SystemContext ctx, AuditService audit)
         if (u is null) { Log(false, "مستخدم غير موجود"); throw new HudHudException(ErrorCategory.Security, generic); }
         // platform accounts never sign in locally: they enter through the platform (assignment checked there)
         if (IsPlatformProfile(u)) { Log(false, "حساب منصة: الدخول من المنصة فقط"); throw new HudHudException(ErrorCategory.Security, generic); }
-        if (!u.IsActive) { Log(false, "حساب معطل"); throw new HudHudException(ErrorCategory.Security, "هذا الحساب معطل. تواصل مع مسؤول النظام."); }
+        if (!u.IsActive) { Log(false, "حساب معطل"); throw new HudHudException(ErrorCategory.Security, generic); }
         if (u.LockedUntil is { } until && until > DateTime.UtcNow)
         { Log(false, "حساب مقفل"); throw new HudHudException(ErrorCategory.Security, $"الحساب مقفل مؤقتاً بسبب محاولات فاشلة متكررة. حاول بعد {Math.Ceiling((until - DateTime.UtcNow).TotalMinutes)} دقيقة."); }
         if (!PasswordHasher.Verify(password, u.PasswordHash))
@@ -372,6 +405,7 @@ public sealed class UserService(SystemContext ctx, AuditService audit)
         Log(true, "دخول ناجح");
         var roles = Roles().Where(r => u.RoleIds.Contains(r.Id)).ToList();
         var session = new UserSession(u, roles) { BoundSystemId = ctx.Info.SystemId };
+        TrackSession(session);
         audit.Write(session, "تسجيل دخول", source: "تسجيل الدخول");
         return session;
     }

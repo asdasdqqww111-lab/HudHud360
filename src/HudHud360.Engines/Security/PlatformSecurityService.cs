@@ -173,7 +173,7 @@ public sealed class PlatformSecurityService
         var policy = Policy;
         var a = Find(userName ?? "");
         if (a is null) { Audit(null, "تسجيل دخول", target: userName, result: "فشل", details: "مستخدم غير موجود", userName: userName); throw new HudHudException(ErrorCategory.Security, generic); }
-        if (!a.IsActive) { Audit(null, "تسجيل دخول", target: a.UserName, result: "فشل", details: "حساب معطل", accountId: a.Id, userName: a.UserName); throw new HudHudException(ErrorCategory.Security, "هذا الحساب معطل. تواصل مع مدير المنصة."); }
+        if (!a.IsActive) { Audit(null, "تسجيل دخول", target: a.UserName, result: "فشل", details: "حساب معطل", accountId: a.Id, userName: a.UserName); throw new HudHudException(ErrorCategory.Security, generic); }
         if (a.LockedUntil is { } until && until > Now)
         {
             Audit(null, "تسجيل دخول", target: a.UserName, result: "فشل", details: "حساب مقفل", accountId: a.Id, userName: a.UserName);

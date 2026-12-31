@@ -14,6 +14,7 @@ public sealed class UserSession
     public string? BoundSystemId { get; init; }
     public void DemandSystem(string systemId)
     {
+        if (User.MustChangePassword) throw Deny("يجب تغيير كلمة المرور قبل المتابعة.");
         if (IsRevoked || (BoundSystemId != null && !string.Equals(BoundSystemId,systemId,StringComparison.Ordinal)))
             throw Deny("الجلسة غير صالحة لهذا النظام.");
     }
@@ -146,6 +147,7 @@ public sealed class UserSession
 
     public void DemandAction(string key, string title)
     {
+        if (User.MustChangePassword) throw Deny("يجب تغيير كلمة المرور قبل المتابعة.");
         if (!CanRunAction(key)) throw Deny($"ليست لديك صلاحية تنفيذ «{title}».");
     }
 
@@ -166,12 +168,14 @@ public sealed class UserSession
 
     public void Demand(string tableId, TablePermission p, string tableTitle)
     {
+        if (User.MustChangePassword) throw Deny("يجب تغيير كلمة المرور قبل المتابعة.");
         if (!Can(tableId, p))
             throw Deny($"ليست لديك صلاحية «{PermissionName(p)}» على «{tableTitle}».");
     }
 
     public void Demand(SystemPermission p)
     {
+        if (User.MustChangePassword) throw Deny("يجب تغيير كلمة المرور قبل المتابعة.");
         if (!Has(p)) throw Deny((p & PlatformReserved) != 0 && !IsPlatformAdmin
             ? $"«{PermissionName(p)}» من صلاحيات مدير المنصة فقط."
             : $"ليست لديك صلاحية «{PermissionName(p)}» في هذا النظام.");

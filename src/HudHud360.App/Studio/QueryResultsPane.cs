@@ -542,13 +542,13 @@ public sealed class QueryResultsPane : DockPanel
         head.Inlines.Add(new Run(DumpName) { FontSize = 19, FontWeight = FontWeights.Bold });
         doc.Blocks.Add(head);
         var meta = $"تاريخ الإصدار: {DateTime.Now:yyyy-MM-dd HH:mm} · عدد الصفوف: {r.Rows.Count:N0}" + (note is { Length: > 0 } ? $" · {note}" : "");
-        doc.Blocks.Add(new Paragraph(new Run(meta)) { FontSize = 11 });
+        doc.Blocks.Add(new Paragraph(new Run(meta)) { FontSize = 12.5 });
         var table = new Table();
         foreach (var _ in r.Captions) table.Columns.Add(new TableColumn());
         var headerRow = new TableRow();
         foreach (var cap in r.Captions)
         {
-            var cell = new TableCell(new Paragraph(new Run(cap) { FontWeight = FontWeights.Bold, FontSize = 11.5 }));
+            var cell = new TableCell(new Paragraph(new Run(cap) { FontWeight = FontWeights.Bold, FontSize = 12.5 }));
             cell.Background = new SolidColorBrush(Color.FromArgb(0x22, 0x3B, 0x82, 0xF6));
             headerRow.Cells.Add(cell);
         }
@@ -562,7 +562,7 @@ public sealed class QueryResultsPane : DockPanel
             for (var i = 0; i < r.Captions.Count; i++)
             {
                 var v = i < row.Length ? row[i] : null;
-                tr.Cells.Add(new TableCell(new Paragraph(new Run(ResultExport.FormatCell(v))) { FontSize = 11.5 }));
+                tr.Cells.Add(new TableCell(new Paragraph(new Run(ResultExport.FormatCell(v))) { FontSize = 12.5 }));
                 if (v is not null)
                 {
                     if (double.TryParse(ResultExport.FormatCell(v), NumberStyles.Any, CultureInfo.InvariantCulture, out var d)) totals[i] = (totals[i] ?? 0) + d;
@@ -577,12 +577,12 @@ public sealed class QueryResultsPane : DockPanel
             for (var i = 0; i < r.Captions.Count; i++)
             {
                 var text = i == 0 ? "المجموع" : (numericOk[i] && totals[i] is { } t ? t.ToString("N2", CultureInfo.InvariantCulture) : "");
-                tr.Cells.Add(new TableCell(new Paragraph(new Run(text) { FontWeight = FontWeights.Bold, FontSize = 11.5 })));
+                tr.Cells.Add(new TableCell(new Paragraph(new Run(text) { FontWeight = FontWeights.Bold, FontSize = 12.5 })));
             }
             table.RowGroups[0].Rows.Add(tr);
         }
         doc.Blocks.Add(table);
-        doc.Blocks.Add(new Paragraph(new Run($"تم الإنشاء آلياً من استوديو الاستعلامات — {_s.User.UserName}")) { FontSize = 10, Margin = new Thickness(0, 10, 0, 0) });
+        doc.Blocks.Add(new Paragraph(new Run($"تم الإنشاء آلياً من استوديو الاستعلامات — {_s.User.UserName}")) { FontSize = 12, Margin = new Thickness(0, 10, 0, 0) });
         return doc;
     }
 

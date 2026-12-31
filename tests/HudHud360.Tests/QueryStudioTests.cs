@@ -105,7 +105,7 @@ public sealed class QueryStudioTests : IDisposable
 
         var r = sys.Queries.Run(admin, TableQuery(t, fields: ["Name", "Price", "Qty", "Day", "Note"]));
         Assert.Equal(2, r.Rows.Count);
-        var first = r.Rows.OrderBy(x => Convert.ToString(x[1])).First();
+        var first = r.Rows.First(x => Equals(x[1], "مطرقة حديد"));
         Assert.Equal("مطرقة حديد", first[1]);
         Assert.Equal(12.5d, Convert.ToDouble(first[2]));
         Assert.Equal(7L, Convert.ToInt64(first[3]));
@@ -153,7 +153,7 @@ public sealed class QueryStudioTests : IDisposable
         var a = Save(sys, admin, customers, new() { ["Name"] = "أحمد" });
         var b = Save(sys, admin, customers, new() { ["Name"] = "بشرى" });
         foreach (var (cust, amt) in new[] { (a, 10), (a, 15), (b, 100) })
-            Save(sys, admin, o, new() { ["Customer"] = cust, ["Amount"] = amt });
+            Save(sys, admin, o, new() { ["Name"] = "طلب", ["Customer"] = cust, ["Amount"] = amt });
 
         var relField = o.Field("Customer")!;
         var q = new QueryDef
@@ -304,7 +304,7 @@ public sealed class QueryStudioTests : IDisposable
         Assert.Contains(info.Columns, c => c.Name == SystemColumns.Id && c.PrimaryKeyOrdinal > 0);
         Assert.Contains(info.ForeignKeys, fk => fk.FromColumn == "Customer" && fk.ReferencedTable == "Customers");
         Assert.Equal(0, info.RowCount);
-        Save(sys, admin, sys.Context.Design.Table("Orders")!, new() { ["Amount"] = 5 });
+        Save(sys, admin, sys.Context.Design.Table("Orders")!, new() { ["Name"] = "طلب أول", ["Amount"] = 5 });
         Assert.Equal(1, sys.Queries.GetTableInfo(admin, orders.Id).RowCount);
     }
 

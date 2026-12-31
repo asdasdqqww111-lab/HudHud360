@@ -732,7 +732,7 @@ public sealed class QueryResultsPane : DockPanel
             if (enterMode) { _editMode = true; _editBar.Visibility = Visibility.Visible; _grid.IsReadOnly = false; }
             _editOffset = offset;
             _editTotal = page.Total;
-   =>
+            _editRows = page.Rows.Select(r =>
             {
                 var row = new EditRow { Id = Convert.ToInt64(r[SystemColumns.Id], CultureInfo.InvariantCulture) };
                 row.Values[SystemColumns.Id] = row.Id;

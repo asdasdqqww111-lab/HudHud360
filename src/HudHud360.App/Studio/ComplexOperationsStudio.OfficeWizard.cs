@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using HudHud360.App.Infrastructure;
 using HudHud360.Core.Common;
 using HudHud360.Domain.Logic;
+using HudHud360.Engines.Operations;
 using K = HudHud360.Domain.Logic.OperationKind;
 
 namespace HudHud360.App.Studio;

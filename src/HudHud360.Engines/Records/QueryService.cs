@@ -276,9 +276,16 @@ public sealed partial class QueryService(System.SystemContext ctx, System.AuditS
         s.DemandAction(UserSession.ActionKeys.QueryRun, "تشغيل الاستعلامات");
         limit = Math.Clamp(limit, 1, MaxRows);
         var clean = ValidateReadOnlySql(sql);
-        foreach (var tableName in ReferencedTables(clean))
-            if (ctx.Design.Tables.FirstOrDefault(t => string.Equals(t.Name, tableName, StringComparison.OrdinalIgnoreCase)) is { } tt)
-                s.Demand(tt.Id, TablePermission.View, tt.ToString());
+        var refs = AnalyzeSql(clean);
+        foreach (var tableName in refs.Tables)
+        {
+            if (refs.Ctes.Contains(tableName)) continue;
+            var tt = ctx.Design.Tables.FirstOrDefault(t => string.Equals(t.Name, tableName, StringComparison.OrdinalIgnoreCase))
+                ?? throw new HudHudException(ErrorCategory.Security,
+                    $"الجدول «{tableName}» ليس من جداول النظام المفتوح، ولا يجوز الرجوع إليه في SQL الحر. الرجوع مسموح بجداول النظام فقط، وبعد التحقق من صلاحية العرض فيها.");
+            s.Demand(tt.Id, TablePermission.View, tt.ToString());
+        }
+        RejectSecretReferences(refs);
         var cs = new SqliteConnectionStringBuilder { DataSource = ctx.Repository.Db.Path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ConnectionString;
         var columns = new List<string>();
         var rows = new List<object?[]>();
@@ -339,14 +346,291 @@ public sealed partial class QueryService(System.SystemContext ctx, System.AuditS
         return text;
     }
 
-    /// <summary>Table names mentioned after FROM/JOIN in the given SQL (string literals ignored).</summary>
-    public static IReadOnlyList<string> ReferencedTables(string sql)
+    /// <summary>Table names mentioned after FROM/JOIN in the given SQL (string literals ignored, schema prefixes stripped).</summary>
+    public static IReadOnlyList<string> ReferencedTables(string sql) => AnalyzeSql(sql).Tables;
+
+    // ------------------------------------------------- SQL reference analysis (defense in depth)
+    // ValidateReadOnlySql proves the text is one read-only SELECT; the tokenizer below proves WHICH tables
+    // it reads and that it never references a secret/signature column — even when an AS alias, a schema
+    // qualifier (main."T"), a comma join or a subquery/CTE tries to hide the reference. Unknown tables
+    // (metadata such as _hh_users or sqlite_master) are rejected outright by RunSqlCore.
+
+    private enum TokKind { Ident, Star, Dot, Comma, LParen, RParen, Other }
+
+    private readonly record struct Tok(TokKind Kind, string Text);
+
+    private sealed class SqlRefs
     {
-        var cleaned = StripComments(StripStringLiterals(sql));
-        var names = new List<string>();
-        foreach (Match m in Regex.Matches(cleaned, @"(?i)\b(?:from|join)\s+[""\x60\[]?\s*([A-Za-z_][A-Za-z0-9_]*)"))
-            if (!names.Contains(m.Groups[1].Value, StringComparer.OrdinalIgnoreCase)) names.Add(m.Groups[1].Value);
-        return names;
+        public List<Tok> Tokens { get; init; } = [];
+        public List<string> Tables { get; } = [];
+        public HashSet<string> Ctes { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, string?> Aliases { get; } = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Token indexes consumed as table references, aliases or CTE names — not column references.</summary>
+        public HashSet<int> Consumed { get; } = [];
+        /// <summary>LParen indexes that open a derived table in FROM/JOIN position (their alias resolves to nothing).</summary>
+        public HashSet<int> DerivedParens { get; } = [];
+    }
+
+    private static readonly string[] SqlRegionsEnd = ["WHERE", "GROUP", "ORDER", "LIMIT", "HAVING", "UNION", "INTERSECT", "EXCEPT", "WINDOW", "VALUES"];
+
+    private static readonly string[] SqlAliasStopWords = ["WHERE", "JOIN", "LEFT", "RIGHT", "INNER", "OUTER", "FULL", "CROSS", "NATURAL", "ON", "USING", "GROUP", "ORDER", "LIMIT", "HAVING", "UNION", "INTERSECT", "EXCEPT", "WINDOW", "VALUES", "INDEXED", "RETURNING", "AS"];
+
+    private static bool IsKw(Tok t, string kw) =>
+        t.Kind == TokKind.Ident && string.Equals(t.Text, kw, StringComparison.OrdinalIgnoreCase);
+
+    private static List<Tok> TokenizeSql(string text)
+    {
+        var toks = new List<Tok>();
+        var i = 0;
+        while (i < text.Length)
+        {
+            var c = text[i];
+            if (char.IsWhiteSpace(c)) { i++; continue; }
+            switch (c)
+            {
+                case '"':
+                case '`':
+                    {
+                        var sb = new System.Text.StringBuilder();
+                        i++;
+                        while (i < text.Length)
+                        {
+                            if (text[i] == c)
+                            {
+                                if (i + 1 < text.Length && text[i + 1] == c) { sb.Append(c); i += 2; continue; }
+                                i++; break;
+                            }
+                            sb.Append(text[i++]);
+                        }
+                        toks.Add(new Tok(TokKind.Ident, sb.ToString()));
+                        continue;
+                    }
+                case '[':
+                    {
+                        var end = text.IndexOf(']', i + 1);
+                        if (end < 0) end = text.Length;
+                        toks.Add(new Tok(TokKind.Ident, text[(i + 1)..end]));
+                        i = Math.Min(text.Length, end + 1);
+                        continue;
+                    }
+                case '*': toks.Add(new Tok(TokKind.Star, "*")); i++; continue;
+                case '.': toks.Add(new Tok(TokKind.Dot, ".")); i++; continue;
+                case ',': toks.Add(new Tok(TokKind.Comma, ",")); i++; continue;
+                case '(': toks.Add(new Tok(TokKind.LParen, "(")); i++; continue;
+                case ')': toks.Add(new Tok(TokKind.RParen, ")")); i++; continue;
+            }
+            if ((c is '@' or ':' or '$') && i + 1 < text.Length && (char.IsLetter(text[i + 1]) || text[i + 1] == '_'))
+            {
+                // bound parameter (@name / :name / $name): never a column reference
+                i++;
+                while (i < text.Length && (char.IsLetterOrDigit(text[i]) || text[i] is '_' or '$')) i++;
+                toks.Add(new Tok(TokKind.Other, "@"));
+                continue;
+            }
+            if (char.IsLetter(c) || c == '_')
+            {
+                var start = i;
+                while (i < text.Length && (char.IsLetterOrDigit(text[i]) || text[i] is '_' or '$')) i++;
+                toks.Add(new Tok(TokKind.Ident, text[start..i]));
+                continue;
+            }
+            if (char.IsDigit(c))
+            {
+                while (i < text.Length && (char.IsDigit(text[i]) || text[i] == '.')) i++;
+                toks.Add(new Tok(TokKind.Other, "0"));
+                continue;
+            }
+            toks.Add(new Tok(TokKind.Other, c.ToString()));
+            i++;
+        }
+        return toks;
+    }
+
+    /// <summary>Index just past the paren matching the LParen at <paramref name="open"/> (token count when unbalanced).</summary>
+    private static int SkipParens(List<Tok> toks, int open)
+    {
+        var depth = 0;
+        var i = open;
+        while (i < toks.Count)
+        {
+            if (toks[i].Kind == TokKind.LParen) depth++;
+            else if (toks[i].Kind == TokKind.RParen && --depth == 0) return i + 1;
+            i++;
+        }
+        return toks.Count;
+    }
+
+    private static bool IsCteNameAt(List<Tok> toks, int idx)
+    {
+        if (idx >= toks.Count || toks[idx].Kind != TokKind.Ident) return false;
+        var k = idx + 1;
+        if (k < toks.Count && toks[k].Kind == TokKind.LParen) k = SkipParens(toks, k);
+        return k + 1 < toks.Count && IsKw(toks[k], "AS") && toks[k + 1].Kind == TokKind.LParen;
+    }
+
+    private static SqlRefs AnalyzeSql(string sql)
+    {
+        var refs = new SqlRefs { Tokens = TokenizeSql(StripComments(StripStringLiterals(sql))) };
+        var toks = refs.Tokens;
+
+        // CTE names are the only "name AS (" shape in a SELECT; register them so FROM x is not mistaken for a physical table.
+        for (var j = 0; j < toks.Count; j++)
+            if (IsCteNameAt(toks, j))
+            {
+                refs.Ctes.Add(toks[j].Text);
+                refs.Consumed.Add(j);
+            }
+
+        var depth = 0;
+        var parenStack = new List<int>();
+        var fromDepths = new List<int>();
+        for (var i = 0; i < toks.Count; i++)
+        {
+            var t = toks[i];
+            switch (t.Kind)
+            {
+                case TokKind.LParen:
+                    parenStack.Add(i);
+                    depth++;
+                    continue;
+                case TokKind.RParen:
+                    {
+                        depth = Math.Max(0, depth - 1);
+                        fromDepths.RemoveAll(d => d > depth);
+                        if (parenStack.Count > 0)
+                        {
+                            var lp = parenStack[^1];
+                            parenStack.RemoveAt(parenStack.Count - 1);
+                            if (refs.DerivedParens.Contains(lp))
+                            {
+                                var j = i + 1;
+                                if (j + 1 < toks.Count && IsKw(toks[j], "AS") && toks[j + 1].Kind == TokKind.Ident)
+                                {
+                                    refs.Aliases[toks[j + 1].Text] = null;
+                                    refs.Consumed.Add(j + 1);
+                                }
+                                else if (j < toks.Count && toks[j].Kind == TokKind.Ident && !SqlAliasStopWords.Contains(toks[j].Text, StringComparer.OrdinalIgnoreCase))
+                                {
+                                    refs.Aliases[toks[j].Text] = null;
+                                    refs.Consumed.Add(j);
+                                }
+                            }
+                        }
+                        continue;
+                    }
+                case TokKind.Comma:
+                    if (fromDepths.Contains(depth) && !IsCteNameAt(toks, i + 1))
+                        i = ParseTableRef(refs, i + 1) - 1;
+                    continue;
+            }
+            if (t.Kind != TokKind.Ident) continue;
+            if (IsKw(t, "FROM") || IsKw(t, "JOIN"))
+            {
+                if (!fromDepths.Contains(depth)) fromDepths.Add(depth);
+                i = ParseTableRef(refs, i + 1) - 1;
+            }
+            else if (SqlRegionsEnd.Contains(t.Text, StringComparer.OrdinalIgnoreCase))
+                fromDepths.RemoveAll(d => d == depth);
+        }
+        return refs;
+    }
+
+    /// <summary>Parses the table reference starting at <paramref name="start"/>; returns the index just past it.
+    /// A derived table "(SELECT …) alias" returns the LParen index so the main scan still walks its body.</summary>
+    private static int ParseTableRef(SqlRefs refs, int start)
+    {
+        var toks = refs.Tokens;
+        if (start >= toks.Count) return start;
+        if (toks[start].Kind == TokKind.LParen)
+        {
+            refs.DerivedParens.Add(start);
+            return start;
+        }
+        if (toks[start].Kind != TokKind.Ident) return start;
+
+        var i = start;
+        var lastPart = i;
+        while (i + 2 < toks.Count && toks[i + 1].Kind == TokKind.Dot && toks[i + 2].Kind == TokKind.Ident)
+        {
+            lastPart = i + 2;
+            i += 2;
+        }
+        var table = toks[lastPart].Text; // final component: any schema prefix (main."T") is stripped
+        for (var p = start; p <= lastPart; p += 2) refs.Consumed.Add(p);
+        i = lastPart + 1;
+
+        string? alias = null;
+        if (i + 1 < toks.Count && IsKw(toks[i], "AS") && toks[i + 1].Kind == TokKind.Ident)
+        {
+            alias = toks[i + 1].Text;
+            refs.Consumed.Add(i + 1);
+            i += 2;
+        }
+        else if (i < toks.Count && toks[i].Kind == TokKind.Ident && !SqlAliasStopWords.Contains(toks[i].Text, StringComparer.OrdinalIgnoreCase))
+        {
+            alias = toks[i].Text;
+            refs.Consumed.Add(i);
+            i++;
+        }
+        if (!refs.Tables.Contains(table, StringComparer.OrdinalIgnoreCase)) refs.Tables.Add(table);
+        refs.Aliases[table] = table;
+        if (alias is not null) refs.Aliases[alias] = table;
+        return i;
+    }
+
+    private static HudHudException SecretSqlError() => new(ErrorCategory.Security,
+        "وضع SQL الحر لا يعيد حقولاً سرية أو حقول توقيع، ولا يجوز الرجوع إليها حتى باسم مستعار أو عبر جدول مشتق. للحقول المصرّح بها استخدم المنشئ المرئي الذي يفرض الصلاحيات.");
+
+    /// <summary>Rejects every reference — bare, qualified, aliased, or hidden in a subquery/CTE — to a secret or signature column of a referenced design table.</summary>
+    private void RejectSecretReferences(SqlRefs refs)
+    {
+        var secretsByTable = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var tn in refs.Tables)
+        {
+            var tt = ctx.Design.Tables.FirstOrDefault(t => string.Equals(t.Name, tn, StringComparison.OrdinalIgnoreCase));
+            if (tt is null) continue;
+            secretsByTable[tn] = new HashSet<string>(
+                tt.Fields.Where(f => f.Type is FieldType.Secret or FieldType.Signature).Select(f => f.Name),
+                StringComparer.OrdinalIgnoreCase);
+        }
+        if (secretsByTable.Values.All(s => s.Count == 0)) return;
+        var union = new HashSet<string>(secretsByTable.Values.SelectMany(s => s), StringComparer.OrdinalIgnoreCase);
+        var toks = refs.Tokens;
+
+        string? Resolve(string qualifier) =>
+            refs.Aliases.TryGetValue(qualifier, out var aliased) ? aliased
+            : secretsByTable.ContainsKey(qualifier) ? qualifier : null;
+
+        for (var i = 0; i < toks.Count; i++)
+        {
+            if (toks[i].Kind == TokKind.Dot && i + 1 < toks.Count && toks[i + 1].Kind == TokKind.Ident
+                && i >= 1 && toks[i - 1].Kind == TokKind.Ident)
+            {
+                var col = toks[i + 1].Text;
+                var table = Resolve(toks[i - 1].Text);
+                var isSecret = table is not null
+                    ? secretsByTable.TryGetValue(table, out var set) && set.Contains(col)
+                    : union.Contains(col);
+                if (isSecret) throw SecretSqlError();
+                refs.Consumed.Add(i - 1);
+                refs.Consumed.Add(i + 1);
+                continue;
+            }
+            if (toks[i].Kind == TokKind.Star && i >= 2 && toks[i - 1].Kind == TokKind.Dot && toks[i - 2].Kind == TokKind.Ident)
+            {
+                var table = Resolve(toks[i - 2].Text);
+                if (table is not null && secretsByTable.TryGetValue(table, out var set) && set.Count > 0)
+                    throw SecretSqlError();
+                refs.Consumed.Add(i - 2);
+            }
+        }
+        for (var i = 0; i < toks.Count; i++)
+        {
+            if (toks[i].Kind != TokKind.Ident || refs.Consumed.Contains(i) || !union.Contains(toks[i].Text)) continue;
+            if (i >= 1 && IsKw(toks[i - 1], "AS")) continue; // output-alias definition (expr AS Pin), not a column read
+            if (i + 1 < toks.Count && toks[i + 1].Kind == TokKind.LParen) continue; // function-name position
+            throw SecretSqlError();
+        }
     }
 
     /// <summary>Blanks -- line comments and block comments (callers pass literal-stripped text first).</summary>

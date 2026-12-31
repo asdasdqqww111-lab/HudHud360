@@ -214,8 +214,10 @@ public sealed class AttachmentService(SystemContext ctx, AuditService audit, Not
 
     public string FullPath(AttachmentInfo a)
     {
+        var root = Path.GetFullPath(ctx.Paths.Attachments);
+        if (!root.EndsWith(Path.DirectorySeparatorChar)) root += Path.DirectorySeparatorChar;
         var full = Path.GetFullPath(Path.Combine(ctx.Paths.Attachments, a.StoredPath));
-        if (!full.StartsWith(Path.GetFullPath(ctx.Paths.Attachments), StringComparison.OrdinalIgnoreCase)) throw new HudHudException(ErrorCategory.Security, "مسار مرفق غير آمن.");
+        if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new HudHudException(ErrorCategory.Security, "مسار مرفق غير آمن.");
         return full;
     }
 

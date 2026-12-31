@@ -612,6 +612,8 @@ public sealed class RecordService(SystemContext ctx, RulesEngine rules, AuditSer
 
     public long? CreateDraft(UserSession s, string? formId, TableDef t, long? recordId, IDictionary<string, object?> values)
     {
+        if (!s.Can(t.Id, TablePermission.Add) && !s.Can(t.Id, TablePermission.Edit))
+            throw s.Deny($"ليست لديك صلاحية حفظ مسودات في جدول «{t}».");
         using var c = ctx.Db.Open();
         return Dapper.SqlMapper.ExecuteScalar<long>(c, "INSERT INTO _hh_drafts(user_id, form_id, table_id, record_id, json, saved_at) VALUES (@u, @f, @t, @r, @j, @a); SELECT last_insert_rowid();",
             new { u = s.User.Id, f = formId, t = t.Id, r = recordId, j = Json.Serialize(values, false), a = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") });

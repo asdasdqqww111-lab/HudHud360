@@ -143,6 +143,20 @@ public sealed class DesignerThemeGuardTests
     }
 
     [Fact]
+    public void Query_sql_editor_uses_the_muted_brush_not_the_muted_text_style_key()
+    {
+        // "Hh.MutedText" is a TextBlock *Style* key in Platform.xaml; the muted brush is "Hh.Muted".
+        // Using the style key as a Foreground brush crashed the studio on open:
+        // "'System.Windows.Style' is not a valid value for property 'Foreground'".
+        Assert.Contains("<SolidColorBrush x:Key=\"Hh.Muted\"", PlatformXaml);
+        Assert.Contains("<Style x:Key=\"Hh.MutedText\"", PlatformXaml);
+        var editor = Read("src", "HudHud360.App", "Studio", "QuerySqlEditor.cs");
+        Assert.DoesNotContain("ForegroundProperty, \"Hh.MutedText\"", editor);
+        Assert.DoesNotContain("Res(\"Hh.MutedText\"", editor);
+        Assert.Contains("ForegroundProperty, \"Hh.Muted\"", editor);
+    }
+
+    [Fact]
     public void Appearance_screen_surfaces_section_build_failures_inside_the_window()
     {
         Assert.Contains("تعذر بناء قسم تخصيص المظهر", AppearanceWindow);

@@ -63,7 +63,7 @@ public sealed class QuerySqlEditor : DockPanel
     {
         SpellCheck.SetIsEnabled(_box, false);
         _gutterText.RenderTransform = _gutterTransform;
-        _gutterText.SetResourceReference(TextBlock.ForegroundProperty, "Hh.MutedText");
+        _gutterText.SetResourceReference(TextBlock.ForegroundProperty, "Hh.Muted"); // the muted *brush* (Hh.MutedText is a TextBlock Style key)
         var gutterBorder = new Border { Child = _gutterText, ClipToBounds = true, MinWidth = 46 };
         gutterBorder.SetResourceReference(Border.BackgroundProperty, "Hh.Surface");
         gutterBorder.BorderThickness = new Thickness(0, 0, 1, 0);
@@ -221,7 +221,7 @@ public sealed class QuerySqlEditor : DockPanel
         var whole = new TextRange(_box.Document.ContentStart, _box.Document.ContentEnd);
         whole.ApplyPropertyValue(TextElement.ForegroundProperty, Res("Hh.PrimaryText", Color.FromRgb(0x1F, 0x23, 0x28)));
         var protectedSpans = new List<(int, int)>();
-        foreach (Match m in CommentRx.Matches(text)) { Colorize(m, Res("Hh.MutedText", Colors.Gray)); protectedSpans.Add((m.Index, m.Index + m.Length)); }
+        foreach (Match m in CommentRx.Matches(text)) { Colorize(m, Res("Hh.Muted", Colors.Gray)); protectedSpans.Add((m.Index, m.Index + m.Length)); }
         foreach (Match m in StringRx.Matches(text)) { Colorize(m, Res("Hh.Success", Color.FromRgb(0x1E, 0x8E, 0x3E))); protectedSpans.Add((m.Index, m.Index + m.Length)); }
         bool InsideProtected(Match m) => protectedSpans.Any(s => m.Index >= s.Item1 && m.Index < s.Item2);
         foreach (Match m in NumberRx.Matches(text)) if (!InsideProtected(m)) Colorize(m, Res("Hh.Warning", Color.FromRgb(0xB2, 0x6A, 0x00)));

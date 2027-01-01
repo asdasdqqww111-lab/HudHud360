@@ -101,10 +101,12 @@ Against the vendored copies in this repo (no production UI files touched):
 1. **No verified auto-discovery in Arena (this session).** Invocation is manual via
    `AGENTS.md`. If Arena later auto-discovers `.agents/skills`, the standard layout is
    already in place — but that must be verified in that session, not assumed.
-2. **No Syncfusion runtime installed.** No NuGet packages were added and no Syncfusion
-   license is configured; controls cannot be compiled/run until a future, explicitly
-   approved change adds the specific package(s) (see `syncfusion-wpf-licensing` skill
-   and `AGENTS.md` §4.4).
+2. **Syncfusion runtime: pilot only.** The skills integration added no packages; the
+   later, explicitly approved SfDataGrid pilot (see
+   [`Syncfusion-Pilot-Plan.md`](Syncfusion-Pilot-Plan.md)) added `Syncfusion.SfGrid.WPF`
+   for one isolated admin-only window. License registration reads
+   `SYNCFUSION_LICENSE_KEY` from the environment (never hardcoded); without a key the
+   pilot controls show Syncfusion's license watermark/notice.
 3. **Upstream skill assumptions differ from HudHud** (standalone-app scaffolding,
    in-memory repositories, auto package installs, Node BM25 script). `AGENTS.md` §4
    overrides them; the primary skill's `scripts/controls_search.cjs` is vendored for

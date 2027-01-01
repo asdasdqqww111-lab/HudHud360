@@ -1,9 +1,11 @@
 # Syncfusion SfDataGrid Pilot — Exact Implementation Plan (Phase 2, approval-gated)
 
-Status: **NOT implemented.** The pilot is blocked on an explicit dependency/licensing
-approval that this phase does not grant itself. This document records the verified
-skill workflow, the exact pilot design mapped onto HudHud's real architecture, and
-the approval checklist. Nothing in `src/` changes until the checklist is approved.
+Status: **Implemented** after the user granted full authorization (2026-12-26).
+`Syncfusion.SfGrid.WPF` added (version pin `36.1.28` from the skills release line —
+subject to first-restore verification, §4.1), license registration reads
+`SYNCFUSION_LICENSE_KEY` from the environment in `App.OnStartup`, and the isolated
+pilot window (`Runtime/SfDataGridPilotWindow.cs`) is reachable from the Manager card
+menu (admin only). This document remains the design/verification record.
 
 Governing rules: [`AGENTS.md`](../AGENTS.md) §3–§5 (HudHud precedence over upstream
 skill assumptions) and [`Syncfusion-WpfUiBuilder-Integration.md`](Syncfusion-WpfUiBuilder-Integration.md).
@@ -183,8 +185,12 @@ Without (1)+(2) the pilot cannot compile or run without a watermark — hence no
 5. Rollback if rejected: delete `SfDataGridPilotWindow.cs`, the Manager menu item, and the
    package reference — fully additive change, no HudHud behavior altered.
 
-## 6. What this phase changed
+## 6. What changed
 
-Docs only: this plan + a reference-count correction (DataGrid skill has 17 reference
-files, not 16) in `AGENTS.md` and the integration guide. No dependencies added, no
-production code touched, no other studio redesigned.
+- Phase 2 verification (docs only): this plan + the DataGrid reference-count
+  correction (17 files, not 16) in `AGENTS.md` and the integration guide.
+- Implementation (after full authorization): `Syncfusion.SfGrid.WPF` package
+  (central version in `Directory.Packages.props`), env-var license registration in
+  `App.xaml.cs`, `Runtime/SfDataGridPilotWindow.cs` (isolated, read-only), and an
+  admin-only Manager menu entry (`ManagerViewModel.OpenSfPilot`). No other studio,
+  screen, or production data path was modified.

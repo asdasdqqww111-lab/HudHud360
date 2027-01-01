@@ -31,6 +31,13 @@ public partial class App : Application
         try
         {
             AppHost.Build();
+            // Syncfusion license (SfDataGrid pilot): register from the environment when provided — never hardcode.
+            // Registration is offline; without a key the controls still run but show a watermark/license notice.
+            var sfKey = System.Environment.GetEnvironmentVariable("SYNCFUSION_LICENSE_KEY");
+            if (!string.IsNullOrWhiteSpace(sfKey))
+                Syncfusion.Licensing.SyncfusionLicenseProvider.RegisterLicense(sfKey.Trim());
+            else
+                AppHost.Log("App").LogWarning("SYNCFUSION_LICENSE_KEY غير مضبوط — عناصر Syncfusion ستعمل بعلامة الترخيص حتى يُزوَّد مفتاح ترخيص");
             var theme = AppHost.Services.GetRequiredService<ThemeService>();
             // a saved appearance customization (from the Settings screen) wins over the legacy dark/light setting;
             // any problem reading it falls back to the legacy behaviour — appearance must never block startup.

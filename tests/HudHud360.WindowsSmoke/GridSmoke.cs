@@ -67,7 +67,7 @@ internal static class GridSmoke
             Require(summaryText is not null && summaryText.Contains("6.50") && summaryText.Contains("عدد السجلات: 2"), $"Page summary missing or wrong: {summaryText}");
 
             // Typed projection + selection through the public surface.
-            var dt = sf.ItemsSource as DataTable;
+            var dt = (sf.ItemsSource as DataView)?.Table;
             Require(dt != null && dt.Rows.Count == 2, "Projected DataTable should contain the 2 smoke records");
             sf.SelectedItem = dt!.DefaultView[0];
             Pump();
@@ -172,7 +172,7 @@ internal static class GridSmoke
             Pump();
             Require(qg.Columns.Count == 6, $"QueryGrid should have row-number + 5 columns, found {qg.Columns.Count}");
             Require(qg.FrozenColumnCount == 1, "QueryGrid row-number column should be frozen");
-            var qdt = qg.ItemsSource as DataTable;
+            var qdt = (qg.ItemsSource as DataView)?.Table;
             Require(qdt != null && qdt.Rows.Count == 2, "QueryGrid projection should contain the 2 engine rows");
             Require(qdt!.Columns["__c2"].DataType == typeof(double), "Price should project to a double column");
             Require((Col(qg, "__c2") as DataGridTextColumn)?.Binding is Binding qb && qb.StringFormat == "N2", "QueryGrid numeric formatting not wired");
@@ -195,7 +195,7 @@ internal static class GridSmoke
             // Empty results project cleanly.
             QueryGrid.Fill(qg2, queryResult with { Rows = [] }, 1, rowNumbers: true);
             Pump();
-            var qdt2 = qg2.ItemsSource as DataTable;
+            var qdt2 = (qg2.ItemsSource as DataView)?.Table;
             Require(qdt2 != null && qdt2.Rows.Count == 0, "Empty query result should project 0 rows");
             qWindow2.Close();
             Pump();

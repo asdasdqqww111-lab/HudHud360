@@ -335,7 +335,7 @@ internal static class QueryGrid
             g.Columns.Add(col);
         }
         g.FrozenColumnCount = rowNumbers ? 1 : 0;
-        g.ItemsSource = dt;
+        g.ItemsSource = dt.DefaultView;
         HudHud360.App.Runtime.GridAttach.ApplyBound(g);
     }
 

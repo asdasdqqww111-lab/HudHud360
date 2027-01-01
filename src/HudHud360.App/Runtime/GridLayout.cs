@@ -7,8 +7,11 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using HudHud360.App.Infrastructure;
 using HudHud360.Core.Common;
@@ -258,21 +261,45 @@ internal static class Grids
     // Values resolve from DataRowView rows (record/query grids) or by property reflection (typed grids).
     private static readonly ConcurrentDictionary<(Type Type, string Path), PropertyInfo?> Props = new();
 
+    // The native DataGrid has no per-cell creation event, so cells are (re)formatted whenever
+    // the container generator finishes realizing rows (initial load, scroll, reload, sort).
     private static void AttachNegativeFormatting(DataGrid grid)
     {
-        grid.LoadingCell += (_, e) =>
+        grid.ItemContainerGenerator.StatusChanged += (_, _) =>
         {
-            if (e.Row.Item is not { } item || GridMapping.Name(e.Column) is not { } path) return;
+            if (grid.ItemContainerGenerator.Status == GeneratorStatus.ContainersGenerated)
+                ApplyNegativeFormatting(grid);
+        };
+    }
+
+    private static void ApplyNegativeFormatting(DataGrid grid)
+    {
+        foreach (var cell in FindCells(grid))
+        {
+            if (GridMapping.Name(cell.Column) is not { } path) continue;
+            var item = (VisualTreeHelper.GetParent(cell) as DataGridRow)?.Item;
             object? v = item switch
             {
+                null => null,
                 DataRowView drv => drv.Row.Table.Columns.Contains(path) ? drv.Row[path] : null,
                 _ => Props.GetOrAdd((item.GetType(), path), static k =>
                         k.Type.GetProperty(k.Path, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase))
                     ?.GetValue(item)
             };
-            if (GridValues.IsNegativeNumber(v)) e.Cell.SetResourceReference(TextBlock.ForegroundProperty, "Hh.Danger");
-            else e.Cell.ClearValue(TextBlock.ForegroundProperty);
-        };
+            if (GridValues.IsNegativeNumber(v)) cell.SetResourceReference(TextBlock.ForegroundProperty, "Hh.Danger");
+            else cell.ClearValue(TextBlock.ForegroundProperty);
+        }
+    }
+
+    private static IEnumerable<DataGridCell> FindCells(DependencyObject root)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is DataGridCell cell) yield return cell;
+            foreach (var nested in FindCells(child)) yield return nested;
+        }
     }
 }
 
@@ -289,7 +316,6 @@ internal static class GridAttach
         public required string Key { get; init; }
         public string? PinFirst { get; init; }
         public DispatcherTimer? Timer { get; set; }
-        public EventHandler? ColumnChanged { get; set; }
     }
 
     private static readonly ConditionalWeakTable<DataGrid, LayoutBinding> Bindings = new();
@@ -297,16 +323,9 @@ internal static class GridAttach
     public static void Attach(DataGrid grid, SystemSession session, string key, string? pinFirst = null, bool copyEnabled = true)
     {
         var binding = new LayoutBinding { Session = session, Key = key, PinFirst = pinFirst };
-        binding.Timer = new DispatcherTimer(TimeSpan.FromMilliseconds(600), DispatcherPriority.Background, (_, _) => SaveLayout(grid, binding));
-        binding.ColumnChanged = (_, _) => ScheduleSave(binding);
+        binding.Timer = new DispatcherTimer(TimeSpan.FromMilliseconds(600), DispatcherPriority.Background, (_, _) => SaveLayout(grid, binding), grid.Dispatcher);
         if (Bindings.TryGetValue(grid, out _)) Bindings.Remove(grid);
         Bindings.Add(grid, binding);
-        foreach (var col in grid.Columns) HookColumn(col, binding);
-        grid.Columns.CollectionChanged += (_, e) =>
-        {
-            if (e.NewItems is not null) foreach (DataGridColumn c in e.NewItems) HookColumn(c, binding);
-            if (e.OldItems is not null) foreach (DataGridColumn c in e.OldItems) UnhookColumn(c, binding);
-        };
         grid.ColumnReordered += (_, _) =>
         {
             // The pinned column (e.g. row number / record id) always returns to the front.
@@ -345,18 +364,9 @@ internal static class GridAttach
             GridLayout.Apply(grid, state, binding.PinFirst);
     }
 
-    // Column widths have no change notification on the native grid; saves are scheduled on
-    // reorder/display-index changes, on mouse-up (which ends a resize drag over the grid),
-    // from the column chooser, and always on unload.
-    private static void HookColumn(DataGridColumn col, LayoutBinding binding)
-    {
-        col.DisplayIndexChanged += binding.ColumnChanged;
-    }
-
-    private static void UnhookColumn(DataGridColumn col, LayoutBinding binding)
-    {
-        col.DisplayIndexChanged -= binding.ColumnChanged;
-    }
+    // Column widths/display indices have no change notifications on the native grid; saves
+    // are scheduled on reorder, on mouse-up (which ends a resize drag over the grid), from
+    // the column chooser, and always on unload.
 
     private static void ScheduleSave(LayoutBinding binding)
     {

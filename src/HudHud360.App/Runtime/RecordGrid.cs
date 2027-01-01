@@ -131,7 +131,7 @@ public sealed class RecordGrid : DockPanel
             Reload();
             Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
             {
-                if (_grid.ItemsSource is DataTable table) table.DefaultView.SortDescriptions.Clear();
+                if (CollectionViewSource.GetDefaultView(_grid.ItemsSource) is ICollectionView view) view.SortDescriptions.Clear();
             }));
         };
         _grid.KeyDown += (_, e) =>
@@ -348,8 +348,9 @@ public sealed class RecordGrid : DockPanel
         _prev.IsEnabled = _page > 0; _next.IsEnabled = (_page + 1L) * _pageSize < _total;
         _empty.Visibility = _total == 0 ? Visibility.Visible : Visibility.Collapsed;
         _empty.Text = UiLanguage.T(this, UserFilter != null || q.SearchText != null ? "لا توجد نتائج مطابقة" : "لا توجد سجلات لعرضها");
-        _grid.ItemsSource = Project(r.Rows, display, names);
-        UpdateSummary((DataTable)_grid.ItemsSource);
+        var projected = Project(r.Rows, display, names);
+        _grid.ItemsSource = projected.DefaultView;
+        UpdateSummary(projected);
         var from = _total == 0 ? 0 : _page * _pageSize + 1;
         _info.Text = $"{from}–{Math.Min(_total, (_page + 1) * _pageSize)} من {_total} سجل" + (UserFilter is not null ? " • مُصفّى" : "") + (_archived.IsChecked == true ? " • المؤرشفة" : "") + SortText();
     }, "تحميل البيانات");

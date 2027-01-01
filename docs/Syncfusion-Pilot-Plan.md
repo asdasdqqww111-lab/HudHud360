@@ -198,3 +198,74 @@ Without (1)+(2) the pilot cannot compile or run without a watermark — hence no
   `App.xaml.cs`, `Runtime/SfDataGridPilotWindow.cs` (isolated, read-only), and an
   admin-only Manager menu entry (`ManagerViewModel.OpenSfPilot`). No other studio,
   screen, or production data path was modified.
+- Rollout (`7cf4efc`): `RecordGrid` inner grid replaced with `SfDataGrid` behind its
+  unchanged public surface; pilot window became a thin host over `RecordGrid`.
+- Engineering expansion (this change): multi-column server sort, extended selection,
+  column drag/resize + per-user persisted layout, column chooser, context menu,
+  Ctrl+C TSV copy, keyboard shortcuts, negative-number conditional formatting,
+  page-labelled summary row; WindowsSmoke `SfDataGridSmoke` coverage.
+
+## 7. Engineering expansion (2026-12-26)
+
+All APIs below are from the vendored `syncfusion-wpf-datagrid` skill references and
+compile-verified against `Syncfusion.SfGrid.WPF 36.1.28` (no invented members;
+`DateTimePattern`/`FrozenRowCount`/conditional-format classes are absent from the
+skill docs for this package and were not used).
+
+**Implemented in `RecordGrid` (production, all listing screens):**
+
+- **Multi-column server sorting** — `SortColumnsChanging` delta merged
+  (`MergeServerSort`: removed → dropped, added → replaced-in-place or appended),
+  cancelled in-memory sort, re-query via `Records.List`, descriptors mirrored for
+  header indicators + `ShowSortNumbers`. Ctrl+click adds levels; plain click replaces.
+- **Advanced filtering (server-side)** — existing `FilterDialog` → `ConditionNode` →
+  `Records.List` with Filter-right/hidden-field checks unchanged; toolbar tooltip now
+  says so. SfDataGrid's built-in filter row stays **off**: it would filter only the
+  loaded page and silently disagree with the pager total.
+- **Grouping/aggregates** — table summary row (per numeric field sum + record count)
+  over the loaded page, titled «مجموع الصفحة الحالية» so page-locality is explicit.
+  Interactive grouping stays **off** for the same page-locality reason; revisit only
+  with a server-side group query in `RecordService`.
+- **Column chooser / reorder / resize** — `AllowDraggingColumns` (ID column pinned,
+  frozen-boundary crossings cancelled), `AllowResizingColumns`, custom chooser dialog
+  toggling `IsHidden` (skill-documented instead of remove/add).
+- **Column state persistence** — order/widths/hidden/row-height saved per user via
+  `UserService` preferences (`recordgrid.columns:<tableId>`) on resize-end, drag-drop,
+  density toggle, chooser apply and unload; reapplied defensively against the current
+  permission-filtered column set. Stored in the system DB user-prefs table, so theme
+  switches (which only rewrite `Hh.*` resources) can never erase it — smoke-verified.
+- **Frozen columns** — ID column frozen (`FrozenColumnCount = 1`). Frozen rows: not
+  documented in the skill for this package; not invented.
+- **Context menu** — permission-gated Open/Delete/Archive/Bulk-edit/Filter/Copy/
+  Choose-columns/Reload mirroring the toolbar, RTL-aware.
+- **Copy** — Ctrl+C (and menu) writes selected rows as TSV over visible columns in
+  display order (tab/newline sanitised). Paste/editing intentionally unavailable
+  (`AllowEditing = false`): mutation stays in `RecordFormWindow`/bulk edit.
+- **Keyboard** — Enter open, Delete (permission-gated), Ctrl+C copy, Ctrl+F focus
+  search, F5 reload; `SelectionMode = Extended` makes bulk select real.
+- **Conditional formatting** — column-level `CellStyleSelector` on numeric columns:
+  negative values use the theme-aware `Hh.Danger` brush via `DynamicResourceExtension`.
+- **Virtualization/paging** — SfDataGrid virtualizes by default; server paging
+  (5–1000/page from screen props) bounds rows in memory; projection is typed
+  (`DataTable`) and linear in page × visible columns.
+- **Row details/master-detail** — deferred: nested detail grids would issue a query
+  per visible row (N+1) and duplicate `RecordFormWindow` child grids.
+- **Custom cell templates** — typed columns (numeric/date/checkbox/text) already
+  render per `FieldType`; image/file cells show attachment display names as before.
+
+**Tests:** `tests/HudHud360.WindowsSmoke/SfDataGridSmoke.cs` — real persisted table +
+records, host window, capability flags, projection/selection, sort-merge unit checks,
+negative predicate, TSV formatter, copy no-throw, persistence round-trip across theme
+switch + reopen, RTL→LTR render. Permission enforcement for listing remains covered
+by the engine test suite (`Records.List` checks); the smoke runs as the setup admin.
+Build-success is never claimed as visual-interaction proof — manual Windows visual
+check (RTL/themes/150% DPI) remains a user-session item.
+
+**Rollout inventory (remaining native grids, by benefit):** next candidate is the
+read-only query-results grid (`Office/OfficeViews.cs` `QueryGrid`, also used by
+`Studio/QueryResultsPane.cs`) — tabular, read-only, benefits alike. Then `TasksView`
+and `Pages.cs` listings. `SpreadsheetWindow` (deeply customised dual-grid editing)
+and small static admin tables (`SecurityCenterWindow`, `AppearanceWindow` preview)
+stay native — no measured benefit. `RecordPicker` and all `RecordGrid` hosts already
+run on SfDataGrid. Rollback for `RecordGrid` remains the single previous commit
+(`03971a3`); public surface never changed.

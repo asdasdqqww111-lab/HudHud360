@@ -1,7 +1,11 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Data;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Threading;
 using HudHud360.App.Infrastructure;
 using HudHud360.Core.Expressions;
@@ -26,7 +30,22 @@ public sealed class RecordGrid : DockPanel
     private readonly IActionHost? _host;
     // SfDataGrid (Syncfusion) since the Phase-2 rollout: same public surface and server-side
     // search/sort/paging as before — only the grid engine changed (see docs/Syncfusion-Pilot-Plan.md).
-    private readonly SfDataGrid _grid = new() { AutoGenerateColumns = false, AllowEditing = false, AllowFiltering = false, AllowGrouping = false, ShowRowHeader = false };
+    // Built-in filtering/grouping stay OFF deliberately: they would only operate on the current
+    // server page. Advanced filtering is server-side (FilterDialog -> ConditionNode -> Records.List)
+    // and sorting is server-side below; grouping waits for a server-side group query.
+    private readonly SfDataGrid _grid = new()
+    {
+        AutoGenerateColumns = false,
+        AllowEditing = false,
+        AllowFiltering = false,
+        AllowGrouping = false,
+        AllowSorting = true,
+        ShowSortNumbers = true,
+        AllowDraggingColumns = true,
+        AllowResizingColumns = true,
+        SelectionMode = GridSelectionMode.Extended,
+        ShowRowHeader = false
+    };
     private readonly TextBox _search = new() { MinWidth = 200, ToolTip = "بحث في الجدول" };
     private readonly TextBlock _empty = Ui.Text("لا توجد سجلات لعرضها", 14, muted: true, wrap: true);
     private readonly Button _prev, _next;
@@ -57,6 +76,7 @@ public sealed class RecordGrid : DockPanel
         _columns.AddRange(fields.Where(f => u.FieldAccessFor(table.Id, f.Id) != FieldAccess.Hidden).Take(wanted is { Length: > 0 } ? 100 : 12));
         BuildColumns();
         _grid.FrozenColumnCount = 1;
+        ApplySavedColumnState();
         Hint.SetText(_search, "🔍 بحث في الجدول");
         _info.TextWrapping = TextWrapping.Wrap;
 
@@ -70,7 +90,7 @@ public sealed class RecordGrid : DockPanel
             if (Allowed2(PropKeys.AllowDelete, TablePermission.Delete)) bar.Children.Add(Ui.Btn("🗑 حذف", DeleteSelected, "Hh.DangerButton"));
             if (u.Can(table.Id, TablePermission.Archive)) bar.Children.Add(Ui.Btn("🗄 أرشفة/استرجاع", ArchiveSelected));
             if (u.Can(table.Id, TablePermission.Edit)) bar.Children.Add(Ui.Btn("⇶ تعديل جماعي", BulkEdit));
-            if (u.Can(table.Id, TablePermission.Filter)) bar.Children.Add(Ui.Btn("⏷ تصفية", EditFilter));
+            if (u.Can(table.Id, TablePermission.Filter)) bar.Children.Add(Ui.Btn("⏷ تصفية", EditFilter, tooltip: "تصفية متقدمة على الخادم"));
             if (u.Can(table.Id, TablePermission.Export)) bar.Children.Add(Ui.Btn(compact ? "📤 تصدير…" : "📤 تصدير", Export));
             if (u.Can(table.Id, TablePermission.Import)) bar.Children.Add(Ui.Btn("📥 استيراد", () => { if (ImportWizard.Run(_s, Table)) Reload(); }));
             if (u.Can(table.Id, TablePermission.Print)) bar.Children.Add(Ui.Btn("🖨 طباعة", Print));
@@ -83,8 +103,9 @@ public sealed class RecordGrid : DockPanel
         var pager = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
         _prev = Ui.Btn("⟨ السابق", () => { if (_page > 0) { _page--; Reload(); } });
         _next = Ui.Btn("التالي ⟩", () => { if ((_page + 1L) * _pageSize < _total) { _page++; Reload(); } });
-        var density = Ui.Btn("☷", () => _grid.RowHeight = _grid.RowHeight == 28 ? 36 : 28, tooltip: "تبديل كثافة الصفوف");
-        var nav = Ui.Row(_prev, _next, density);
+        var density = Ui.Btn("☷", () => { _grid.RowHeight = _grid.RowHeight == 28 ? 36 : 28; SaveColumnState(); }, tooltip: "تبديل كثافة الصفوف");
+        var chooser = Ui.Btn("▦", ShowColumnChooser, tooltip: "اختيار الأعمدة");
+        var nav = Ui.Row(_prev, _next, density, chooser);
         DockPanel.SetDock(nav, Dock.Left); pager.Children.Add(nav); pager.Children.Add(_info);
         DockPanel.SetDock(pager, Dock.Bottom);
         Children.Add(pager);
@@ -103,6 +124,8 @@ public sealed class RecordGrid : DockPanel
         _archived.Checked += (_, _) => { _page = 0; Reload(); }; _archived.Unchecked += (_, _) => { _page = 0; Reload(); };
         _grid.MouseDoubleClick += (_, _) => EditSelected();
         _grid.SelectionChanged += (_, _) => SelectedChanged?.Invoke(SelectedId);
+        _grid.ContextMenu = BuildContextMenu();
+        HookColumnPersistence();
         // Server-side sorting (parity with the previous native grid): cancel SfDataGrid's in-memory
         // sort, re-query with the new SortSpec, then mirror the descriptor for the header indicator
         // (programmatic descriptor changes do not re-raise SortColumnsChanging — see skill sorting.md).
@@ -110,22 +133,34 @@ public sealed class RecordGrid : DockPanel
         {
             e.Cancel = true;
             e.CancelScroll = true;
-            if (e.AddedItems.Count == 0) return;
-            var added = e.AddedItems[0];
+            // Multi-column (Ctrl+click) server sort: merge the grid's delta into the current specs,
+            // re-query, then mirror the descriptors for the header indicators (programmatic
+            // descriptor changes do not re-raise SortColumnsChanging — see skill sorting.md).
+            var merged = MergeServerSort(_sort, e.AddedItems, e.RemovedItems);
             _sort.Clear();
-            _sort.Add(new SortSpec { Path = added.ColumnName, Descending = added.SortDirection == System.ComponentModel.ListSortDirection.Descending });
+            _sort.AddRange(merged);
+            _page = 0;
             Reload();
             _grid.SortColumnDescriptions.Clear();
-            _grid.SortColumnDescriptions.Add(new SortColumnDescription { ColumnName = added.ColumnName, SortDirection = added.SortDirection });
+            foreach (var spec in _sort)
+                _grid.SortColumnDescriptions.Add(new SortColumnDescription { ColumnName = spec.Path, SortDirection = spec.Descending ? ListSortDirection.Descending : ListSortDirection.Ascending });
         };
-        _grid.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) { EditSelected(); e.Handled = true; } else if (e.Key == System.Windows.Input.Key.Delete && u.Can(table.Id, TablePermission.Delete)) DeleteSelected(); };
+        _grid.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter) { EditSelected(); e.Handled = true; }
+            else if (e.Key == Key.Delete && u.Can(table.Id, TablePermission.Delete)) DeleteSelected();
+            else if (e.Key == Key.C && Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) { CopySelection(); e.Handled = true; }
+            else if (e.Key == Key.F && Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && _search.IsVisible) { _search.Focus(); e.Handled = true; }
+            else if (e.Key == Key.F5) { Reload(); e.Handled = true; }
+        };
         Loaded += (_, _) => { if (_grid.ItemsSource is null) Reload(); };
+        Unloaded += (_, _) => SaveColumnState();
     }
 
     private void BuildColumns()
     {
         _grid.Columns.Clear();
-        _grid.Columns.Add(new GridNumericColumn { MappingName = SystemColumns.Id, HeaderText = "#", Width = 60, NumberDecimalDigits = 0, AllowEditing = false, AllowFiltering = false });
+        _grid.Columns.Add(new GridNumericColumn { MappingName = SystemColumns.Id, HeaderText = "#", Width = 60, NumberDecimalDigits = 0, AllowEditing = false, AllowFiltering = false, AllowDragging = false });
         foreach (var f in _columns)
         {
             // NOTE: the skill's GridDateTimeColumn Pattern example (DateTimePattern.ShortDate) does not
@@ -144,9 +179,22 @@ public sealed class RecordGrid : DockPanel
             col.MaximumWidth = 380;
             col.AllowSorting = !f.Settings.DisableListSort;
             col.AllowEditing = false;
+            if (col is GridNumericColumn numeric) numeric.CellStyleSelector = NegativeNumberSelector.Instance;
             _grid.Columns.Add(col);
         }
         _grid.Columns.Add(new GridDateTimeColumn { MappingName = SystemColumns.UpdatedAt, HeaderText = "آخر تعديل", Width = 140, AllowEditing = false });
+        BuildSummaryRow();
+    }
+
+    /// <summary>Page-local totals (honestly labelled): SfDataGrid aggregates only the loaded page, so the title says so.</summary>
+    private void BuildSummaryRow()
+    {
+        var cols = new ObservableCollection<ISummaryColumn>();
+        foreach (var f in _columns.Where(f => FieldTypeInfo.IsNumeric(f.Type)))
+            cols.Add(new GridSummaryColumn { Name = f.Name + "_pagesum", MappingName = f.Name, SummaryType = SummaryType.DoubleAggregate, Format = "{Sum}" });
+        cols.Add(new GridSummaryColumn { Name = "pagecount", MappingName = SystemColumns.Id, SummaryType = SummaryType.CountAggregate, Format = "{Count}" });
+        _grid.TableSummaryRows.Clear();
+        _grid.TableSummaryRows.Add(new GridTableSummaryRow { Title = "مجموع الصفحة الحالية", ShowSummaryInRow = false, SummaryColumns = cols });
     }
 
     /// <summary>Projects service rows to a typed DataTable for SfDataGrid, with the same display rules as before.</summary>
@@ -205,6 +253,184 @@ public sealed class RecordGrid : DockPanel
         try { return v is null ? DBNull.Value : Convert.ToBoolean(v); }
         catch { return DBNull.Value; }
     }
+
+    /// <summary>Merges a SortColumnsChanging delta (added/removed descriptors) into the current server sort specs.</summary>
+    internal static List<SortSpec> MergeServerSort(IReadOnlyList<SortSpec> current, IEnumerable<SortColumnDescription> added, IEnumerable<SortColumnDescription> removed)
+    {
+        var removedNames = new HashSet<string>(removed.Select(r => r.ColumnName ?? ""), StringComparer.OrdinalIgnoreCase);
+        var result = current.Where(spec => !removedNames.Contains(spec.Path)).Select(spec => new SortSpec { Path = spec.Path, Descending = spec.Descending }).ToList();
+        foreach (var a in added)
+        {
+            if (string.IsNullOrWhiteSpace(a.ColumnName)) continue;
+            var spec = new SortSpec { Path = a.ColumnName, Descending = a.SortDirection == ListSortDirection.Descending };
+            var idx = result.FindIndex(x => string.Equals(x.Path, a.ColumnName, StringComparison.OrdinalIgnoreCase));
+            if (idx >= 0) result[idx] = spec; else result.Add(spec);
+        }
+        return result;
+    }
+
+    internal static bool IsNegativeNumber(object? value) => value switch
+    {
+        double d => d < 0,
+        decimal m => m < 0,
+        float f => f < 0,
+        long l => l < 0,
+        int i => i < 0,
+        _ => false
+    };
+
+    /// <summary>Conditional formatting for numeric columns: negative values in the danger brush (theme-aware).</summary>
+    private sealed class NegativeNumberSelector : StyleSelector
+    {
+        public static readonly NegativeNumberSelector Instance = new();
+        private static readonly Style Negative = new(typeof(GridCell))
+        {
+            Setters = { new Setter(TextBlock.ForegroundProperty, new DynamicResourceExtension("Hh.Danger")) }
+        };
+
+        public override Style? SelectStyle(object item, DependencyObject container)
+        {
+            if (item is DataRowView { Row: { } row } && container is GridCell { ColumnBase.GridColumn.MappingName: { } name }
+                && row.Table.Columns.Contains(name) && IsNegativeNumber(row[name]))
+                return Negative;
+            return base.SelectStyle(item, container);
+        }
+    }
+
+    // ---- Column layout persistence (per user, in the system database via UserService preferences) ----
+
+    private string ColumnStateKey => "recordgrid.columns:" + Table.Id;
+
+    internal static GridColumnState CaptureColumnState(SfDataGrid grid) => new()
+    {
+        Order = grid.Columns.Select(c => c.MappingName ?? "").Where(n => n.Length > 0).ToList(),
+        Widths = grid.Columns.Where(c => !string.IsNullOrWhiteSpace(c.MappingName)).ToDictionary(c => c.MappingName!, c => c.Width, StringComparer.OrdinalIgnoreCase),
+        Hidden = grid.Columns.Where(c => c.IsHidden && !string.IsNullOrWhiteSpace(c.MappingName)).Select(c => c.MappingName!).ToList(),
+        RowHeight = grid.RowHeight
+    };
+
+    internal static void ApplyColumnState(SfDataGrid grid, GridColumnState state)
+    {
+        var byName = new Dictionary<string, GridColumn>(StringComparer.OrdinalIgnoreCase);
+        foreach (var c in grid.Columns)
+            if (!string.IsNullOrWhiteSpace(c.MappingName)) byName[c.MappingName] = c;
+        var ordered = new List<GridColumn>();
+        if (byName.TryGetValue(SystemColumns.Id, out var idCol)) ordered.Add(idCol);
+        foreach (var name in state.Order)
+        {
+            if (string.Equals(name, SystemColumns.Id, StringComparison.OrdinalIgnoreCase)) continue;
+            if (byName.TryGetValue(name, out var col) && !ordered.Contains(col)) ordered.Add(col);
+        }
+        foreach (var col in grid.Columns)
+            if (!ordered.Contains(col)) ordered.Add(col);
+        grid.Columns.Clear();
+        foreach (var col in ordered) grid.Columns.Add(col);
+        var hidden = new HashSet<string>(state.Hidden, StringComparer.OrdinalIgnoreCase);
+        foreach (var col in grid.Columns)
+        {
+            if (string.IsNullOrWhiteSpace(col.MappingName)) continue;
+            if (state.Widths.TryGetValue(col.MappingName, out var w) && w > 0)
+            {
+                var max = col.MaximumWidth > 0 ? col.MaximumWidth : w;
+                col.Width = Math.Clamp(w, col.MinimumWidth, Math.Max(col.MinimumWidth, max));
+            }
+            col.IsHidden = hidden.Contains(col.MappingName);
+        }
+        if (state.RowHeight is >= 20 and <= 80) grid.RowHeight = state.RowHeight;
+    }
+
+    private void ApplySavedColumnState()
+    {
+        try
+        {
+            var json = _s.Sys.Users.GetPreference(_s.User, ColumnStateKey);
+            if (!string.IsNullOrWhiteSpace(json)) ApplyColumnState(_grid, Core.Common.Json.Deserialize<GridColumnState>(json));
+        }
+        catch (Exception) { /* Corrupt or missing prefs must never break the grid. */ }
+    }
+
+    internal void SaveColumnState()
+    {
+        try { _s.Sys.Users.SetPreference(_s.User, ColumnStateKey, Core.Common.Json.Serialize(CaptureColumnState(_grid), false)); }
+        catch (Exception ex) { AppHost.Log("RecordGrid").LogWarning(ex, "تعذر حفظ حالة أعمدة الشبكة"); }
+    }
+
+    private void HookColumnPersistence()
+    {
+        _grid.ResizingColumns += (_, e) =>
+        {
+            if (e.Reason == ColumnResizingReason.Resized) SaveColumnState();
+        };
+        _grid.QueryColumnDragging += (_, e) =>
+        {
+            if (e.Reason != QueryColumnDraggingReason.Dropping) return;
+            if (e.From >= 0 && e.From < _grid.Columns.Count && _grid.Columns[e.From].MappingName == SystemColumns.Id) { e.Cancel = true; return; }
+            var boundary = _grid.FrozenColumnCount + _grid.ResolveToStartColumnIndex();
+            if ((e.From < boundary) != (e.To < boundary)) { e.Cancel = true; return; }
+            Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(SaveColumnState));
+        };
+    }
+
+    private ContextMenu BuildContextMenu()
+    {
+        bool Allowed(string key, TablePermission p) => (_def?.PropBool(key, true) ?? true) && _s.User.Can(Table.Id, p);
+        var menu = new ContextMenu { FlowDirection = _s.Sys.Context.Display.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
+        MenuItem Item(string text, Action action)
+        {
+            var item = new MenuItem { Header = text };
+            item.Click += (_, _) => action();
+            return item;
+        }
+        if (Allowed(PropKeys.AllowEdit, TablePermission.View)) menu.Items.Add(Item("✎ فتح", EditSelected));
+        if (Allowed(PropKeys.AllowDelete, TablePermission.Delete)) menu.Items.Add(Item("🗑 حذف", DeleteSelected));
+        if (_s.User.Can(Table.Id, TablePermission.Archive)) menu.Items.Add(Item("🗄 أرشفة/استرجاع", ArchiveSelected));
+        if (_s.User.Can(Table.Id, TablePermission.Edit)) menu.Items.Add(Item("⇶ تعديل جماعي", BulkEdit));
+        if (_s.User.Can(Table.Id, TablePermission.Filter)) menu.Items.Add(Item("⏷ تصفية", EditFilter));
+        menu.Items.Add(Item("⧉ نسخ التحديد", CopySelection));
+        menu.Items.Add(Item("▦ اختيار الأعمدة", ShowColumnChooser));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(Item("⟳ تحديث", Reload));
+        return menu;
+    }
+
+    private void ShowColumnChooser()
+    {
+        var dlg = new FormDialog("اختيار الأعمدة", 420, "تطبيق");
+        var checks = new List<(GridColumn Column, CheckBox Box)>();
+        foreach (var col in _grid.Columns)
+        {
+            if (string.IsNullOrWhiteSpace(col.MappingName) || col.MappingName == SystemColumns.Id) continue;
+            var box = new CheckBox { Content = col.HeaderText ?? col.MappingName, IsChecked = !col.IsHidden, Margin = new Thickness(0, 3, 0, 3) };
+            checks.Add((col, box));
+            dlg.AddElement(box);
+        }
+        if (dlg.ShowDialog() != true) return;
+        foreach (var (col, box) in checks) col.IsHidden = box.IsChecked != true;
+        SaveColumnState();
+    }
+
+    internal void CopySelection()
+    {
+        var rows = _grid.SelectedItems.OfType<DataRowView>().ToList();
+        if (rows.Count == 0) return;
+        var cols = _grid.Columns.Where(c => !c.IsHidden && !string.IsNullOrWhiteSpace(c.MappingName)).ToList();
+        var text = FormatTsv(rows,
+            cols.Select(c => c.MappingName!).ToList(),
+            cols.Select(c => string.IsNullOrWhiteSpace(c.HeaderText) ? c.MappingName! : c.HeaderText!).ToList());
+        try { Clipboard.SetText(text); }
+        catch (System.Runtime.InteropServices.ExternalException) { /* Clipboard temporarily busy is common; copying is best-effort. */ }
+    }
+
+    internal static string FormatTsv(IEnumerable<DataRowView> rows, IReadOnlyList<string> mappingNames, IReadOnlyList<string> headers)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine(string.Join("\t", headers.Select(SanitizeCell)));
+        foreach (var row in rows)
+            sb.AppendLine(string.Join("\t", mappingNames.Select(m => SanitizeCell(row.Row[m]?.ToString()))));
+        return sb.ToString();
+    }
+
+    private static string SanitizeCell(string? value) => (value ?? "").Replace("\t", " ").Replace("\r", " ").Replace("\n", " ");
 
     public ConditionNode? EffectiveFilter()
     {
@@ -333,4 +559,13 @@ public sealed class RecordGrid : DockPanel
         var path = System.IO.Path.Combine(dir, $"{Table.Name}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf");
         _ = Export(path, "pdf", DesignedFilter(), UserFilter, string.IsNullOrWhiteSpace(_search.Text) ? null : _search.Text, open: true);
     }
+}
+
+/// <summary>Per-user SfDataGrid layout persisted via UserService preferences (never touched by theme switches).</summary>
+internal sealed class GridColumnState
+{
+    public List<string> Order { get; set; } = [];
+    public Dictionary<string, double> Widths { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public List<string> Hidden { get; set; } = [];
+    public double RowHeight { get; set; }
 }

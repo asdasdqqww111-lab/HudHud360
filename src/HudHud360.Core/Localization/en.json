@@ -55,6 +55,7 @@
   "اختيار ملفات للإرفاق": "Choose files to attach",
   "اختيار ملف…": "Choose file…",
   "اختيار نسخة احتياطية": "Choose a backup",
+  "اختيار الأعمدة": "Choose columns",
   "استعادة نسخة": "Restore backup",
   "استيراد": "Import",
   "اسم البحث:": "Search name:",
@@ -185,6 +186,7 @@
   "تصدير التقرير": "Export report",
   "تصدير سجل التدقيق": "Export audit log",
   "تصفية متقدمة": "Advanced filter",
+  "تصفية متقدمة على الخادم": "Advanced server-side filter",
   "تطبيق": "Apply",
   "تطبيق القواعد": "Apply rules",
   "تعذر إرفاق بعض الملفات": "Some files could not be attached",
@@ -404,5 +406,9 @@
   "🔍 بحث في الجدول": "Search table",
   "فتح خارجي": "Open externally",
   "حقول إلزامية شرطياً فارغة: ": "Conditionally required fields are empty: ",
+  "تعذر حفظ حالة أعمدة الشبكة": "Failed to save grid column state",
+  "مجموع الصفحة الحالية": "Current page total",
+  "▦ اختيار الأعمدة": "▦ Choose columns",
+  "⧉ نسخ التحديد": "⧉ Copy selection",
   "شبكة SfDataGrid التجريبية": "SfDataGrid pilot grid"
 }

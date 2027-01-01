@@ -446,7 +446,7 @@ internal static class QueryGrid
                 if (e.Key == Key.C && Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) { HudHud360.App.Runtime.SfGridCopy.Copy(grid); e.Handled = true; }
             };
             var menu = new ContextMenu { FlowDirection = session.Sys.Context.Display.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
-            menu.Opening += (_, _) => menu.FlowDirection = grid.FlowDirection;
+            menu.Opened += (_, _) => menu.FlowDirection = grid.FlowDirection;
             var copy = new MenuItem { Header = "⧉ نسخ التحديد" };
             copy.Click += (_, _) => HudHud360.App.Runtime.SfGridCopy.Copy(grid);
             menu.Items.Add(copy);

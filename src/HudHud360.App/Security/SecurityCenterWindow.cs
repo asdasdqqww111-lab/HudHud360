@@ -365,7 +365,7 @@ public sealed class SecurityCenterWindow : HhWindow
 
     // ================================================================== security log
 
-    private static void LogColumns(DataGrid g)
+    private static void LogColumns(SfDataGrid g)
     {
         Col(g, "الوقت (UTC)", "At", 170); Col(g, "المستخدم", "UserName", 120); Col(g, "العملية", "Action", 220); Col(g, "النظام", "SystemId", 110);
         Col(g, "الهدف", "Target", 140); Col(g, "النتيجة", "Result", 80); Col(g, "التفاصيل", "Details", 360);

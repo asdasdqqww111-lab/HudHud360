@@ -221,7 +221,7 @@ public static class TemplateCatalog
             var docs = b.T("OfficialDocuments", "الوثائق الرسمية", "📜", "Title|عنوان الوثيقة|text*;Type|النوع|choice(سجل تجاري/ترخيص/شهادة/عقد/أخرى);IssueDate|تاريخ الإصدار|date;ExpiryDate|تاريخ الانتهاء|date;File|الملف|file");
             b.R(br, dept); b.R(dept, staff, del: ReferentialAction.SetNull); b.R(br, docs, del: ReferentialAction.SetNull);
             b.D.Workflows.Add(new WorkflowDef { Name = "تنبيه انتهاء الوثائق", Trigger = new WorkflowTrigger { Type = WorkflowTriggerType.DateReached, TableId = docs.Id, FieldId = docs.Field("ExpiryDate")!.Id, OffsetMinutes = -30 * 1440 },
-                
+                Steps = [new WorkflowStep { Name = "إشعار", Type = WorkflowStepType.Notify, Params = { ["Title"] = "اقتراب انتهاء الوثيقة {Title}", ["Important"] = "true" } }] });
             b.Manager("مدير النظام", br, dept, staff, docs);
             b.Role("مسؤول الوثائق", SystemPermission.Run | SystemPermission.ManageTasks, (docs, Edit), (dept, ViewOnly), (staff, ViewOnly), (br, ViewOnly));
             b.Viewer("مشاهد", br, dept, staff, docs);
@@ -233,7 +233,6 @@ public static class TemplateCatalog
             b.QryGroup(docs, "الوثائق حسب النوع", "Type", null, QueryAggregate.Count, "عدد الوثائق");
             b.Rpt(docs, "RptExpiringDocuments", "الوثائق حسب الفرع", "BranchesId,Title,Type,IssueDate,ExpiryDate", null, "ExpiryDate", "BranchesId", true);
             b.CreatedWf(docs, "إشعار وثيقة جديدة", "أُضيفت وثيقة رسمية جديدة: {Title}");
-            Steps = [new WorkflowStep { Name = "إشعار", Type = WorkflowStepType.Notify, Params = { ["Title"] = "اقتراب انتهاء الوثيقة {Title}", ["Important"] = "true" } }] });
             return b.Done();
         } },
         new() { Id = "hospital", Name = "إدارة المستشفيات والعيادات", Category = "صحة", Icon = "🏥", Color = "#E53935", Description = "المرضى والأطباء والمواعيد والزيارات والوصفات والفواتير.", Build = () =>

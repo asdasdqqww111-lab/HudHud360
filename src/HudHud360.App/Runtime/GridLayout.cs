@@ -293,8 +293,6 @@ internal static class GridAttach
     }
 
     private static readonly ConditionalWeakTable<DataGrid, LayoutBinding> Bindings = new();
-    private static readonly DependencyPropertyDescriptor WidthDescriptor =
-        DependencyPropertyDescriptor.FromProperty(DataGridColumn.WidthProperty, typeof(DataGridColumn))!;
 
     public static void Attach(DataGrid grid, SystemSession session, string key, string? pinFirst = null, bool copyEnabled = true)
     {
@@ -318,6 +316,7 @@ internal static class GridAttach
                         c.DisplayIndex = 0;
             ScheduleSave(binding);
         };
+        grid.MouseLeftButtonUp += (_, _) => ScheduleSave(binding);
         grid.Unloaded += (_, _) => { binding.Timer?.Stop(); SaveLayout(grid, binding); };
         if (copyEnabled)
         {
@@ -346,16 +345,17 @@ internal static class GridAttach
             GridLayout.Apply(grid, state, binding.PinFirst);
     }
 
+    // Column widths have no change notification on the native grid; saves are scheduled on
+    // reorder/display-index changes, on mouse-up (which ends a resize drag over the grid),
+    // from the column chooser, and always on unload.
     private static void HookColumn(DataGridColumn col, LayoutBinding binding)
     {
         col.DisplayIndexChanged += binding.ColumnChanged;
-        WidthDescriptor.AddValueChanged(col, binding.ColumnChanged);
     }
 
     private static void UnhookColumn(DataGridColumn col, LayoutBinding binding)
     {
         col.DisplayIndexChanged -= binding.ColumnChanged;
-        WidthDescriptor.RemoveValueChanged(col, binding.ColumnChanged);
     }
 
     private static void ScheduleSave(LayoutBinding binding)

@@ -144,6 +144,14 @@ jobs:
           if-no-files-found: warn
           retention-days: 5
 
+      # Hard compile gate for the smoke project: a broken smoke build must never again hide
+      # behind the best-effort runtime step below (it masked compile errors at v1.3.0).
+      - name: "Build WPF smoke (compile gate)"
+        shell: pwsh
+        run: |
+          dotnet build tests/HudHud360.WindowsSmoke/HudHud360.WindowsSmoke.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw "WPF smoke compile failed (exit $LASTEXITCODE)" }
+
       # WPF smoke needs an interactive desktop; GitHub Windows runners may or may not provide one,
       # so this step is allowed to fail without masking the build/test/packaging results above.
       - name: WPF smoke (best effort on hosted runner)

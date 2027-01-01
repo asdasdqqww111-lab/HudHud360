@@ -3,6 +3,7 @@ using System.Data;
 using System.Diagnostics;
 using System.Windows;
 using HudHud360.App.Infrastructure;
+using HudHud360.App.Office;
 using HudHud360.App.ReportStudio;
 using HudHud360.App.Runtime;
 using HudHud360.Domain.Data;
@@ -226,7 +227,7 @@ internal static class SfDataGridSmoke
             Require(Visuals<SfDataGrid>(officeWindow).Any(), "OfficeFilesView should host an SfDataGrid");
             officeWindow.Close(); Pump();
 
-            var libraryWindow = new HhWindow("Report library smoke", 1100, 620) { Content = new ReportLibraryView(new ReportServices(session), (_, _) => { }), ShowInTaskbar = false };
+            var libraryWindow = new HhWindow("Report library smoke", 1100, 620) { Content = new ReportLibraryView(new ReportServices(session), (_, _, _) => { }), ShowInTaskbar = false };
             libraryWindow.Show(); Pump();
             Require(Visuals<SfDataGrid>(libraryWindow).Any(), "ReportLibraryView should host an SfDataGrid");
             libraryWindow.Close(); Pump();

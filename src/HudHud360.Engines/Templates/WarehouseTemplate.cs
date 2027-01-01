@@ -59,6 +59,9 @@ public static class WarehouseTemplate
         var forms = Forms(x);
         var screens = Screens(x, forms);
         Reports(x);
+        Queries(x);
+        Rules(x);
+        Workflows(x);
         Navigation(x, screens);
         return new TemplateResult { Design = d, Roles = Roles(x) };
     }
@@ -572,6 +575,60 @@ public static class WarehouseTemplate
         R("RptItemCards", "كرت الصنف (تجميع)", S.StockMovements, "MovementDate,MovementNumber,MovementType,Quantity,BalanceEffect", sort: "ItemID,MovementDate", group: "ItemID", landscape: true, totals: "Quantity");
         R("RptPendingDocs", "بانتظار الاعتماد", S.Documents, "DocumentNumber,DocumentType,DocumentDate,WarehouseID,SupplierID,RecipientID", ConditionNode.Compare("Status", CompareOp.Equals, S.Pending), "DocumentDate", landscape: true);
         R("RptReversals", "المستندات المعكوسة", S.Documents, "DocumentNumber,DocumentType,DocumentDate,WarehouseID,Status,ReversalReason", ConditionNode.Compare("Status", CompareOp.Equals, S.Reversed), "-DocumentDate", landscape: true);
+    }
+
+    // ================================================================== queries (visual, runnable)
+    private static void Queries(Ctx x)
+    {
+        var docs = x[S.Documents]; var mv = x[S.StockMovements]; var items = x[S.Items];
+        TemplateEnrichment.AddQuery(x.D, docs, "مستندات بانتظار الاعتماد", "DocumentNumber,DocumentType,DocumentDate,WarehouseID,SupplierID,RecipientID,Status,CreatedByName",
+            ConditionNode.Compare("Status", CompareOp.Equals, S.Pending), "DocumentDate");
+        TemplateEnrichment.AddQuery(x.D, docs, "المستندات المرحّلة", "DocumentNumber,DocumentType,DocumentDate,WarehouseID,Status,PostedBy,PostedAt",
+            ConditionNode.Compare("Status", CompareOp.Equals, S.Posted), "-DocumentDate");
+        TemplateEnrichment.AddQuery(x.D, mv, "سجل حركات المخزون", "MovementNumber,MovementDate,MovementType,ItemID,WarehouseID,Quantity,BalanceEffect,PostedBy",
+            sort: "-MovementDate");
+        TemplateEnrichment.AddQuery(x.D, x[S.StockBalances], "أرصدة المخزون الحالية", "ItemID,WarehouseID,Quantity,LastMovementID", sort: "ItemID");
+        TemplateEnrichment.AddQuery(x.D, x[S.StockBalances], "أرصدة سالبة", "ItemID,WarehouseID,Quantity,LastMovementID",
+            ConditionNode.Compare("Quantity", CompareOp.LessThan, "0"), "ItemID");
+        TemplateEnrichment.AddQuery(x.D, items, "أصناف بحد إعادة طلب", "Code,Name,ItemType,ReorderLevel,IsActive",
+            ConditionNode.Compare("ReorderLevel", CompareOp.GreaterThan, "0"), "Code");
+        TemplateEnrichment.AddQuery(x.D, x[S.Alerts], "تنبيهات جديدة", "AlertType,ItemID,WarehouseID,Quantity,Threshold,Message,Status,RaisedAt",
+            ConditionNode.Compare("Status", CompareOp.Equals, S.AlertNew), "-RaisedAt");
+        TemplateEnrichment.AddGroupQuery(x.D, mv, "إجمالي الحركات حسب النوع", "MovementType", "Quantity", QueryAggregate.Sum, "إجمالي الكمية");
+        TemplateEnrichment.AddGroupQuery(x.D, mv, "عدد الحركات حسب النوع", "MovementType", null, QueryAggregate.Count, "عدد الحركات");
+        // document lines joined to the item catalogue (one row per line, item name resolved)
+        var lines = TemplateEnrichment.AddQuery(x.D, x[S.DocumentLines], "بنود المستندات مع اسم الصنف",
+            "t.LineNo:رقم البند,i.Name:اسم الصنف,t.ItemType:نوع الصنف,t.EnteredQuantity:الكمية المدخلة,t.BaseQuantity:الكمية الأساسية,t.Notes:ملاحظات",
+            sort: "t.DocumentID");
+        lines.Joins.Add(new QueryJoin { Alias = "i", TableId = items.Id, FromAlias = "t", RelationFieldId = x.Rel[$"{S.DocumentLines}.ItemID"].ForeignKeyFieldId!, Kind = JoinKind.Left });
+    }
+
+    // ================================================================== rules (notification only — the inventory engine owns posting/approval)
+    private static void Rules(Ctx x)
+    {
+        TemplateEnrichment.AddNotifyRule(x.D, x[S.Documents], "تنبيه مستند بانتظار الاعتماد",
+            ConditionNode.Compare("Status", CompareOp.Equals, S.Pending),
+            "المستند «{DocumentNumber}» ({DocumentType}) بانتظار الاعتماد.");
+        TemplateEnrichment.AddNotifyRule(x.D, x[S.Documents], "تنبيه رفض مستند",
+            ConditionNode.Compare("Status", CompareOp.Equals, S.Rejected),
+            "رُفض المستند «{DocumentNumber}»: {RejectionReason}");
+        TemplateEnrichment.AddNotifyRule(x.D, x[S.StockBalances], "تنبيه رصيد سالب",
+            ConditionNode.Compare("Quantity", CompareOp.LessThan, "0"),
+            "رصيد سالب: الصنف {ItemID} في المخزن {WarehouseID} بمقدار {Quantity}.");
+        TemplateEnrichment.AddNotifyRule(x.D, x[S.Alerts], "تنبيه مخزون جديد",
+            ConditionNode.Compare("Status", CompareOp.Equals, S.AlertNew),
+            "تنبيه مخزون: {Message}");
+    }
+
+    // ================================================================== workflows (notification only)
+    private static void Workflows(Ctx x)
+    {
+        TemplateEnrichment.AddStatusWorkflow(x.D, x[S.Documents], "Status", S.Pending,
+            "إشعار مستند بانتظار الاعتماد", "مستند بانتظار الاعتماد: {DocumentNumber}", "النوع {DocumentType} — المخزن {WarehouseID}");
+        TemplateEnrichment.AddStatusWorkflow(x.D, x[S.Documents], "Status", S.Posted,
+            "إشعار ترحيل مستند", "رُحّل المستند: {DocumentNumber}", "النوع {DocumentType} — المخزن {WarehouseID}");
+        TemplateEnrichment.AddStatusWorkflow(x.D, x[S.StockCounts], "Status", S.Pending,
+            "إشعار جرد بانتظار الاعتماد", "محضر الجرد {CountNumber} بانتظار الاعتماد");
     }
 
     // ================================================================== navigation

@@ -50,6 +50,9 @@ public static class HudHudWarehouseTemplate
         var forms = Forms(x);
         var screens = Screens(x, forms);
         Reports(x);
+        Queries(x);
+        Rules(x);
+        Workflows(x);
         Navigation(x, screens);
         return new TemplateResult { Design = d, Roles = Roles(x) };
     }
@@ -498,6 +501,60 @@ public static class HudHudWarehouseTemplate
         R("RptPositiveBalances", "تقرير الأصناف الموجبة", items, "Name,ItemType,Unit,Balance,Notes", ConditionNode.Compare("Balance", CompareOp.GreaterThan, "0"), "Name");
         R("RptTopOutbound", "أكثر الأصناف صرفاً", mvt, "ItemID,ItemType,Unit,OutboundQty", Type(S.TypeOut), "-OutboundQty", "ItemID", landscape: true, totals: "OutboundQty");
         R("RptTopInbound", "أكثر الأصناف وروداً", mvt, "ItemID,ItemType,Unit,InboundQty", Type(S.TypeIn), "-InboundQty", "ItemID", landscape: true, totals: "InboundQty");
+    }
+
+    // ================================================================== queries (visual, runnable)
+    private static void Queries(Ctx x)
+    {
+        var items = x[S.Items]; var mv = x[S.StockMovements];
+        TemplateEnrichment.AddQuery(x.D, items, "أرصدة الأصناف الحالية", "Name,ItemType,Unit,Balance,IsActive", sort: "Name");
+        TemplateEnrichment.AddQuery(x.D, items, "أصناف برصيد سالب", "Name,ItemType,Unit,Balance,Notes",
+            ConditionNode.Compare("Balance", CompareOp.LessThan, "0"), "Name");
+        TemplateEnrichment.AddQuery(x.D, items, "أصناف برصيد صفري", "Name,ItemType,Unit,Balance,Notes",
+            ConditionNode.Compare("Balance", CompareOp.Equals, "0"), "Name");
+        TemplateEnrichment.AddQuery(x.D, items, "أصناف نشطة", "Name,ItemType,Unit,Balance",
+            ConditionNode.Compare("IsActive", CompareOp.Equals, "true"), "Name");
+        TemplateEnrichment.AddQuery(x.D, mv, "سجل الحركات", "MovementDate,MovementType,ItemID,ItemType,Unit,InboundQty,OutboundQty,Supplier,Recipient,ReceivedBy,Status",
+            sort: "-MovementDate");
+        TemplateEnrichment.AddQuery(x.D, mv, "حركات الوارد", "MovementDate,ItemID,ItemType,InboundQty,Supplier,ReceiptRef,Status",
+            ConditionNode.Compare("MovementType", CompareOp.Equals, S.TypeIn), "-MovementDate");
+        TemplateEnrichment.AddQuery(x.D, mv, "حركات الصادر", "MovementDate,ItemID,ItemType,OutboundQty,Recipient,ReceivedBy,Status",
+            ConditionNode.Compare("MovementType", CompareOp.Equals, S.TypeOut), "-MovementDate");
+        TemplateEnrichment.AddGroupQuery(x.D, mv, "الوارد حسب المورد", "Supplier", "InboundQty", QueryAggregate.Sum, "إجمالي الوارد",
+            ConditionNode.Compare("MovementType", CompareOp.Equals, S.TypeIn));
+        TemplateEnrichment.AddGroupQuery(x.D, mv, "الصادر حسب الجهة المستلمة", "Recipient", "OutboundQty", QueryAggregate.Sum, "إجمالي الصادر",
+            ConditionNode.Compare("MovementType", CompareOp.Equals, S.TypeOut));
+        // movement log joined to the item catalogue (item name resolved from the relation)
+        var joined = TemplateEnrichment.AddQuery(x.D, mv, "الحركات مع اسم الصنف",
+            "t.MovementDate:تاريخ الحركة,i.Name:اسم الصنف,t.MovementType:نوع الحركة,t.InboundQty:الكمية الواردة,t.OutboundQty:الكمية الصادرة,t.Supplier:المورد,t.Recipient:الجهة المستلمة,t.Status:الحالة",
+            sort: "-t.MovementDate");
+        joined.Joins.Add(new QueryJoin { Alias = "i", TableId = items.Id, FromAlias = "t", RelationFieldId = x.F(S.StockMovements, "ItemID").Id, Kind = JoinKind.Left });
+    }
+
+    // ================================================================== rules
+    private static void Rules(Ctx x)
+    {
+        TemplateEnrichment.AddNotifyRule(x.D, x[S.Items], "تنبيه رصيد سالب",
+            ConditionNode.Compare("Balance", CompareOp.LessThan, "0"),
+            "تنبيه: رصيد الصنف «{Name}» سالب ({Balance}).");
+        TemplateEnrichment.AddNotifyRule(x.D, x[S.StockMovements], "تنبيه إلغاء حركة",
+            ConditionNode.Compare("Status", CompareOp.Equals, S.StatusCancelled),
+            "أُلغيت حركة للصنف {ItemID} بتاريخ {MovementDate}.");
+        TemplateEnrichment.AddBlockRule(x.D, x[S.StockMovements], "منع كمية واردة سالبة",
+            ConditionNode.Compare("InboundQty", CompareOp.LessThan, "0"),
+            "الكمية الواردة لا يمكن أن تكون سالبة.");
+        TemplateEnrichment.AddBlockRule(x.D, x[S.StockMovements], "منع كمية صادرة سالبة",
+            ConditionNode.Compare("OutboundQty", CompareOp.LessThan, "0"),
+            "الكمية الصادرة لا يمكن أن تكون سالبة.");
+    }
+
+    // ================================================================== workflows
+    private static void Workflows(Ctx x)
+    {
+        TemplateEnrichment.AddStatusWorkflow(x.D, x[S.StockMovements], "Status", S.StatusCancelled,
+            "إشعار إلغاء حركة", "أُلغيت حركة للصنف {ItemID} بتاريخ {MovementDate}");
+        TemplateEnrichment.AddCreatedWorkflow(x.D, x[S.StockMovements],
+            "إشعار حركة جديدة", "سُجلت حركة {MovementType} للصنف {ItemID}: وارد {InboundQty} / صادر {OutboundQty}");
     }
 
     // ================================================================== navigation

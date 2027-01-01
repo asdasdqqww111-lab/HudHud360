@@ -492,6 +492,21 @@ public static class InventoryManagementTemplate
             Limit = 5000
         };
         x.D.Queries.Add(hist);
+
+        // ---- additional runnable queries (enrichment) ----
+        TemplateEnrichment.AddQuery(x.D, mv, "حركات الوارد", "MovementNumber,MovementDate,ItemID,Quantity,BalanceEffect,Notes",
+            ConditionNode.Compare("Type", CompareOp.Equals, TypeIn), "MovementDate");
+        TemplateEnrichment.AddQuery(x.D, mv, "حركات الصادر", "MovementNumber,MovementDate,ItemID,Quantity,BalanceEffect,Notes",
+            ConditionNode.Compare("Type", CompareOp.Equals, TypeOut), "MovementDate");
+        TemplateEnrichment.AddQuery(x.D, mv, "حركات بأثر سالب", "MovementNumber,MovementDate,Type,ItemID,Quantity,BalanceEffect",
+            ConditionNode.Compare("BalanceEffect", CompareOp.LessThan, "0"), "-MovementDate");
+        TemplateEnrichment.AddQuery(x.D, items, "أصناف بحد إعادة طلب", "Code,Name,CategoryID,Unit,ReorderLevel,MinStock,IsActive",
+            ConditionNode.Compare("ReorderLevel", CompareOp.GreaterThan, "0"), "Code");
+        TemplateEnrichment.AddGroupQuery(x.D, mv, "الحركات حسب النوع", "Type", "Quantity", QueryAggregate.Sum, "إجمالي الكمية");
+        TemplateEnrichment.AddGroupQuery(x.D, mv, "إجمالي الوارد حسب الصنف", "ItemID", "Quantity", QueryAggregate.Sum, "إجمالي الوارد",
+            ConditionNode.Compare("Type", CompareOp.Equals, TypeIn));
+        TemplateEnrichment.AddGroupQuery(x.D, mv, "إجمالي الصادر حسب الصنف", "ItemID", "Quantity", QueryAggregate.Sum, "إجمالي الصادر",
+            ConditionNode.Compare("Type", CompareOp.Equals, TypeOut));
     }
 
     // ================================================================== rules (record-scoped)

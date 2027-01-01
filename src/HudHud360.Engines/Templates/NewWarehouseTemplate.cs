@@ -79,6 +79,7 @@ public static class NewWarehouseTemplate
         Reports(x);
         var screens = Screens(x, forms);
         Rules(x);
+        Workflows(x);
         Navigation(x, screens);
         return new TemplateResult { Design = d, Roles = Roles(x) };
     }
@@ -731,6 +732,16 @@ public static class NewWarehouseTemplate
             "COALESCE([Balance],0)<0", "النتيجة");
     }
 
+
+    // ================================================================== workflows (notification only)
+    private static void Workflows(Ctx x)
+    {
+        var mv = x[Movement];
+        TemplateEnrichment.AddStatusWorkflow(x.D, mv, "Type", TypeIn,
+            "إشعار وارد جديد", "سُجل وارد {MovementNumber} للصنف {ItemNameSnapshot} بكمية {Quantity}");
+        TemplateEnrichment.AddStatusWorkflow(x.D, mv, "Type", TypeOut,
+            "إشعار صادر جديد", "سُجل صادر {MovementNumber} للصنف {ItemNameSnapshot} بكمية {Quantity}");
+    }
 
     // ================================================================== navigation
     private static void Navigation(Ctx x, Dictionary<string, ScreenDef> sc)

@@ -81,6 +81,7 @@ public static class HusseinNewTemplate
         Reports(x);
         var screens = Screens(x, forms);
         Rules(x);
+        Workflows(x);
         Navigation(x, screens);
         return new TemplateResult { Design = d, Roles = Roles(x) };
     }
@@ -1426,6 +1427,17 @@ public static class HusseinNewTemplate
         s.Height = 380;
         Z(s);
         return s;
+    }
+
+    // ================================================================== workflows (notification only)
+    private static void Workflows(Ctx x)
+    {
+        TemplateEnrichment.AddStatusWorkflow(x.D, x[Docs], "State", StApproved,
+            "إشعار اعتماد مستند", "اعتُمد المستند {DocNo} ({DocType})");
+        TemplateEnrichment.AddStatusWorkflow(x.D, x[Docs], "State", StCancelled,
+            "إشعار إلغاء مستند", "أُلغي المستند {DocNo} ({DocType})", "سبب الإلغاء: {CancelReason}");
+        TemplateEnrichment.AddStatusWorkflow(x.D, x[Stocktakes], "State", StApproved,
+            "إشعار اعتماد محضر جرد", "اعتُمد محضر الجرد {DocNo}");
     }
 
     // ================================================================== navigation

@@ -85,6 +85,7 @@ public static class MakhzanNewTemplate
         Reports(x);
         var screens = Screens(x, forms);
         Rules(x);
+        Workflows(x);
         Navigation(x, screens);
         return new TemplateResult { Design = d, Roles = Roles(x) };
     }
@@ -1385,6 +1386,17 @@ public static class MakhzanNewTemplate
         s.Height = 420;
         Z(s);
         return s;
+    }
+
+    // ================================================================== workflows (notification only)
+    private static void Workflows(Ctx x)
+    {
+        TemplateEnrichment.AddStatusWorkflow(x.D, x[Movement], "Status", StatusCancelled,
+            "إشعار إلغاء حركة", "أُلغيت الحركة {MovementNumber} للصنف {ItemNameSnapshot}", "سبب الإلغاء: {CancelReason}");
+        TemplateEnrichment.AddStatusWorkflow(x.D, x[Movement], "Type", TypeOut,
+            "إشعار صادر جديد", "سُجل صادر {MovementNumber} للصنف {ItemNameSnapshot} بكمية {QuantityOut}");
+        TemplateEnrichment.AddStatusWorkflow(x.D, x[Stocktakes], "State", "معتمد",
+            "إشعار اعتماد محضر جرد", "اعتُمد محضر الجرد {DocNo}");
     }
 
     // ================================================================== navigation

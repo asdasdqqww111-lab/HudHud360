@@ -80,9 +80,11 @@ public static class OfficialCorrespondenceTemplate
         var forms = Forms(x);
         StockOperations(x);   // إصدار + إلغاء + نسخ كمسودة تصحيح + تصدير Word
         Queries(x);
+        BrowseQueries(x);
         Reports(x);
         var screens = Screens(x, forms);
         Rules(x);
+        Workflows(x);
         Navigation(x, screens);
         return new TemplateResult { Design = d, Roles = Roles(x) };
     }
@@ -1137,6 +1139,26 @@ public static class OfficialCorrespondenceTemplate
         s.Height = 400;
         Z(s);
         return s;
+    }
+
+    // ================================================================== additional browse queries
+    private static void BrowseQueries(Ctx x)
+    {
+        var docs = x[Documents];
+        TemplateEnrichment.AddQuery(x.D, docs, "الوثائق الصادرة", "Number,Subject,DocDate,IssuedAt,IssuedBy,Addressee",
+            ConditionNode.Compare("Status", CompareOp.Equals, StIssued), "-IssuedAt");
+        TemplateEnrichment.AddQuery(x.D, docs, "الوثائق الملغاة", "Number,Subject,CancelReason,CancelledBy,CancelledAt",
+            ConditionNode.Compare("Status", CompareOp.Equals, StCancelled), "-CancelledAt");
+        TemplateEnrichment.AddGroupQuery(x.D, docs, "الوثائق حسب الحالة", "Status", null, QueryAggregate.Count, "عدد الوثائق");
+    }
+
+    // ================================================================== workflows (notification only)
+    private static void Workflows(Ctx x)
+    {
+        TemplateEnrichment.AddStatusWorkflow(x.D, x[Documents], "Status", StIssued,
+            "إشعار إصدار وثيقة", "صدرت الوثيقة {Number}: {Subject}");
+        TemplateEnrichment.AddStatusWorkflow(x.D, x[Documents], "Status", StCancelled,
+            "إشعار إلغاء وثيقة", "أُلغيت الوثيقة {Number}: {Subject}", "سبب الإلغاء: {CancelReason}");
     }
 
     // ================================================================== navigation

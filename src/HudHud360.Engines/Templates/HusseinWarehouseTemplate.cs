@@ -93,6 +93,7 @@ public static class HusseinWarehouseTemplate
         Reports(x);
         var screens = Screens(x, forms);
         Rules(x);
+        Workflows(x);
         Navigation(x, screens);
         return new TemplateResult { Design = d, Roles = Roles(x) };
     }
@@ -894,6 +895,16 @@ public static class HusseinWarehouseTemplate
         s.Height = 1420;
         Z(s);
         return s;
+    }
+
+    // ================================================================== workflows (notification only)
+    private static void Workflows(Ctx x)
+    {
+        var mv = x[Movement];
+        TemplateEnrichment.AddStatusWorkflow(x.D, mv, "Status", StatusCancelled,
+            "إشعار إلغاء حركة", "أُلغيت الحركة {MovementNumber} للصنف {ItemNameSnapshot}", "سبب الإلغاء: {CancelReason}");
+        TemplateEnrichment.AddStatusWorkflow(x.D, mv, "Type", TypeOut,
+            "إشعار صادر جديد", "سُجل صادر {MovementNumber} للصنف {ItemNameSnapshot} بكمية {Quantity}");
     }
 
     // ================================================================== navigation

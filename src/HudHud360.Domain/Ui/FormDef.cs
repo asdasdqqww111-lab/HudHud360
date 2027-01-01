@@ -13,6 +13,16 @@ public enum FormFieldEnterBehavior { Inherit, NextField, Stay, Wrap }
 /// <summary>Visual density of the runtime form.</summary>
 public enum FormDensity { Comfortable, Compact }
 
+/// <summary>
+/// Runtime layout template of the form (HudHud UI Kit). Classic = sections as group boxes;
+/// Cards = elevated card sections; Wizard = one section per step (auto steps from sections when
+/// <see cref="FormDef.Steps"/> is empty); CompactEntry = compact density single column;
+/// QuickEntry = single column with immediate focus to the first field. A per-user runtime
+/// override (preference <c>formtemplate:&lt;tableId&gt;</c>) wins over this design-time default.
+/// </summary>
+[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+public enum FormLayoutTemplate { Classic, Cards, Wizard, CompactEntry, QuickEntry }
+
 public sealed class FormDef
 {
     public string Id { get; set; } = Ids.New();
@@ -34,6 +44,8 @@ public sealed class FormDef
     /// <summary>Default Enter-key behavior for the whole form (per-field overrides win).</summary>
     public FormEnterBehavior EnterBehavior { get; set; } = FormEnterBehavior.NextField;
     public FormDensity Density { get; set; } = FormDensity.Comfortable;
+    /// <summary>UI-Kit layout template applied by the runtime form (designer default; per-user override wins).</summary>
+    public FormLayoutTemplate LayoutTemplate { get; set; } = FormLayoutTemplate.Classic;
     /// <summary>Optional background: a hex color like #F4F6FA or a theme resource key like Hh.Surface. Invalid values are ignored at runtime.</summary>
     public string? Background { get; set; }
 

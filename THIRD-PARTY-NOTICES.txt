@@ -318,6 +318,17 @@ Noto Sans (Regular, Bold, Italic) – Fonts/NotoSans-*.ttf
 
 HudHud Symbols – outline subset and Unicode remap of Tabler Icons Webfont 3.60.0. Copyright (c) 2020-2026 Paweł Kuna. MIT, see licenses/Tabler-Icons-MIT.txt.
 
+Tajawal (Regular, Medium, Bold) – Themes/Fonts/Tajawal-*.ttf (HudHud UI Kit, since 1.4.0)
+  License: SIL Open Font License 1.1 (see licenses/TAJAWAL-OFL.txt)
+  Copyright: Boutros International (http://www.boutrosfonts.com), from google/fonts ofl/tajawal.
+  Use: embedded default Arabic/Latin UI font (on-screen only).
+
+Tabler Icons geometry pack (47 outline icons) – Themes/Icons.xaml (HudHud UI Kit, since 1.4.0)
+  License: MIT (see licenses/TABLER-MIT.txt; the earlier webfont subset is covered by licenses/Tabler-Icons-MIT.txt)
+  Copyright: (c) 2020-2026 Paweł Kuna, https://github.com/tabler/tabler-icons
+  Use: SVG outline paths converted to WPF Geometry resources; no code executed from the upstream project.
+
+
 
 ----------------------------------------
 MIT-licensed components (text of the MIT License):

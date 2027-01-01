@@ -34,7 +34,7 @@ internal static class Program
             var temp = Directory.CreateTempSubdirectory("HudHud360-Wpf-");
             try { Run(temp.FullName); }
             finally { temp.Delete(recursive: true); }
-            Console.WriteLine("PASS: Action picker text and contrast, Studio navigation, draft/graph editing, RTL/layout, themes, native production grid, workflow run-continuation and persisted reload.");
+            Console.WriteLine("PASS: Action picker text and contrast, Studio navigation, draft/graph editing, RTL/layout, themes, native production grid, HudHud UI Kit (styles/icons/gallery/form templates), workflow run-continuation and persisted reload.");
             return 0;
         }
         catch (Exception ex)
@@ -118,6 +118,7 @@ internal static class Program
                 AppHost.Session = AppHost.Platform.Security.SetupFirstAdmin("owner", "مالك الاختبار", password);
                 var info = AppHost.Platform.CreateSystem(AppHost.S, new NewSystemRequest { Name = "نظام الاختبار" });
                 GridSmoke.Run(info.SystemId, theme);
+                UiKitSmoke.Run(info.SystemId, theme);
                 string? id = null;
                 ActionEditorSmoke.Run(theme);
                 WithStudio(info.SystemId, studio => id = studio.CreateAndSave(theme));

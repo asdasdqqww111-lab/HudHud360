@@ -2,6 +2,9 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib"
                     xmlns:infra="clr-namespace:HudHud360.App.Infrastructure">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Icons.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
     <!--
       HudHud 360 central theme. EVERY colour used by the styles below is a DynamicResource "Hh.*" brush published by
       ThemeService from a contrast-checked ThemePalette (WCAG 2.2 AA). The values here are only start-up fallbacks and
@@ -1648,13 +1651,13 @@
         </Setter>
     </Style>
     <ControlTemplate x:Key="Hh.VScrollBar" TargetType="ScrollBar">
-        <Border Background="{TemplateBinding Background}" Width="12">
+        <Border Background="{TemplateBinding Background}" Width="14">
             <Track x:Name="PART_Track" IsDirectionReversed="True">
                 <Track.DecreaseRepeatButton>
                     <RepeatButton Style="{StaticResource Hh.ScrollPage}" Command="ScrollBar.PageUpCommand"/>
                 </Track.DecreaseRepeatButton>
                 <Track.Thumb>
-                    <Thumb Style="{StaticResource Hh.ScrollThumb}" MinHeight="24"/>
+                    <Thumb Style="{StaticResource Hh.ScrollThumb}" MinHeight="36"/>
                 </Track.Thumb>
                 <Track.IncreaseRepeatButton>
                     <RepeatButton Style="{StaticResource Hh.ScrollPage}" Command="ScrollBar.PageDownCommand"/>
@@ -1663,13 +1666,13 @@
         </Border>
     </ControlTemplate>
     <ControlTemplate x:Key="Hh.HScrollBar" TargetType="ScrollBar">
-        <Border Background="{TemplateBinding Background}" Height="12">
+        <Border Background="{TemplateBinding Background}" Height="14">
             <Track x:Name="PART_Track" IsDirectionReversed="False">
                 <Track.DecreaseRepeatButton>
                     <RepeatButton Style="{StaticResource Hh.ScrollPage}" Command="ScrollBar.PageLeftCommand"/>
                 </Track.DecreaseRepeatButton>
                 <Track.Thumb>
-                    <Thumb Style="{StaticResource Hh.ScrollThumb}" MinWidth="24"/>
+                    <Thumb Style="{StaticResource Hh.ScrollThumb}" MinWidth="36"/>
                 </Track.Thumb>
                 <Track.IncreaseRepeatButton>
                     <RepeatButton Style="{StaticResource Hh.ScrollPage}" Command="ScrollBar.PageRightCommand"/>
@@ -1680,15 +1683,15 @@
     <Style TargetType="ScrollBar">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Template" Value="{StaticResource Hh.VScrollBar}"/>
-        <Setter Property="Width" Value="12"/>
-        <Setter Property="MinWidth" Value="12"/>
+        <Setter Property="Width" Value="14"/>
+        <Setter Property="MinWidth" Value="14"/>
         <Style.Triggers>
             <Trigger Property="Orientation" Value="Horizontal">
                 <Setter Property="Template" Value="{StaticResource Hh.HScrollBar}"/>
                 <Setter Property="Width" Value="Auto"/>
                 <Setter Property="MinWidth" Value="0"/>
-                <Setter Property="Height" Value="12"/>
-                <Setter Property="MinHeight" Value="12"/>
+                <Setter Property="Height" Value="14"/>
+                <Setter Property="MinHeight" Value="14"/>
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -1765,5 +1768,189 @@
         <Setter Property="CornerRadius" Value="{DynamicResource Hh.CardRadius}"/>
         <Setter Property="Padding" Value="{DynamicResource Hh.CardPadding}"/>
         <Setter Property="Margin" Value="{DynamicResource Hh.CardMargin}"/>
+    </Style>
+
+    <!-- ===================================================================== HudHud UI Kit (v1.4) -->
+    <!-- Secondary: transparent fill with a visible border (WPF-UI "Secondary" appearance on our tokens). -->
+    <Style x:Key="Hh.SecondaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Hh.InputBorder}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hh.Text}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Hh.Hover}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Hh.Primary}"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Foreground" Value="{DynamicResource Hh.DisabledText}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Hh.Border}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <!-- Text: borderless accent text action. -->
+    <Style x:Key="Hh.TextButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hh.PrimaryText}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Hh.Hover}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Hh.Accent}"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Foreground" Value="{DynamicResource Hh.DisabledText}"/>
+                <Setter Property="BorderBrush" Value="Transparent"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <!-- Success / Warning: status-coloured outlines; pair with a ✓/! glyph in the label (never colour alone). -->
+    <Style x:Key="Hh.SuccessButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Foreground" Value="{DynamicResource Hh.Success}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Hh.Success}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Hh.Hover}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Hh.Success}"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Background" Value="{DynamicResource Hh.DisabledBg}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Hh.DisabledText}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Hh.Border}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="Hh.WarningButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Foreground" Value="{DynamicResource Hh.Warning}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Hh.Warning}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Hh.Hover}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Hh.Warning}"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Background" Value="{DynamicResource Hh.DisabledBg}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Hh.DisabledText}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Hh.Border}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <!-- Toolbar: compact bordered icon/text button for command bars. -->
+    <Style x:Key="Hh.ToolbarButton" TargetType="Button" BasedOn="{StaticResource Hh.IconButton}">
+        <Setter Property="Background" Value="{DynamicResource Hh.Surface2}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Hh.InputBorder}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="8,3"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hh.Text}"/>
+    </Style>
+    <!-- Dropdown / Split parts: content is composed by UiKit (text + chevron); the menu opens from the button. -->
+    <Style x:Key="Hh.DropdownButton" TargetType="Button" BasedOn="{StaticResource Hh.SecondaryButton}"/>
+    <Style x:Key="Hh.SplitButton" TargetType="Button" BasedOn="{StaticResource Hh.SecondaryButton}"/>
+    <!-- Floating action button: round primary, for the single most important contextual action. -->
+    <Style x:Key="Hh.FabButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Width" Value="48"/>
+        <Setter Property="Height" Value="48"/>
+        <Setter Property="MinWidth" Value="48"/>
+        <Setter Property="MinHeight" Value="48"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Background" Value="{DynamicResource Hh.Primary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hh.OnPrimary}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Hh.Primary}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="24" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                        </Border>
+                        <Border x:Name="focus" BorderBrush="{DynamicResource Hh.Accent}" BorderThickness="2" CornerRadius="26" Margin="-2" Visibility="Collapsed" IsHitTestVisible="False"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="focus" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Hh.Accent}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Hh.OnAccent}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Hh.Accent}"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Background" Value="{DynamicResource Hh.DisabledBg}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Hh.DisabledText}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Hh.Border}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <!-- Segmented toggle (one choice among several): checked = selection fill + primary border. -->
+    <Style x:Key="Hh.SegmentButton" TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Hh.InputBorder}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hh.Text}"/>
+        <Setter Property="Padding" Value="10,5"/>
+        <Setter Property="Margin" Value="0"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Hh.Hover}"/>
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Hh.Selection}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Hh.Primary}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Hh.SelectionText}"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Background" Value="{DynamicResource Hh.DisabledBg}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Hh.DisabledText}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Hh.Border}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Cards: elevated (shadow), accent edge, hover-lift feedback, statistic tile. -->
+    <Style x:Key="Hh.CardElevated" TargetType="Border" BasedOn="{StaticResource Hh.Card}">
+        <Setter Property="Effect" Value="{StaticResource Hh.PopupShadow}"/>
+    </Style>
+    <Style x:Key="Hh.CardAccent" TargetType="Border" BasedOn="{StaticResource Hh.Card}">
+        <Setter Property="BorderBrush" Value="{DynamicResource Hh.Primary}"/>
+        <Setter Property="BorderThickness" Value="3,1,1,1"/>
+    </Style>
+    <Style x:Key="Hh.CardHover" TargetType="Border" BasedOn="{StaticResource Hh.Card}">
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Hh.Hover}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Hh.InputBorder}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="Hh.StatCard" TargetType="Border" BasedOn="{StaticResource Hh.CardElevated}">
+        <Setter Property="Padding" Value="16,12"/>
+        <Setter Property="MinWidth" Value="150"/>
+    </Style>
+    <!-- Chip (filter/tag pill) and Badge (count pill on the primary). -->
+    <Style x:Key="Hh.Chip" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Hh.Surface2}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Hh.InputBorder}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Padding" Value="9,3"/>
+        <Setter Property="Margin" Value="2"/>
+        <Setter Property="TextElement.FontSize" Value="{DynamicResource Hh.SmallSize}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource Hh.Text}"/>
+    </Style>
+    <Style x:Key="Hh.Badge" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Hh.Primary}"/>
+        <Setter Property="CornerRadius" Value="9"/>
+        <Setter Property="Padding" Value="7,2"/>
+        <Setter Property="Margin" Value="2"/>
+        <Setter Property="TextElement.FontSize" Value="{DynamicResource Hh.CaptionSize}"/>
+        <Setter Property="TextElement.FontWeight" Value="SemiBold"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource Hh.OnPrimary}"/>
     </Style>
 </ResourceDictionary>

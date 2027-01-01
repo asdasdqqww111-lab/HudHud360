@@ -40,6 +40,8 @@ public class HhWindow : Window
             ResizeMode = ResizeMode.CanResizeWithGrip;
             PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { DialogResult = false; } };
         }
+        // UI Kit motion: gentle fade-in on show, instantly skipped when the saved appearance disables motion.
+        Loaded += (_, _) => { try { HudMotion.WindowShown(this); } catch (Exception) { /* motion must never block a window */ } };
     }
 }
 
@@ -49,7 +51,7 @@ public static class Ui
     // The first font contains ONLY command symbols. IDs, translations, and persisted icons remain Unicode.
     private static readonly Uri FontBase = new("pack://application:,,,/");
     public static FontFamily InterfaceFont(string? face = null) => new(FontBase,
-        "./Themes/Symbols/#HudHud Symbols, " + (string.IsNullOrWhiteSpace(face) ? "" : face + ", ") + "Segoe UI, Noto Sans Arabic, Tahoma, Arial");
+        "./Themes/Symbols/#HudHud Symbols, ./Themes/Fonts/#Tajawal, " + (string.IsNullOrWhiteSpace(face) ? "" : face + ", ") + "Segoe UI, Noto Sans Arabic, Tahoma, Arial");
 
     public static void Debounce(TextBox input, Action action, int delay = 220)
     {

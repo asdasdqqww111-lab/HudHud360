@@ -59,6 +59,28 @@ public sealed class RecordFormPanel : DockPanel
 
     public string Caption => (_form?.ToString() is { Length: > 0 } ft ? ft : _t.DisplayName) + (_id is null ? " — إضافة" : $" — سجل رقم {_id}");
 
+    /// <summary>Per-user preference key holding the runtime layout-template override for this table.</summary>
+    public string TemplatePreferenceKey => "formtemplate:" + _t.Id;
+
+    /// <summary>The UI-Kit template actually applied: the user's saved runtime choice wins over the designer default.</summary>
+    public FormLayoutTemplate EffectiveTemplate()
+    {
+        try
+        {
+            var pref = _s.Sys.Users.GetPreference(_s.User, TemplatePreferenceKey);
+            if (Enum.TryParse<FormLayoutTemplate>(pref, ignoreCase: true, out var chosen)) return chosen;
+        }
+        catch (Exception) { /* preferences are best-effort; the designer default always applies */ }
+        return _form?.LayoutTemplate ?? FormLayoutTemplate.Classic;
+    }
+
+    /// <summary>Persists the user's template choice for this table and rebuilds the form with it.</summary>
+    public void ApplyTemplate(FormLayoutTemplate template)
+    {
+        try { _s.Sys.Users.SetPreference(_s.User, TemplatePreferenceKey, template.ToString()); } catch (Exception) { }
+        LoadRecord(_id);
+    }
+
     /// <summary>Switches an embedded form to another record (or a new one).</summary>
     public void LoadRecord(long? id)
     {
@@ -80,7 +102,8 @@ public sealed class RecordFormPanel : DockPanel
     private void Build()
     {
         var canEdit = _id is null ? _s.User.Can(_t.Id, TablePermission.Add) : _s.User.Can(_t.Id, TablePermission.Edit);
-        var compact = _form?.Density == FormDensity.Compact;
+        var template = EffectiveTemplate();
+        var compact = template == FormLayoutTemplate.CompactEntry || _form?.Density == FormDensity.Compact;
         var body = new StackPanel { Margin = compact ? new Thickness(12, 6, 12, 6) : new Thickness(16, 10, 16, 10) };
         if (_form?.Background is { Length: > 0 } bg)
         {
@@ -90,12 +113,20 @@ public sealed class RecordFormPanel : DockPanel
         if (_messages.Parent is Panel oldPanel) oldPanel.Children.Remove(_messages);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(_messages, System.Windows.Automation.AutomationLiveSetting.Polite);
         body.Children.Add(_messages);
-        var steps = _form?.Steps ?? [];
+        var layoutList = Layout().ToList();
+        var explicitSteps = _form?.Steps;
+        var steps = explicitSteps is { Count: > 0 } ? explicitSteps
+            : template == FormLayoutTemplate.Wizard
+                ? layoutList.Select(x => string.IsNullOrWhiteSpace(x.Section.Title) ? "الخطوة" : x.Section.Title).ToList()
+                : [];
+        var autoWizard = template == FormLayoutTemplate.Wizard && explicitSteps is not { Count: > 0 };
         var stepPanels = new List<StackPanel>();
         for (var i = 0; i < Math.Max(1, steps.Count); i++) stepPanels.Add(new StackPanel());
-        foreach (var (sec, fields) in Layout())
+        var sectionIndex = -1;
+        foreach (var (sec, fields) in layoutList)
         {
-            var cols = Math.Clamp(sec.Columns, 1, 4);
+            sectionIndex++;
+            var cols = template is FormLayoutTemplate.CompactEntry or FormLayoutTemplate.QuickEntry ? 1 : Math.Clamp(sec.Columns, 1, 4);
             var grid = new Grid();
             var spans = new List<int>();
             foreach (var (f, ff) in fields)
@@ -140,8 +171,14 @@ public sealed class RecordFormPanel : DockPanel
             Arrange(cols);
             grid.SizeChanged += (_, e) => { if (e.WidthChanged) Arrange(AdaptiveFields.Columns(cols, e.NewSize.Width)); };
             var box = new GroupBox { Header = sec.Title, Content = grid };
+            if (template == FormLayoutTemplate.Cards)
+            {
+                box.Margin = new Thickness(6);
+                box.Padding = new Thickness(12, 8, 12, 12);
+                try { box.Effect = FindResource("Hh.PopupShadow") as System.Windows.Media.Effects.Effect; } catch (Exception) { }
+            }
             _sectionBoxes[sec.Id] = box;
-            stepPanels[Math.Clamp(sec.Step, 0, stepPanels.Count - 1)].Children.Add(box);
+            stepPanels[Math.Clamp(autoWizard ? sectionIndex : sec.Step, 0, stepPanels.Count - 1)].Children.Add(box);
         }
         _focusOrder = FormFocusOrder.Compute(_form ?? EffectiveForm(), _t);
         ApplyTabIndexes();
@@ -172,6 +209,14 @@ public sealed class RecordFormPanel : DockPanel
         var sep = new Border { Height = 1 }; sep.SetResourceReference(Border.BackgroundProperty, "Hh.Border"); DockPanel.SetDock(sep, Dock.Bottom);
         Children.Add(bar); Children.Add(sep);
         Children.Add(new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
+        if (template == FormLayoutTemplate.QuickEntry && !_preview)
+        {
+            // Quick entry starts typing immediately: move keyboard focus to the first field.
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() =>
+            {
+                try { _editors.Values.FirstOrDefault()?.Element.Focus(); } catch (Exception) { }
+            }));
+        }
         if (_handlerAttached) return;
         _handlerAttached = true;
         PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.S && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control && save.IsEnabled) { Ui.Run(() => Save(false), "حفظ السجل"); e.Handled = true; } };
@@ -503,7 +548,42 @@ public sealed class RecordFormWindow : HhWindow, ISystemWindow
         _panel.Saved += (sid, close) => { SavedId = sid; if (close) DialogResult = true; };
         _panel.Deleted += did => { SavedId = did; DialogResult = true; };
         _panel.CloseRequested += Close;
-        Content = _panel;
+        // UI-Kit template switcher: the user picks how this table's form lays out (saved per user/table).
+        var templateLabels = new Dictionary<FormLayoutTemplate, string>
+        {
+            [FormLayoutTemplate.Classic] = "كلاسيكي احترافي",
+            [FormLayoutTemplate.Cards] = "بطاقات حديثة",
+            [FormLayoutTemplate.Wizard] = "معالج متعدد الخطوات",
+            [FormLayoutTemplate.CompactEntry] = "مدمج",
+            [FormLayoutTemplate.QuickEntry] = "إدخال سريع"
+        };
+        var templateBox = new ComboBox
+        {
+            MinWidth = 170,
+            ToolTip = "قالب عرض النموذج — يُحفظ اختيارك لهذا الجدول"
+        };
+        System.Windows.Automation.AutomationProperties.SetName(templateBox, "قالب عرض النموذج");
+        foreach (var kv in templateLabels) templateBox.Items.Add(new ComboBoxItem { Content = kv.Value, Tag = kv.Key });
+        var current = _panel.EffectiveTemplate();
+        foreach (var item in templateBox.Items.Cast<ComboBoxItem>()) if (item.Tag is FormLayoutTemplate tag && tag == current) templateBox.SelectedItem = item;
+        templateBox.SelectionChanged += (_, _) =>
+        {
+            if (templateBox.SelectedItem is not ComboBoxItem { Tag: FormLayoutTemplate chosen } || chosen == _panel.EffectiveTemplate()) return;
+            if (_panel.IsDirty && !Ui.Confirm("سيُعاد تحميل قيم النموذج الحالية من السجل عند تغيير القالب. متابعة؟", "تغيير قالب العرض", yes: "تغيير القالب", no: "إلغاء"))
+            {
+                var keep = _panel.EffectiveTemplate();
+                foreach (var item in templateBox.Items.Cast<ComboBoxItem>()) if (item.Tag is FormLayoutTemplate t2 && t2 == keep) templateBox.SelectedItem = item;
+                return;
+            }
+            _panel.ApplyTemplate(chosen);
+        };
+        var bar = Ui.Row(Ui.Text("قالب العرض:", 13, muted: true), templateBox);
+        bar.Margin = new Thickness(12, 8, 12, 0);
+        var host = new DockPanel();
+        DockPanel.SetDock(bar, Dock.Top);
+        host.Children.Add(bar);
+        host.Children.Add(_panel);
+        Content = host;
         Closing += (_, e) =>
         {
             if (_panel.IsDirty && DialogResult is null && !Ui.Confirm("توجد تغييرات غير محفوظة. هل تريد الإغلاق دون حفظ؟", "تغييرات غير محفوظة", yes: "إغلاق دون حفظ", no: "متابعة التحرير")) e.Cancel = true;

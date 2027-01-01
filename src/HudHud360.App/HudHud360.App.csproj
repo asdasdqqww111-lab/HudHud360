@@ -29,6 +29,10 @@
   <ItemGroup>
     <Resource Include="Assets\HudHud360.ico" />
     <Resource Include="Themes\Symbols\HudHudSymbols.ttf" />
+    <!-- HudHud UI Kit: Tajawal (SIL OFL 1.1, see licenses/TAJAWAL-OFL.txt) -->
+    <Resource Include="Themes\Fonts\Tajawal-Regular.ttf" />
+    <Resource Include="Themes\Fonts\Tajawal-Medium.ttf" />
+    <Resource Include="Themes\Fonts\Tajawal-Bold.ttf" />
     <Resource Include="Assets\logo.png" />
     <Resource Include="Assets\logo-full.png" />
     <Resource Include="Assets\logo-full-dark.png" />

@@ -26,6 +26,7 @@ public partial class ManagerWindow : Window, Infrastructure.Layout.ILayoutScope
         {
             await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.Background);
             if (!IsLoaded) return;
+            try { UiGalleryHost.Content = UiGallery.Build(); } catch (Exception ex) { AppHost.Log("Manager").LogWarning(ex, "تعذّر بناء معرض المكونات"); }
             _vm.RefreshAll();
             await _vm.RunAutoBackupsAsync();
         };

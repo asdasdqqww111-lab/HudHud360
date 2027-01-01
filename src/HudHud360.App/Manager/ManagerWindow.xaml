@@ -430,6 +430,13 @@
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
+            <!-- UI Kit Gallery: real production components, filled from code (UiGallery.Build) -->
+            <TabItem>
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top"><Button Style="{StaticResource SectionRefresh}"/><TextBlock Text="معرض المكونات" Style="{StaticResource Hh.Title}"/></DockPanel>
+                    <ContentControl x:Name="UiGalleryHost" AutomationProperties.Name="معرض مكونات HudHud UI Kit"/>
+                </DockPanel>
+            </TabItem>
         </TabControl>
     </Grid>
 </Window>

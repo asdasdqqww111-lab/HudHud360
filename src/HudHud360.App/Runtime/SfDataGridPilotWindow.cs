@@ -100,7 +100,9 @@ public sealed class SfDataGridPilotWindow : HhWindow, ISystemWindow
                     NumberDecimalDigits = f.Type is FieldType.Integer or FieldType.AutoNumber or FieldType.Rating or FieldType.Duration ? 0 : 2,
                     TextAlignment = TextAlignment.Left,
                 },
-                _ when FieldTypeInfo.IsDate(f.Type) => new GridDateTimeColumn { Pattern = DateTimePattern.ShortDate },
+                // NOTE: skill example uses Pattern = DateTimePattern.ShortDate, but that enum type is not in
+                // Syncfusion.UI.Xaml.Grid for this package version (verified by CI build) — default pattern for the pilot.
+                _ when FieldTypeInfo.IsDate(f.Type) => new GridDateTimeColumn(),
                 FieldType.Boolean => new GridCheckBoxColumn(),
                 _ => new GridTextColumn(),
             };

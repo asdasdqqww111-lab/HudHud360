@@ -529,14 +529,14 @@ public sealed partial class WorkflowsDesigner : IStudioSection
     private void ShowRuns()
     {
         var win = new HhWindow("عمليات تشغيل سير العمل", 1100, 640, true) { Owner = _w };
-        var grid = HudHud360.App.Runtime.SfGrids.CreateReadOnly();
-        grid.SelectionMode = Syncfusion.UI.Xaml.Grid.GridSelectionMode.Single;
-        Syncfusion.UI.Xaml.Grid.GridTextColumn C(string h, string p, double wd) => new() { HeaderText = h, MappingName = p, Width = wd > 0 ? wd : 280, MinimumWidth = 60, AllowEditing = false };
+        var grid = HudHud360.App.Runtime.Grids.CreateReadOnly();
+        grid.SelectionMode = System.Windows.Controls.DataGridSelectionMode.Single;
+        System.Windows.Controls.DataGridTextColumn C(string h, string p, double wd) => HudHud360.App.Runtime.Grids.Text(h, p, wd > 0 ? wd : 280);
         grid.Columns.Add(C("#", nameof(Engines.Workflow.WorkflowRun.Id), 60)); grid.Columns.Add(C("سير العمل", nameof(Engines.Workflow.WorkflowRun.WorkflowName), 160));
         grid.Columns.Add(C("المشغّل", nameof(Engines.Workflow.WorkflowRun.Trigger), 120)); grid.Columns.Add(C("السجل", nameof(Engines.Workflow.WorkflowRun.RecordId), 60));
         grid.Columns.Add(C("الحالة", nameof(Engines.Workflow.WorkflowRun.StatusText), 100)); grid.Columns.Add(C("استئناف في", nameof(Engines.Workflow.WorkflowRun.ResumeAt), 140));
         grid.Columns.Add(C("بدأ", nameof(Engines.Workflow.WorkflowRun.StartedAt), 140)); grid.Columns.Add(C("آخر تحديث", nameof(Engines.Workflow.WorkflowRun.UpdatedAt), 0));
-        HudHud360.App.Runtime.SfGridAttach.Attach(grid, _w.S, "workflowruns.columns");
+        HudHud360.App.Runtime.GridAttach.Attach(grid, _w.S, "workflowruns.columns");
         var log = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, Height = 180, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         var onlyThis = new CheckBox { Content = "سير العمل المحدد فقط", IsChecked = Wf is not null };
         void Load() => Ui.Run(() => grid.ItemsSource = _w.S.Sys.Workflows.Runs(onlyThis.IsChecked == true ? Wf?.Id : null), "تحميل عمليات التشغيل");

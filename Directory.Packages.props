@@ -10,8 +10,6 @@
     <PackageVersion Include="QuestPDF" Version="2026.9.2" />
     <PackageVersion Include="ZXing.Net" Version="0.16.11" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.0" />
-    <!-- Syncfusion WPF UI pilot (approved; see docs/Syncfusion-Pilot-Plan.md §4). Version = skills release line; verify/pin on first restore. -->
-    <PackageVersion Include="Syncfusion.SfGrid.WPF" Version="36.1.28" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.15" />

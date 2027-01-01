@@ -351,3 +351,40 @@ executable (git-ignored, never committed) — without either, grids run with the
 Syncfusion watermark and a startup warning is logged; supply one of the two on
 every production install. Version bumped to 1.3.0 (`Directory.Build.props`).
 
+
+## 10. Syncfusion removal — native DataGrid (v1.3.1, 2026-12-26)
+
+**Root cause of the trial dialog:** v1.3.0 shipped with *no* license key anywhere —
+`publish.ps1` never wrote `syncfusion-license.txt` into the payload and no workflow
+passed a secret — while `App.xaml.cs` registration (correctly timed, before any window)
+only worked when a key was supplied externally. Every end-user machine therefore hit
+Syncfusion's unregistered-assembly validation dialog. Registration timing was never the
+bug; distribution of a key was.
+
+**Decision (user-approved):** remove Syncfusion entirely rather than depend on acquiring
+a key. No key was invented, no dialog is hidden/suppressed, and no validation is bypassed —
+the assemblies are simply gone. `Syncfusion.SfGrid.WPF` was the only Syncfusion package
+(36.1.28); it is removed from `HudHud360.App.csproj` and `Directory.Packages.props`, the
+`RegisterLicense` block is deleted from `App.xaml.cs`, and all grids now run on the
+native WPF `DataGrid` through the renamed shared layer `Runtime/GridLayout.cs`
+(`Grids`/`GridAttach`/`GridLayout`/`GridLayoutStore`/`GridColumns`/`GridCopy`/
+`GridValues`/`GridMapping`/`GridTheme`).
+
+Preserved behavior: server-side search/filter/sort/paging in `RecordGrid` (native
+`Sorting` intercepted, Ctrl+click multi-sort merged by the same priority rules, sort
+chain shown in the info line since native headers carry only a single arrow);
+per-user column order/widths/hidden/row-height under the *same* preference keys and the
+*same* `GridColumnState` JSON shape (existing saved layouts migrate unchanged); TSV copy
+with the formula-injection guard on both DataTable and typed rows; column chooser;
+negative-number conditional formatting (now via `LoadingCell` in the factory); frozen
+id/row-number columns (`FrozenColumnCount`); single-selection admin grids; query-backed
+report previews keep sort off and copy disabled. Known presentation deltas: the grid
+summary row becomes a labelled summary line under `RecordGrid` ("مجموع الصفحة الحالية"),
+and multi-sort priority numbers become the info-line sort chain. `SfDataGridSmoke` was
+rewritten as native `GridSmoke` against the same behaviors.
+
+Community License was evaluated (revenue < $1M, ≤5 developers, ≤10 employees, no
+> $3M outside capital; key issued only after Syncfusion account validation) and not
+used: obtaining it requires the account holder's own signup, which cannot be done from
+this environment. If a valid distribution license is ever acquired, reintroducing a
+licensed grid component requires an explicit recorded decision here first (see AGENTS.md §4).

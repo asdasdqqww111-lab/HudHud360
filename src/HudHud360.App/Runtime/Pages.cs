@@ -7,7 +7,6 @@ using HudHud360.Domain.Logic;
 using HudHud360.Domain.Security;
 using HudHud360.Engines.System;
 using HudHud360.Reporting;
-using Syncfusion.UI.Xaml.Grid;
 
 namespace HudHud360.App.Runtime;
 
@@ -17,7 +16,7 @@ public sealed class ReportView : DockPanel
     private readonly SystemSession _s;
     private readonly ReportDef _r;
     private ConditionNode? _filter;
-    private readonly SfDataGrid _grid = SfGrids.CreateReadOnly();
+    private readonly DataGrid _grid = Grids.CreateReadOnly();
     private readonly TextBlock _info = Ui.Text("", 12, muted: true);
     private readonly bool _previewByExport;
     private readonly Button _advanced;
@@ -29,7 +28,7 @@ public sealed class ReportView : DockPanel
     {
         _s = s; _r = r; _filter = filter;
         // Query-backed previews keep copying disabled; table-backed reports allow it.
-        SfGridAttach.Attach(_grid, s, "reportview.columns:" + r.Id, copyEnabled: r.QueryId is null);
+        GridAttach.Attach(_grid, s, "reportview.columns:" + r.Id, copyEnabled: r.QueryId is null);
         if (!s.User.CanRunReport(r.Id)) throw new Core.Common.HudHudException(Core.Common.ErrorCategory.Permission, "ليست لديك صلاحية تشغيل هذا التقرير.");
         var t = s.Sys.Context.Design.Table(r.TableId) ?? throw new Core.Common.HudHudException(Core.Common.ErrorCategory.NotFound, "جدول التقرير غير موجود.");
         Margin = new Thickness(12);
@@ -81,7 +80,7 @@ public sealed class ReportView : DockPanel
             if(string.IsNullOrWhiteSpace(basis)) basis="عمود";
             var h=basis;var n=2;
             while(headers.Contains(h,StringComparer.OrdinalIgnoreCase)) h=$"{basis} ({n++})";
-            headers.Add(h);table.Columns.Add(h,typeof(string));
+            headers.Add(h);table.Columns.Add("__c" + (headers.Count - 1), typeof(string));
         }
         var grouped = data.Groups.Count > 1 || data.Groups.Any(g => g.Key is not null);
         foreach (var g in data.Groups)
@@ -92,10 +91,14 @@ public sealed class ReportView : DockPanel
         }
         if (data.GrandTotals.Any(x => x is not null)) { var gt = table.NewRow(); for (var i = 0; i < Math.Min(data.GrandTotals.Length, table.Columns.Count); i++) gt[i] = data.GrandTotals[i] is { } v ? "الإجمالي: " + v : null; table.Rows.Add(gt); }
         _grid.Columns.Clear();
-        foreach (var h in headers)
-            _grid.Columns.Add(new GridTextColumn { MappingName = h, HeaderText = h, Width = 180, MinimumWidth = 70, AllowEditing = false, AllowFiltering = false, AllowGrouping = false, AllowSorting = false });
+        for (var i = 0; i < headers.Count; i++)
+        {
+            var col = Grids.Text(headers[i], "__c" + i, 180, 70);
+            col.CanUserSort = false; // designed preview order is preserved
+            _grid.Columns.Add(col);
+        }
         _grid.ItemsSource = table.DefaultView;
-        SfGridAttach.ApplyBound(_grid);
+        GridAttach.ApplyBound(_grid);
         _info.Text = $"{data.RowCount} سجل" + (data.FilterDescription is { Length: > 0 } fd ? $" • {fd}" : "") + (_filter is not null ? " • تصفية إضافية" : "");
     }, "تحميل التقرير");
 
@@ -174,7 +177,7 @@ public sealed class GlobalSearchView : DockPanel
 public sealed class AuditView : DockPanel
 {
     private readonly SystemSession _s;
-    private readonly SfDataGrid _grid = SfGrids.CreateReadOnly();
+    private readonly DataGrid _grid = Grids.CreateReadOnly();
     private readonly TextBox _text = new() { Width = 180, ToolTip = "بحث نصي" };
     private readonly TextBox _user = new() { Width = 120, ToolTip = "اسم المستخدم" };
     private readonly ComboBox _table = new() { Width = 170, DisplayMemberPath = "Value", SelectedValuePath = "Key" };
@@ -191,7 +194,7 @@ public sealed class AuditView : DockPanel
         var tables = new List<KeyValuePair<string, string>> { new("", "كل الجداول") };
         tables.AddRange(s.Sys.Context.Design.Tables.Select(t => new KeyValuePair<string, string>(t.Id, t.DisplayName)));
         _table.ItemsSource = tables; _table.SelectedIndex = 0;
-        GridTextColumn C(string h, string p, double w) => new() { HeaderText = h, MappingName = p, Width = w > 0 ? w : 280, MinimumWidth = 60, AllowEditing = false };
+        DataGridTextColumn C(string h, string p, double w) => Grids.Text(h, p, w > 0 ? w : 280);
         _grid.Columns.Add(C("#", nameof(AuditEntry.Id), 60));
         _grid.Columns.Add(C("الوقت", nameof(AuditEntry.At), 140));
         _grid.Columns.Add(C("المستخدم", nameof(AuditEntry.UserName), 100));
@@ -202,7 +205,7 @@ public sealed class AuditView : DockPanel
         _grid.Columns.Add(C("المصدر", nameof(AuditEntry.Source), 110));
         _grid.Columns.Add(C("قبل", nameof(AuditEntry.OldValues), 0));
         _grid.Columns.Add(C("بعد", nameof(AuditEntry.NewValues), 0));
-        SfGridAttach.Attach(_grid, s, "audit.columns");
+        GridAttach.Attach(_grid, s, "audit.columns");
         var export = Ui.Btn("تصدير CSV", Export);
         export.IsEnabled = s.User.Has(SystemPermission.ExportAudit);
         var bar = Ui.Row(Ui.Btn("بحث", Load, "Hh.PrimaryButton"), _text, _user, _table, _from, _to, export, Ui.Btn("🔐 التحقق من سلامة السجل", Verify));

@@ -1,5 +1,4 @@
 using HudHud360.Core.Validation;
-using Syncfusion.UI.Xaml.Grid;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -207,14 +206,14 @@ public sealed class RecordFormPanel : DockPanel
         if (_form?.ShowAttachments ?? true) tabs.Items.Add(new TabItem { Header = "📎 المرفقات", Content = new AttachmentsPanel(_s, _t, _id!.Value) });
         if (_s.User.Has(SystemPermission.ViewAudit))
         {
-            var list = SfGrids.CreateReadOnly();
+            var list = Grids.CreateReadOnly();
             list.Height = 230;
-            list.Columns.Add(new GridTextColumn { HeaderText = "الوقت", MappingName = nameof(AuditEntry.At), Width = 140, MinimumWidth = 80, AllowEditing = false });
-            list.Columns.Add(new GridTextColumn { HeaderText = "المستخدم", MappingName = nameof(AuditEntry.UserName), Width = 110, MinimumWidth = 70, AllowEditing = false });
-            list.Columns.Add(new GridTextColumn { HeaderText = "العملية", MappingName = nameof(AuditEntry.Operation), Width = 90, MinimumWidth = 60, AllowEditing = false });
-            list.Columns.Add(new GridTextColumn { HeaderText = "قبل", MappingName = nameof(AuditEntry.OldValues), Width = 280, MinimumWidth = 80, AllowEditing = false });
-            list.Columns.Add(new GridTextColumn { HeaderText = "بعد", MappingName = nameof(AuditEntry.NewValues), Width = 280, MinimumWidth = 80, AllowEditing = false });
-            SfGridAttach.Attach(list, _s, "recordaudit.columns");
+            list.Columns.Add(Grids.Text("الوقت", nameof(AuditEntry.At), 140, 80));
+            list.Columns.Add(Grids.Text("المستخدم", nameof(AuditEntry.UserName), 110, 70));
+            list.Columns.Add(Grids.Text("العملية", nameof(AuditEntry.Operation), 90, 60));
+            list.Columns.Add(Grids.Text("قبل", nameof(AuditEntry.OldValues), 280, 80));
+            list.Columns.Add(Grids.Text("بعد", nameof(AuditEntry.NewValues), 280, 80));
+            GridAttach.Attach(list, _s, "recordaudit.columns");
             var tab = new TabItem { Header = "🕘 السجل", Content = list };
             tab.Loaded += (_, _) => Ui.Run(() => list.ItemsSource = _s.Sys.Audit.Query(new AuditFilter { TableId = _t.Id, RecordId = _id, Limit = 300 }, _s.User));
             tabs.Items.Add(tab);

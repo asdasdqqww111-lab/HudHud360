@@ -1,5 +1,4 @@
 using System.Windows;
-using Syncfusion.UI.Xaml.Grid;
 using System.Windows.Controls;
 using HudHud360.App.Infrastructure;
 using HudHud360.Domain.Platform;
@@ -16,7 +15,7 @@ namespace HudHud360.App.Security;
 public sealed class SystemUsersView : UserControl
 {
     private readonly SystemSession _s;
-    private readonly SfDataGrid _users = HudHud360.App.Runtime.SfGrids.CreateReadOnly();
+    private readonly DataGrid _users = HudHud360.App.Runtime.Grids.CreateReadOnly();
 
     private sealed record Row(PlatformAccount A, SystemAssignment X, string Roles)
     {
@@ -30,9 +29,9 @@ public sealed class SystemUsersView : UserControl
     {
         _s = session;
         foreach (var (h, p, w) in new[] { ("اسم المستخدم", "UserName", 160.0), ("الاسم", "DisplayName", 200.0), ("الأدوار", "Roles", 320.0), ("الحالة", "Status", 150.0), ("آخر فتح", "LastOpened", 140.0) })
-            _users.Columns.Add(new GridTextColumn { HeaderText = h, MappingName = p, Width = w, MinimumWidth = 60, AllowEditing = false });
-        _users.SelectionMode = GridSelectionMode.Single;
-        HudHud360.App.Runtime.SfGridAttach.Attach(_users, session, "systemusers.columns");
+            _users.Columns.Add(HudHud360.App.Runtime.Grids.Text(h, p, w));
+        _users.SelectionMode = DataGridSelectionMode.Single;
+        HudHud360.App.Runtime.GridAttach.Attach(_users, session, "systemusers.columns");
         _users.MouseDoubleClick += (_, _) => ChangeRoles();
         var bar = Ui.Row(Ui.Btn("✎ تغيير الأدوار", ChangeRoles, "Hh.PrimaryButton"), Ui.Btn("⏸ إيقاف/استئناف الوصول", ToggleAccess), Ui.Btn("⟳ تحديث", Refresh));
         bar.Margin = new Thickness(0, 0, 0, 8);

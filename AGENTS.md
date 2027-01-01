@@ -97,20 +97,22 @@ repositories, auto-installed NuGet packages). **None of that applies here.** In 
    The skills integration itself added **no** NuGet package; the separately approved
    rollout (`docs/Syncfusion-Pilot-Plan.md`) added `Syncfusion.SfGrid.WPF` and powered
    the production `RecordGrid` (all runtime listing screens) with SfDataGrid behind its
-   unchanged public surface. Prefer that existing component over raw new grids.
-   Built-in SfDataGrid filtering/grouping stay disabled in `RecordGrid` (they would
-   only operate on the current server page); filtering and sorting are server-side
-   via `Records.List`, and per-user column layout persists via `UserService`
-   preferences (`recordgrid.columns:<tableId>`). Read-only query surfaces use
-   `QueryGrid` (SfDataGrid) on the shared `Runtime/SfGridLayout.cs` layer; the query
-   studio's editable results pane, the spreadsheet editor, and the appearance draft
-   preview stay on the native DataGrid by design. All other tabular listing surfaces
-   (tasks, reports library/preview, audit, attachments, office files, system users,
-   workflow runs) run on SfDataGrid via `SfGrids`/`SfGridAttach`; platform security
-   center tables use the factory only (a platform session has no preference store).
-   The pilot window/menu were removed
-   for production (v1.3.0); license via `SYNCFUSION_LICENSE_KEY` or a local
-   `syncfusion-license.txt` beside the executable.
+   unchanged public surface. **That dependency was removed entirely in v1.3.1** (the
+   shipped packages carried no license key, so end users saw the Syncfusion trial
+   validation dialog; no valid key was available and none may be invented — see
+   pilot plan §10). All tabular listing surfaces now run on the native WPF `DataGrid`
+   through the shared `Runtime/GridLayout.cs` layer (`Grids`/`GridAttach`/`GridLayout`/
+   `GridCopy`/`GridColumns`), behind the same public surfaces and preference keys as
+   before — saved per-user layouts migrate unchanged. Filtering and sorting stay
+   server-side via `Records.List` (the native in-memory sort is intercepted in
+   `RecordGrid`); per-user column layout persists via `UserService` preferences
+   (`recordgrid.columns:<tableId>`). Read-only query surfaces use `QueryGrid` on the
+   same shared layer; the query studio's editable results pane, the spreadsheet
+   editor, and the appearance draft preview are native by design as well. Platform
+   security center tables use the factory only (a platform session has no preference
+   store). Do not reintroduce Syncfusion (or any licensed control) without a valid
+   distribution license already in hand and an explicit approval recorded in the
+   pilot plan.
 5. **Do not invent Syncfusion APIs** (§3 step 5). If the skills don't document it,
    say so instead of guessing.
 6. **Never overwrite user work** or make destructive database/design changes.

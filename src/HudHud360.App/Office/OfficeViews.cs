@@ -6,7 +6,6 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
-using Syncfusion.UI.Xaml.Grid;
 using HudHud360.App.Infrastructure;
 using HudHud360.Domain.Logic;
 using HudHud360.Engines.Documents;
@@ -22,7 +21,7 @@ namespace HudHud360.App.Office;
 public sealed class OfficeFilesView : DockPanel
 {
     private readonly SystemSession _s;
-    private readonly SfDataGrid _grid = HudHud360.App.Runtime.SfGrids.CreateReadOnly();
+    private readonly DataGrid _grid = HudHud360.App.Runtime.Grids.CreateReadOnly();
     private readonly bool _canEdit;
     private Row[] _catalog = [];
     private readonly TextBox _find = new() { MinWidth = 200, MaxWidth = 360 };
@@ -40,13 +39,13 @@ public sealed class OfficeFilesView : DockPanel
     {
         _s = s;
         _canEdit = s.User.CanRunAction(UserSession.ActionKeys.OfficeEdit);
-        GridTextColumn C(string h, string p, double w) => new() { HeaderText = h, MappingName = p, Width = w > 0 ? w : 300, MinimumWidth = 60, AllowEditing = false };
+        DataGridTextColumn C(string h, string p, double w) => HudHud360.App.Runtime.Grids.Text(h, p, w > 0 ? w : 300);
         _grid.Columns.Add(C("النوع", nameof(Row.Icon), 100));
         _grid.Columns.Add(C("الاسم", nameof(Row.Name), 0));
         _grid.Columns.Add(C("آخر تعديل", nameof(Row.Modified), 150));
         _grid.Columns.Add(C("الحجم", nameof(Row.Size), 90));
-        _grid.SelectionMode = GridSelectionMode.Single;
-        HudHud360.App.Runtime.SfGridAttach.Attach(_grid, s, "officefiles.columns");
+        _grid.SelectionMode = DataGridSelectionMode.Single;
+        HudHud360.App.Runtime.GridAttach.Attach(_grid, s, "officefiles.columns");
         _grid.MouseDoubleClick += (_, _) => Ui.Run(Open, "فتح");
 
         Button B(string t, Action a, string? tip = null, bool edit = true, string? style = null) { var b = Ui.Btn(t, a, style, tip); b.IsEnabled = !edit || _canEdit; return b; }
@@ -149,7 +148,7 @@ public sealed class QueriesView : DockPanel
 {
     private readonly SystemSession _s;
     private readonly ComboBox _pick = new() { Width = 260 };
-    private readonly SfDataGrid _grid = QueryGrid.Create();
+    private readonly DataGrid _grid = QueryGrid.Create();
     private readonly TextBlock _info = Ui.Text("", 12, muted: true);
     private QueryResult? _last;
     private int _generation;
@@ -258,22 +257,22 @@ internal sealed class NullDisplayConverter : IValueConverter
 }
 
 /// <summary>
-/// Read-only query results grid, served by SfDataGrid since the QueryGrid expansion:
+/// Read-only query results grid on the native DataGrid:
 /// typed projection of <see cref="QueryResult"/> (numeric/date/bool columns sort correctly),
 /// in-memory sorting over the loaded result, column drag/resize/chooser, TSV copy, and
-/// per-user layout persistence via the shared SfGridLayout layer (see Runtime/SfGridLayout.cs).
+/// per-user layout persistence via the shared GridLayout layer (see Runtime/GridLayout.cs).
 /// No editing/deleting is exposed — query results are engine outputs, not records.
 ///
-/// The native <see cref="Fill(DataGrid, QueryResult, long, bool)"/> overload remains only for
+/// The native <see cref="FillEditable(DataGrid, QueryResult, long, bool)"/> overload remains only for
 /// QueryResultsPane, whose buffered single-table edit mode is built on DataGrid editing;
 /// retire it when that pane's edit mode is redesigned.
 /// </summary>
 internal static class QueryGrid
 {
-    public static SfDataGrid Create() => HudHud360.App.Runtime.SfGrids.CreateReadOnly();
+    public static DataGrid Create() => HudHud360.App.Runtime.Grids.CreateReadOnly();
 
     /// <summary>Legacy native fill for the editable QueryResultsPane only (see class remarks).</summary>
-    public static void Fill(DataGrid g, QueryResult r, long firstRowNumber = 1, bool rowNumbers = false)
+    public static void FillEditable(DataGrid g, QueryResult r, long firstRowNumber = 1, bool rowNumbers = false)
     {
         g.Columns.Clear();
         if (rowNumbers)
@@ -296,13 +295,12 @@ internal static class QueryGrid
     }
 
     /// <summary>
-    /// Projects a query result to a typed DataTable and rebuilds the SfDataGrid columns.
+    /// Projects a query result to a typed DataTable and rebuilds the read-only grid columns.
     /// Sorting is in-memory over this loaded result (complete up to the engine's row limit,
     /// which hosts already surface via Truncated); each Fill starts from the engine's order.
     /// </summary>
-    public static void Fill(SfDataGrid g, QueryResult r, long firstRowNumber = 1, bool rowNumbers = false)
+    public static void Fill(DataGrid g, QueryResult r, long firstRowNumber = 1, bool rowNumbers = false)
     {
-        g.SortColumnDescriptions.Clear();
         var types = InferTypes(r);
         var dt = new DataTable();
         if (rowNumbers) dt.Columns.Add("__rownum", typeof(long));
@@ -318,29 +316,27 @@ internal static class QueryGrid
         }
         g.Columns.Clear();
         if (rowNumbers)
-            g.Columns.Add(new GridNumericColumn { MappingName = "__rownum", HeaderText = "#", Width = 52, MinimumWidth = 40, NumberDecimalDigits = 0, AllowSorting = false, AllowEditing = false, AllowDragging = false });
+            g.Columns.Add(new DataGridTextColumn { Header = "#", Binding = new Binding("__rownum") { ConverterCulture = CultureInfo.InvariantCulture, StringFormat = "N0" }, Width = 52, MinWidth = 40, CanUserSort = false });
         for (var i = 0; i < types.Length; i++)
         {
             var t = types[i];
-            GridColumn col = t == typeof(double) ? new GridNumericColumn()
-                : t == typeof(long) ? new GridNumericColumn { NumberDecimalDigits = 0 }
-                : t == typeof(DateTime) ? new GridDateTimeColumn()
-                : t == typeof(bool) ? new GridCheckBoxColumn()
-                : new GridTextColumn();
-            col.MappingName = "__c" + i;
-            col.HeaderText = i < r.Captions.Count ? r.Captions[i] : (i < r.Columns.Count ? r.Columns[i] : "__c" + i);
+            var path = "__c" + i;
+            DataGridColumn col = t == typeof(double)
+                ? new DataGridTextColumn { Binding = new Binding(path) { ConverterCulture = CultureInfo.InvariantCulture, StringFormat = "N2" } }
+                : t == typeof(long)
+                    ? new DataGridTextColumn { Binding = new Binding(path) { ConverterCulture = CultureInfo.InvariantCulture, StringFormat = "N0" } }
+                    : t == typeof(DateTime)
+                        ? new DataGridTextColumn { Binding = new Binding(path) { ConverterCulture = CultureInfo.InvariantCulture, StringFormat = "yyyy-MM-dd HH:mm" } }
+                        : t == typeof(bool) ? new DataGridCheckBoxColumn { Binding = new Binding(path) } : new DataGridTextColumn { Binding = new Binding(path) };
+            col.Header = i < r.Captions.Count ? r.Captions[i] : (i < r.Columns.Count ? r.Columns[i] : path);
             col.Width = 180;
-            col.MinimumWidth = 80;
-            col.MaximumWidth = 600;
-            col.AllowEditing = false;
-            col.AllowFiltering = false;
-            col.AllowGrouping = false;
-            if (col is GridNumericColumn numeric) numeric.CellStyleSelector = HudHud360.App.Runtime.SfNegativeNumberSelector.Instance;
+            col.MinWidth = 80;
+            col.MaxWidth = 600;
             g.Columns.Add(col);
         }
         g.FrozenColumnCount = rowNumbers ? 1 : 0;
         g.ItemsSource = dt;
-        HudHud360.App.Runtime.SfGridAttach.ApplyBound(g);
+        HudHud360.App.Runtime.GridAttach.ApplyBound(g);
     }
 
     private enum ColumnKind { None, Bool, Date, Integral, Real, Text }
@@ -401,12 +397,12 @@ internal static class QueryGrid
         return DBNull.Value;
     }
 
-    // ---- Shared layout persistence (delegates to the shared SfGridLayout layer) ----
+    // ---- Shared layout persistence (delegates to the shared GridLayout layer) ----
 
     /// <summary>
     /// Binds layout persistence (resize/drag/unload) and, unless <paramref name="copyEnabled"/> is false,
     /// Ctrl+C copy + the column chooser to this grid under a per-surface preference key.
     /// </summary>
-    public static void Attach(SfDataGrid grid, SystemSession session, string key, bool copyEnabled = true)
-        => HudHud360.App.Runtime.SfGridAttach.Attach(grid, session, key, "__rownum", copyEnabled);
+    public static void Attach(DataGrid grid, SystemSession session, string key, bool copyEnabled = true)
+        => HudHud360.App.Runtime.GridAttach.Attach(grid, session, key, "__rownum", copyEnabled);
 }

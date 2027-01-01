@@ -9,7 +9,6 @@ using HudHud360.Domain.Logic;
 using HudHud360.Domain.Security;
 using HudHud360.Engines.Tasks;
 using HudHud360.Reporting.Import;
-using Syncfusion.UI.Xaml.Grid;
 
 namespace HudHud360.App.Runtime;
 
@@ -145,16 +144,16 @@ public static class RecordPicker
 public sealed class AttachmentsPanel : DockPanel
 {
     private readonly SystemSession _s; private readonly TableDef _t; private readonly long _id;
-    private readonly SfDataGrid _grid = SfGrids.CreateReadOnly();
+    private readonly DataGrid _grid = Grids.CreateReadOnly();
 
     public AttachmentsPanel(SystemSession s, TableDef t, long id)
     {
         _s = s; _t = t; _id = id;
-        _grid.Columns.Add(new GridTextColumn { HeaderText = "الملف", MappingName = nameof(Engines.Files.AttachmentInfo.FileName), Width = 260, MinimumWidth = 80, AllowEditing = false });
-        _grid.Columns.Add(new GridTextColumn { HeaderText = "الحجم", MappingName = nameof(Engines.Files.AttachmentInfo.SizeText), Width = 90, MinimumWidth = 60, AllowEditing = false });
-        _grid.Columns.Add(new GridTextColumn { HeaderText = "أضيف", MappingName = nameof(Engines.Files.AttachmentInfo.AddedAt), Width = 140, MinimumWidth = 80, AllowEditing = false });
-        _grid.Columns.Add(new GridTextColumn { HeaderText = "بواسطة", MappingName = nameof(Engines.Files.AttachmentInfo.AddedBy), Width = 110, MinimumWidth = 60, AllowEditing = false });
-        SfGridAttach.Attach(_grid, s, "attachments.columns:" + t.Id);
+        _grid.Columns.Add(Grids.Text("الملف", nameof(Engines.Files.AttachmentInfo.FileName), 260, 80));
+        _grid.Columns.Add(Grids.Text("الحجم", nameof(Engines.Files.AttachmentInfo.SizeText), 90, 60));
+        _grid.Columns.Add(Grids.Text("أضيف", nameof(Engines.Files.AttachmentInfo.AddedAt), 140, 80));
+        _grid.Columns.Add(Grids.Text("بواسطة", nameof(Engines.Files.AttachmentInfo.AddedBy), 110, 60));
+        GridAttach.Attach(_grid, s, "attachments.columns:" + t.Id);
         var canEdit = s.User.Can(t.Id, TablePermission.Edit);
         var bar = Ui.Row(
             Ui.Btn("＋ إرفاق ملفات", Add, "Hh.PrimaryButton"),
@@ -209,13 +208,13 @@ public sealed class AttachmentsPanel : DockPanel
 public sealed class RecordTasksPanel : DockPanel
 {
     private readonly SystemSession _s; private readonly TableDef _t; private readonly long _id;
-    private readonly SfDataGrid _grid = SfGrids.CreateReadOnly();
+    private readonly DataGrid _grid = Grids.CreateReadOnly();
 
     public RecordTasksPanel(SystemSession s, TableDef t, long id)
     {
         _s = s; _t = t; _id = id;
         TasksView.AddColumns(_grid);
-        SfGridAttach.Attach(_grid, s, "recordtasks.columns");
+        GridAttach.Attach(_grid, s, "recordtasks.columns");
         var bar = Ui.Row(Ui.Btn("＋ مهمة لهذا السجل", NewTask, "Hh.PrimaryButton"), Ui.Btn("فتح", () => { if (_grid.SelectedItem is TaskItem ti) { TaskDialog.Show(_s, ti.Id); Reload(); } }));
         bar.Children[0].IsEnabled = s.User.Has(SystemPermission.ManageTasks);
         DockPanel.SetDock(bar, Dock.Top);

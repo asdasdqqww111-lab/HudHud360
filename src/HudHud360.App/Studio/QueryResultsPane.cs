@@ -33,9 +33,9 @@ public sealed record ColumnViewState(List<int> HiddenIndexes, List<double> Width
 public sealed class QueryResultsPane : DockPanel
 {
     private readonly SystemSession _s;
-    // Intentionally the native editable grid (not QueryGrid/SfDataGrid): this pane's buffered
+    // Intentionally the native editable grid (not the read-only QueryGrid): this pane's buffered
     // single-table edit mode (EditRow, CellEditEnding, undo-by-reload) is built on DataGrid editing.
-    // Read-only query surfaces use QueryGrid (SfDataGrid) instead.
+    // Read-only query surfaces use QueryGrid (native DataGrid) instead.
     private readonly DataGrid _grid = new() { IsReadOnly = true, AutoGenerateColumns = false, EnableRowVirtualization = true, EnableColumnVirtualization = true };
     private readonly TextBlock _status = Ui.Text("", 12, muted: true);
     private readonly TextBlock _pageInfo = Ui.Text("", 12.5, bold: true);
@@ -239,7 +239,7 @@ public sealed class QueryResultsPane : DockPanel
         if (_serverResult is null) return;
         var rows = FilteredServerRows().ToList();
         var view = new QueryResult(_serverResult.Columns, _serverResult.Captions, rows, _serverResult.Sql, _serverResult.Truncated);
-        QueryGrid.Fill(_grid, view, _serverOffset + 1, rowNumbers: true);
+        QueryGrid.FillEditable(_grid, view, _serverOffset + 1, rowNumbers: true);
         TagColumns(_grid, 1);
         ApplySortArrows();
         _pageInfo.Text = $"صفحة {1 + _serverOffset / Math.Max(1, PageSize)} · {rows.Count:N0} صف" +
@@ -263,7 +263,7 @@ public sealed class QueryResultsPane : DockPanel
         var all = FilteredClientRows();
         if (_clientOffset > 0 && _clientOffset >= all.Count && all.Count > 0) _clientOffset = Math.Max(0, (all.Count - 1) / PageSize * PageSize);
         var view = ClientSliceResult();
-        QueryGrid.Fill(_grid, view, _clientOffset + 1, rowNumbers: true);
+        QueryGrid.FillEditable(_grid, view, _clientOffset + 1, rowNumbers: true);
         TagColumns(_grid, 1);
         ApplySortArrows();
         var pages = Math.Max(1, (all.Count + PageSize - 1) / PageSize);
@@ -383,7 +383,7 @@ public sealed class QueryResultsPane : DockPanel
             _pageSortFallback = true;
             var rows = FilteredServerRows().OrderBy(r => r, RowComparer(colIndex, _sortDesc)).ToList();
             var view = new QueryResult(_serverResult.Columns, _serverResult.Captions, rows, _serverResult.Sql, _serverResult.Truncated);
-            QueryGrid.Fill(_grid, view, _serverOffset + 1, rowNumbers: true);
+            QueryGrid.FillEditable(_grid, view, _serverOffset + 1, rowNumbers: true);
             TagColumns(_grid, 1);
             ApplySortArrows();
             SetStatus("فُرزت الصفحة الحالية فقط (تعذّر إعادة التشغيل مرتباً).");

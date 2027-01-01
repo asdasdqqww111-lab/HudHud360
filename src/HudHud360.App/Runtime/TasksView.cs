@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using HudHud360.App.Infrastructure;
-using Syncfusion.UI.Xaml.Grid;
 using HudHud360.Domain.Security;
 using HudHud360.Engines.Tasks;
 
@@ -11,7 +10,7 @@ namespace HudHud360.App.Runtime;
 public sealed class TasksView : DockPanel
 {
     private readonly SystemSession _s;
-    private readonly SfDataGrid _grid = SfGrids.CreateReadOnly();
+    private readonly DataGrid _grid = Grids.CreateReadOnly();
     private readonly ComboBox _filter = new() { Width = 180 };
     private readonly TextBox _search = new() { Width = 200, ToolTip = "بحث في المهام" };
 
@@ -19,7 +18,7 @@ public sealed class TasksView : DockPanel
     {
         _s = s;
         AddColumns(_grid);
-        SfGridAttach.Attach(_grid, s, "tasks.columns");
+        GridAttach.Attach(_grid, s, "tasks.columns");
         foreach (var (k, n) in new[] { (TaskListFilter.Mine, "مهامي المفتوحة"), (TaskListFilter.Pending, "المعلقة"), (TaskListFilter.Overdue, "المتأخرة"), (TaskListFilter.CreatedByMe, "أنشأتها أنا"), (TaskListFilter.All, "الكل") })
             _filter.Items.Add(new ComboBoxItem { Content = n, Tag = k });
         _filter.SelectedIndex = 0;
@@ -34,9 +33,9 @@ public sealed class TasksView : DockPanel
         Reload();
     }
 
-    public static void AddColumns(SfDataGrid g)
+    public static void AddColumns(DataGrid g)
     {
-        GridTextColumn C(string h, string path, double w) => new() { HeaderText = h, MappingName = path, Width = w > 0 ? w : 280, MinimumWidth = 60, AllowEditing = false };
+        DataGridTextColumn C(string h, string path, double w) => Grids.Text(h, path, w > 0 ? w : 280);
         g.Columns.Add(C("#", nameof(TaskItem.Id), 50));
         g.Columns.Add(C("العنوان", nameof(TaskItem.Title), 0));
         g.Columns.Add(C("النوع", nameof(TaskItem.Kind), 70));
@@ -44,7 +43,7 @@ public sealed class TasksView : DockPanel
         g.Columns.Add(C("الأولوية", nameof(TaskItem.Priority), 80));
         g.Columns.Add(C("الاستحقاق", nameof(TaskItem.DueAt), 140));
         g.Columns.Add(C("أنشأها", nameof(TaskItem.CreatedBy), 100));
-        g.Columns.Add(new GridCheckBoxColumn { HeaderText = "متأخرة", MappingName = nameof(TaskItem.IsOverdue), Width = 60, AllowEditing = false });
+        g.Columns.Add(Grids.Check("متأخرة", nameof(TaskItem.IsOverdue), 60));
         g.Columns.Add(C("النتيجة", nameof(TaskItem.Outcome), 90));
     }
 

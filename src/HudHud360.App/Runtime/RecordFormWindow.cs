@@ -579,11 +579,11 @@ public sealed class RecordFormWindow : HhWindow, ISystemWindow
         };
         var bar = Ui.Row(Ui.Text("قالب العرض:", 13, muted: true), templateBox);
         bar.Margin = new Thickness(12, 8, 12, 0);
-        var host = new DockPanel();
+        var dockHost = new DockPanel();
         DockPanel.SetDock(bar, Dock.Top);
-        host.Children.Add(bar);
-        host.Children.Add(_panel);
-        Content = host;
+        dockHost.Children.Add(bar);
+        dockHost.Children.Add(_panel);
+        Content = dockHost;
         Closing += (_, e) =>
         {
             if (_panel.IsDirty && DialogResult is null && !Ui.Confirm("توجد تغييرات غير محفوظة. هل تريد الإغلاق دون حفظ؟", "تغييرات غير محفوظة", yes: "إغلاق دون حفظ", no: "متابعة التحرير")) e.Cancel = true;

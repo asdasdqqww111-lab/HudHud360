@@ -87,8 +87,6 @@ public static class UiKit
             Stretch = Stretch.Uniform,
             Fill = Brushes.Transparent,
             StrokeThickness = Math.Max(1, 2.0 * size / 24.0),
-            StrokeLineCap = PenLineCap.Round,
-            StrokeLineJoin = PenLineJoin.Round,
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center
         };
@@ -199,14 +197,14 @@ public static class UiKit
     }
 
     /// <summary>Exclusive segmented choice (Hh.SegmentButton toggles). Returns the panel; selection starts at <paramref name="selected"/>.</summary>
-    public static WrapPanel Segmented(IReadOnlyList<string> labels, int selected, Action<int> onChanged, string? groupName = null)
+    public static WrapPanel Segmented(IReadOnlyList<string> labels, int selected, Action<int> onChanged)
     {
         var panel = new WrapPanel { Margin = new Thickness(0, 2, 0, 2) };
         var toggles = new List<ToggleButton>();
         for (var i = 0; i < labels.Count; i++)
         {
             var idx = i;
-            var t = new ToggleButton { Content = labels[i], IsChecked = i == selected, GroupName = groupName };
+            var t = new ToggleButton { Content = labels[i], IsChecked = i == selected };
             t.SetResourceReference(FrameworkElement.StyleProperty, "Hh.SegmentButton");
             t.Click += (_, _) =>
             {
@@ -305,21 +303,22 @@ public static class UiKit
         var popup = new Popup
         {
             PlacementTarget = owner,
-            Placement = PlacementMode.BottomRight,
-            HorizontalOffset = -16,
-            VerticalOffset = -16,
+            Placement = PlacementMode.Relative,
             AllowsTransparency = true,
             StaysOpen = false,
             Child = card
         };
-        void Place() { /* BottomRight placement keeps the toast inset from the owner's corner at any size. */ }
+        void Place()
+        {
+            popup.HorizontalOffset = Math.Max(0, owner.ActualWidth - card.ActualWidth - 16);
+            popup.VerticalOffset = Math.Max(0, owner.ActualHeight - card.ActualHeight - 16);
+        }
         owner.SizeChanged += (_, _) => Place();
-        card.Loaded += (_, _) => { Place(); HudMotion.FadeIn(card, 180); };
+        card.Loaded += (_, _) => { Place(); HudMotion.FadeIn(card, 180); if (!popup.IsOpen) popup.IsOpen = true; };
         close.Click += (_, _) => popup.IsOpen = false;
         var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(4.5) };
         timer.Tick += (_, _) => { timer.Stop(); popup.IsOpen = false; };
         popup.Opened += (_, _) => timer.Start();
-        popup.IsOpen = true;
         return popup;
     }
 }

@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using HudHud360.App.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace HudHud360.App.Manager;
 

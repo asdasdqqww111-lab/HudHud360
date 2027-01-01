@@ -207,7 +207,7 @@ public static class TemplateCatalog
             b.Qry(leave, "سجل الإجازات", "Type,FromDate,ToDate,Days,Status,EmployeesId", sort: "-FromDate");
             b.Qry(eval, "تقييمات الموظفين", "Period,Rating,EmployeesId,Notes", sort: "Period");
             b.QryGroup(leave, "الإجازات حسب الحالة", "Status", null, QueryAggregate.Count, "عدد الطلبات");
-            b.QryGroup(leave, "أيام الإجازة حسب النوع", "Type", "Days", QueryAggregate.Sum, "إجمالي الأيام");
+            b.QryGroup(leave, "الإجازات حسب النوع", "Type", null, QueryAggregate.Count, "عدد الطلبات");
             b.Rpt(leave, "RptLeavesSummary", "ملخص الإجازات حسب الحالة", "Status,Type,FromDate,ToDate,Days,EmployeesId", null, "FromDate", "Status", true, "Days");
             b.CreatedWf(eval, "إشعار تقييم جديد", "سُجل تقييم جديد للموظف {EmployeesId} عن فترة {Period}");
             return b.Done("لوحة الموارد البشرية");
@@ -422,7 +422,7 @@ public static class TemplateCatalog
             b.Qry(inv, "الفواتير", "Number,InvoiceDate,Status,Discount,Total,CustomersId", sort: "-InvoiceDate");
             b.Qry(inv, "فواتير مسودة", "Number,InvoiceDate,Discount,Total,CustomersId", ConditionNode.Compare("Status", CompareOp.Equals, "مسودة"), "-InvoiceDate");
             b.Qry(line, "بنود الفواتير", "Quantity,UnitPrice,LineTotal,InvoicesId,ProductsId", sort: "InvoicesId");
-            b.QryGroup(line, "مبيعات المنتجات", "ProductsId", "LineTotal", QueryAggregate.Sum, "إجمالي المبيعات");
+            b.QryGroup(line, "بنود الفواتير حسب المنتج", "ProductsId", null, QueryAggregate.Count, "عدد البنود");
             b.QryGroup(inv, "قيمة الفواتير حسب الحالة", "Status", "Total", QueryAggregate.Sum, "إجمالي القيمة");
             b.Rpt(inv, "RptSalesByCustomer", "المبيعات حسب العميل", "CustomersId,Number,InvoiceDate,Status,Total", null, "-InvoiceDate", "CustomersId", true, "Total");
             b.StatusWorkflow(inv, "Status", "مدفوعة", "تنبيه تحصيل", "حُصّلت الفاتورة {Number} للعميل {CustomersId}");

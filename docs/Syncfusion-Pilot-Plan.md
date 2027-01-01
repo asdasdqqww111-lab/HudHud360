@@ -1,0 +1,190 @@
+# Syncfusion SfDataGrid Pilot — Exact Implementation Plan (Phase 2, approval-gated)
+
+Status: **NOT implemented.** The pilot is blocked on an explicit dependency/licensing
+approval that this phase does not grant itself. This document records the verified
+skill workflow, the exact pilot design mapped onto HudHud's real architecture, and
+the approval checklist. Nothing in `src/` changes until the checklist is approved.
+
+Governing rules: [`AGENTS.md`](../AGENTS.md) §3–§5 (HudHud precedence over upstream
+skill assumptions) and [`Syncfusion-WpfUiBuilder-Integration.md`](Syncfusion-WpfUiBuilder-Integration.md).
+
+## 1. Verified workflow evidence (2026-12-26, fresh reads — not the earlier report)
+
+- Primary skill read end-to-end: `.agents/skills/syncfusion-wpf-ui-builder/SKILL.md`
+  (466 lines) plus its stage references 1–7, 5A, theming, themes and `Build.md`
+  (`stage-5-code-generation.md` and `wpf-dotnet-standards.md` were structure-scanned;
+  `stage-control-skill-extraction.md` is a non-identical legacy variant of 5A).
+- Stage 5A read order honoured: component `SKILL.md` → `references/getting-started.md`
+  → remaining references. `.agents/skills` is confirmed by Stage 5A itself as a valid
+  `<skills-root>`.
+- DataGrid skill read: `SKILL.md`, `references/getting-started.md`, `references/columns.md`
+  in full; the other 14 reference files header-mapped and cross-grepped.
+- Input skills read (`SKILL.md` + `getting-started.md` each): text-input-layout,
+  autocomplete, combobox, numericupdown, datepicker, maskedtextbox, currency-textbox.
+
+### BM25 control search — operational
+
+`scripts/controls_search.cjs` is dependency-free Node (builtins only) and was executed
+safely against a throwaway mapping in `/tmp` (repo untouched, verified by `git status`).
+Requirements: Node 14+ (sandbox v22.22.3 ✓); argument = absolute path to a
+`control-mapping.json` (relative paths resolve against the *script* directory — a quirk
+to remember); it reads `controls.csv` next to itself and rewrites the input JSON in place
+(threshold: score > 10 → `✓ VERIFIED`, else `NATIVE_XAML` fallback).
+
+Pilot-shaped test (8 elements → 7 verified, 1 correct `NO_MATCH` fallback):
+
+| type_hint gist | BM25 result | Verdict vs component skill |
+|---|---|---|
+| `sfdatagrid table sortable filterable` | `SfDataGrid` / `syncfusion-wpf-datagrid` (10.58) | ✓ correct |
+| `autocomplete textbox suggest search` | `SfAutoComplete` / `syncfusion-wpf-autocomplete` (15.76) | ⚠️ skill name ✓, but control documented in skill is **SfTextBoxExt** |
+| `textbox floating label hint validation` | `SfTextInputLayout` (31.81) | ✓ correct |
+| `combobox dropdown selection` | `SfMultiColumnDropdown` (17.56) | BM25 semantics (multi-column beats ComboBoxAdv) — hints must be precise |
+| `numeric updown spin value` | `SfNumericUpDown` (15.75) | ⚠️ skill name ✓, but control documented in skill is **UpDown** |
+| `datepicker calendar date selection` | `SfDatePicker` (30.27) | ✓ correct |
+| `button primary action submit cta` | `ButtonAdv` (26.61) | ✓ correct |
+| nonsense hint | `NATIVE_XAML`, score 0 | ✓ correct fallback |
+
+Rule recorded: **BM25 output is a starting map, never authority.** Where CSV names and
+component skills disagree (`SfAutoComplete`, `SfNumericUpDown`), Stage 5A makes the
+component skill govern. Also: `controls.csv` references 4 skills that are not vendored
+locally (`barcode`, `docx-editor`, `pdf-viewer`, `spreadsheet-editor`) — a BM25 hit on
+those would HALT at Stage 5A (skill folder missing), by design.
+
+### Exact control facts extracted from the component skills
+
+| Control | XAML namespace (skill) | C# namespace | NuGet package (skill) | Key documented APIs |
+|---|---|---|---|---|
+| `SfDataGrid` | `http://schemas.syncfusion.com/wpf` | `Syncfusion.UI.Xaml.Grid`, `Syncfusion.Data` | **`Syncfusion.SfGrid.WPF`** (assemblies `Syncfusion.SfGrid.WPF`, `Syncfusion.Data.WPF`, `Syncfusion.Shared.WPF`) | `ItemsSource`, `AutoGenerateColumns(bool)`, `AutoGenerateColumnsMode` (Reset/RetainOld/ResetAll/None), `AllowSorting/AllowFiltering/AllowGrouping/AllowEditing`, `SelectionMode/SelectionUnit/SelectedItem`, `AllowResizingColumns`, `FrozenColumnCount`; columns `GridTextColumn` (`MappingName`, `HeaderText`, `CharacterCasing`), `GridNumericColumn` (`NumberDecimalDigits`), `GridDateTimeColumn` (`Pattern`), `GridCheckBoxColumn`, `GridComboBoxColumn`, `GridTemplateColumn`, `GridCurrencyColumn`; event `AutoGeneratingColumn` |
+| `SfTextInputLayout` | `clr-namespace:Syncfusion.UI.Xaml.TextInputLayout;assembly=Syncfusion.SfTextInputLayout.WPF` | `Syncfusion.UI.Xaml.TextInputLayout` | `Syncfusion.SfTextInputLayout.WPF` | `Hint`, `HintVisibility`, `HintFloatMode`, `ContainerType`, `HelperText`, `ErrorText`, `HasError`, `InputView` |
+| `SfTextBoxExt` (Autocomplete) | `http://schemas.syncfusion.com/wpf` or `clr-namespace:Syncfusion.Windows.Controls.Input;assembly=Syncfusion.SfInput.WPF` | `Syncfusion.Windows.Controls.Input` | `Syncfusion.SfInput.WPF` | `AutoCompleteSource`, `SearchItemPath`, `AutoCompleteMode` (Suggest/Append/SuggestAppend/None), `SelectedItemChanged` |
+| `ComboBoxAdv` | `http://schemas.syncfusion.com/wpf` | `Syncfusion.Windows.Tools.Controls` | `Syncfusion.Shared.WPF` | `ItemsSource`, `DisplayMemberPath`, `IsEditable`, `AllowMultiSelect` |
+| `UpDown` (+ `CurrencyTextBox`) | `http://schemas.syncfusion.com/wpf` | `Syncfusion.Windows.Shared` | `Syncfusion.Shared.WPF` | `Value`, `Step`, `MinValue`, `MaxValue`, `ValueChanged` |
+| `SfDatePicker` | `http://schemas.syncfusion.com/wpf` | `Syncfusion.Windows.Controls.Input` | `Syncfusion.SfInput.WPF` | `Value (DateTime?)`, `FormatString`, `AllowNull`, `Watermark`, `ValueChanged` |
+| `SfMaskedEdit` | `http://schemas.syncfusion.com/wpf` | `Syncfusion.Windows.Controls.Input` | `Syncfusion.SfInput.WPF` | `Mask`, `MaskType` (Simple/RegEx), `Value`, `HasError`, `ValueChanged` |
+
+⚠️ **Upstream inconsistency to respect:** the primary skill's Stage 2/3/6 examples name
+the DataGrid package `Syncfusion.SfDataGrid.WPF`; the DataGrid component skill
+(`SKILL.md` + `getting-started.md`, 7 consistent mentions) names **`Syncfusion.SfGrid.WPF`**.
+Stage 5A priority (component skill governs) ⇒ pilot uses `Syncfusion.SfGrid.WPF`.
+(`AGENTS.md` §3 already states this correctly.)
+
+Licensing (per `syncfusion-wpf-licensing` skill + DataGrid getting-started): NuGet usage
+requires a registered license key — version/platform-specific, **registration is offline**
+(no runtime internet), missing key ⇒ license validation popup/watermark. Api:
+`Syncfusion.Licensing.SyncfusionLicenseProvider.RegisterLicense(key)` before any control
+is created (HudHud insertion point: `App.OnStartup`, after `AppHost.Build()`).
+
+## 2. HudHud architecture facts the pilot must fit (verified in code)
+
+- App: `net10.0-windows`, `UseWPF`, CommunityToolkit.Mvvm + MS DI/Logging. **Zero
+  Syncfusion references today** (grep over all `.csproj`).
+- Windows are overwhelmingly code-built under an `HhWindow` base (RTL default
+  `FlowDirection.RightToLeft`, `Hh.Bg/Hh.Text/Hh.Font` via `SetResourceReference`,
+  owner-inherited `UiLanguage`) — e.g. `Manager/AppearanceWindow.cs`, `Runtime/*`.
+  Only `App.xaml`, `ManagerWindow.xaml`, `AiAssistantWindow.xaml`, `Themes/Platform.xaml` exist as XAML.
+- Theming: `ThemeService.ApplyPlatform(dark, highContrast)` / `ApplyAppearance(AppearancePrefs)`
+  publish contrast-checked `Hh.*` brushes into `Application.Resources` and override
+  `SystemColors.*` keys so third-party controls follow. Persisted keys `"theme"` /
+  `"highContrast"`; saved appearance (`AppearanceStore`) wins over the legacy setting.
+  **Theme switching never touches saved appearance prefs** (separate layers — keep it so).
+- Current grid: `Runtime/RecordGrid.cs` wraps a native `DataGrid`, code-built columns
+  from `TableDef` (respecting `FieldAccess`), server-side search/sort/paging through
+  `_s.Sys.Records.List(user, RecordQuery)` returning `Dictionary<string,object?>` rows
+  with display keys (`<Name>§`), errors surfaced via `Ui.Run(..., "تحميل البيانات")`.
+  Consumed by `ScreenView.Data`, lookup `Dialogs`, and master-detail in `RecordFormWindow`.
+- Sessions/navigation: `SystemSessions.Acquire(systemId)` → `SystemSession`;
+  `RuntimeWindow(SystemSession)` is the host pattern. Admin shell = `ManagerWindow`
+  (code-built `MenuItem` + `Command` entries).
+- DPI: `app.manifest` is PerMonitorV2. Tests: `HudHud360.Tests` (no App reference);
+  `HudHud360.WindowsSmoke` references App and runs on Windows CI.
+
+## 3. Pilot design (isolated, additive, reversible)
+
+**Screen:** new isolated development screen (not a redesign of any studio/runtime screen):
+`src/HudHud360.App/Runtime/SfDataGridPilotWindow.cs` — `public sealed class SfDataGridPilotWindow : HhWindow`,
+constructed with `(SystemSession session, TableDef table)` mirroring `RuntimeWindow`/`RecordGrid`
+construction. **Entry point:** one platform-admin-only menu item in
+`ManagerWindow.xaml.cs` (same `MenuItem`+`Command` pattern) that acquires a session for a
+chosen system and opens the pilot for its first table — labelled as a developer pilot.
+Nothing else changes; `RecordGrid` and all studios stay untouched.
+
+**Component:** `SfDataGrid` created in code (App convention), `AutoGenerateColumns="False"`,
+columns built from `TableDef.OrderedFields` exactly like `RecordGrid.BuildColumns`
+(skip `HiddenInLists`, RichText/Signature/Secret; respect `FieldAccess != Hidden`):
+`GridTextColumn` for text, `GridNumericColumn` (`NumberDecimalDigits` by field type),
+`GridDateTimeColumn` (`Pattern="ShortDate"`), `GridCheckBoxColumn` for bool.
+`MappingName` = field name, `HeaderText` = Arabic `DisplayName`, first column (Id) frozen
+(`FrozenColumnCount="1"`, parity with RecordGrid). Read-only pilot slice:
+`AllowEditing="False"`, sorting/filtering enabled on the loaded page only.
+
+**Data (real, no mock):** same boundary as production —
+`session.Sys.Records.List(user, new RecordQuery { Table, Limit = 200, Sort = Id desc })`
+inside `Ui.Run(...)` (Arabic error dialog on failure; empty-state text «لا توجد سجلات لعرضها»).
+Rows are projected to a `DataTable` (documented SfDataGrid source; avoids dictionary-binding
+uncertainty) with one column per displayed field using the same display values RecordGrid
+computes (`FieldValues.Display(...)`). ItemsSource bound through a minimal pilot
+ViewModel (`ObservableObject`, `[ObservableProperty] DataTable? Rows`,
+`[RelayCommand] Load`) to prove HudHud MVVM wiring — not code-behind data plumbing.
+
+**RTL:** inherited from `HhWindow` (`FlowDirection.RightToLeft` default; English LTR via
+owner inheritance). Pilot must be smoke-checked in Arabic RTL and English LTR; numeric/date
+columns keep `FlowDirection.LeftToRight` content alignment like RecordGrid does.
+
+**Theme:** deliberately **no global `SfSkinManager` theme** (it would fight HudHud's
+per-system palettes and the contrast-correction pipeline). Instead style the grid with
+documented SfDataGrid style hooks (`HeaderStyle`, `CellStyle`, `AlternatingRowStyle`
+per `references/styling.md`) whose brushes are `DynamicResource`s to the existing `Hh.*`
+tokens, so dark/light/high-contrast and saved appearance customization keep working
+unchanged. (Deviation from upstream Stage 4/6 core-package list is intentional, per
+`AGENTS.md` §4.7; option B — `Syncfusion.SfSkinManager.WPF` + one
+`Syncfusion.Themes.Windows11*.WPF` package with `SfSkinManager.SetTheme` per window —
+is rejected for the pilot because it forks the visual system.)
+
+**Keyboard/a11y:** grid `AutomationProperties.Name` in Arabic; SfDataGrid built-in
+keyboard navigation; no destructive key actions in read-only pilot. **DPI:** DIP column
+widths only; PerMonitorV2 already platform-wide.
+
+**Out of pilot scope (documented):** server-side paging parity with RecordGrid,
+in-grid editing/CRUD, export, master-detail — later phases if the pilot proves out.
+
+## 4. Blocking dependency + approval checklist
+
+Implementation is blocked until **all** of the following are explicitly approved:
+
+1. **NuGet package:** `Syncfusion.SfGrid.WPF` added to `src/HudHud360.App/HudHud360.App.csproj`.
+   - Why: provides `SfDataGrid` (+ transitive `Syncfusion.Data.WPF`, `Syncfusion.Shared.WPF`).
+   - Exact version: skill files state **no** NuGet version ⇒ resolve latest stable at install
+     time (`dotnet package search Syncfusion.SfGrid.WPF --exact`), then pin that one version
+     uniformly (Stage 6 uniformity rule; never invent a number). Verify the package ships
+     `net8.0-windows`/`net10.0-windows` assets compatible with `net10.0-windows` at restore.
+   - Offline impact: one-time restore needs network (CI/dev machines); runtime is fully
+     offline (local-first preserved). Installer size grows by the Syncfusion assemblies.
+2. **License:** choose Community License (free for qualifying organizations/individuals)
+   or a commercial Essential Studio license; provision the key via environment variable
+   `SYNCFUSION_LICENSE_KEY` (never hardcoded; Stage 7 security rule) and register it in
+   `App.OnStartup` via `SyncfusionLicenseProvider.RegisterLicense(...)`. CI needs the same
+   secret or WindowsSmoke runs will show the watermark/license popup.
+3. **Admin menu entry** in `ManagerWindow` (developer pilot surface in production binary,
+   admin-only, removable in one commit).
+
+Without (1)+(2) the pilot cannot compile or run without a watermark — hence no code yet.
+
+## 5. Verification protocol once approved (no XamlReader.Parse shortcuts)
+
+1. Stage 5A artifact first: write `skill-extraction.json` (pilot-local, not committed as
+   production input) sourced only from the DataGrid files listed in §1; `validation_status: PASS`.
+2. `dotnet build` (real compiler) — via GitHub Actions Windows verification; XAML/code
+   errors surface as MC3000/MC3072 or CS errors, not parse simulations.
+3. Existing suite stays green (1048 tests at v1.2.9 baseline) + WindowsSmoke still passes.
+4. Runtime smoke on Windows: open pilot as admin, pick a system table with real records;
+   verify Arabic RTL rendering, dark→light→high-contrast switching preserving saved
+   appearance prefs, 150% DPI scaling, keyboard-only navigation, empty-table message,
+   and a failure path (e.g., table without View permission) showing the Arabic error.
+5. Rollback if rejected: delete `SfDataGridPilotWindow.cs`, the Manager menu item, and the
+   package reference — fully additive change, no HudHud behavior altered.
+
+## 6. What this phase changed
+
+Docs only: this plan + a reference-count correction (DataGrid skill has 17 reference
+files, not 16) in `AGENTS.md` and the integration guide. No dependencies added, no
+production code touched, no other studio redesigned.

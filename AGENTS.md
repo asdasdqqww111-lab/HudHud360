@@ -26,7 +26,7 @@ Official Syncfusion agent skills are vendored (copies, pinned — see §7) under
 ```
 .agents/skills/
   syncfusion-wpf-ui-builder/          ← primary orchestrator skill (SKILL.md + references/ + scripts/controls.csv)
-  syncfusion-wpf-datagrid/            ← SfDataGrid (+16 reference files)
+  syncfusion-wpf-datagrid/            ← SfDataGrid (+17 reference files)
   syncfusion-wpf-text-input-layout/   ← SfTextInputLayout (floating labels)
   syncfusion-wpf-autocomplete/        ← SfTextBoxExt
   syncfusion-wpf-combobox/            ← ComboBoxAdv

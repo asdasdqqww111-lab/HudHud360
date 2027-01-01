@@ -82,7 +82,7 @@ Against the vendored copies in this repo (no production UI files touched):
   `references/getting-started.md` documents NuGet `Syncfusion.SfGrid.WPF`
   (assemblies `Syncfusion.SfGrid.WPF`, `Syncfusion.Data.WPF`, `Syncfusion.Shared.WPF`)
   and `syncfusion:SfDataGrid` usage; `references/columns.md` documents
-  `GridTextColumn` with `MappingName`, etc. (16 reference files in total).
+  `GridTextColumn` with `MappingName`, etc. (17 reference files in total).
 - **Input-control skills located/read** (each `SKILL.md` + `getting-started.md`
   namespaces/packages extracted):
   - `syncfusion-wpf-text-input-layout` — SfTextInputLayout,

@@ -3,6 +3,7 @@ using System.Data;
 using System.Diagnostics;
 using System.Windows;
 using HudHud360.App.Infrastructure;
+using HudHud360.App.ReportStudio;
 using HudHud360.App.Runtime;
 using HudHud360.Domain.Data;
 using HudHud360.Domain.Logic;
@@ -225,6 +226,18 @@ internal static class SfDataGridSmoke
             Require(Visuals<SfDataGrid>(officeWindow).Any(), "OfficeFilesView should host an SfDataGrid");
             officeWindow.Close(); Pump();
 
+            var libraryWindow = new HhWindow("Report library smoke", 1100, 620) { Content = new ReportLibraryView(new ReportServices(session), (_, _) => { }), ShowInTaskbar = false };
+            libraryWindow.Show(); Pump();
+            Require(Visuals<SfDataGrid>(libraryWindow).Any(), "ReportLibraryView should host an SfDataGrid");
+            libraryWindow.Close(); Pump();
+
+            // Typed (POCO) TSV copy formatter: header, tab sanitising and the formula-injection guard.
+            var pocoRows = new List<PocoSmokeRow> { new("=ألف", 3), new("باء\tc", 1) };
+            var pocoTsv = SfGridCopy.FormatObjectsTsv(pocoRows.Cast<object>(), ["Name", "Qty"], ["الاسم", "الكمية"]);
+            Require(pocoTsv.StartsWith("الاسم\tالكمية"), "POCO TSV header missing");
+            Require(pocoTsv.Contains("'=ألف\t3"), "POCO TSV formula guard failed");
+            Require(pocoTsv.Contains("باء c\t1"), "POCO TSV sanitising failed");
+
             window2.Close();
             window.Close();
             Pump();
@@ -235,4 +248,6 @@ internal static class SfDataGridSmoke
             SystemSessions.Release(session);
         }
     }
+
+    private sealed record PocoSmokeRow(string Name, int Qty);
 }

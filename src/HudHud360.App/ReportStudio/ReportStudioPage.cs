@@ -6,6 +6,7 @@ using HudHud360.Domain.Layouts;
 using HudHud360.Domain.Logic;
 using HudHud360.Domain.Security;
 using HudHud360.Reporting.Layout;
+using Syncfusion.UI.Xaml.Grid;
 
 namespace HudHud360.App.ReportStudio;
 
@@ -127,7 +128,7 @@ public sealed class ReportLibraryView : DockPanel
     private readonly Action<string, string, FrameworkElement> _open;
     private readonly TextBox _search = new() { Width = 220, ToolTip = "بحث بالاسم أو الوصف أو المجلد" };
     private readonly ComboBox _folder = new() { MinWidth = 150 };
-    private readonly ListView _list = new();
+    private readonly SfDataGrid _list = HudHud360.App.Runtime.SfGrids.CreateReadOnly();
     private readonly TextBlock _info = Ui.Text("", 12, muted: true, wrap: true);
     private List<ReportDesignDoc> _items = [];
 
@@ -165,12 +166,12 @@ public sealed class ReportLibraryView : DockPanel
         DockPanel.SetDock(head, Dock.Top);
         Children.Add(head);
 
-        var gv = new GridView();
-        void Col(string h, string path, double w) => gv.Columns.Add(new GridViewColumn { Header = h, DisplayMemberBinding = new System.Windows.Data.Binding(path), Width = w });
+        void Col(string h, string path, double w) => _list.Columns.Add(new GridTextColumn { HeaderText = h, MappingName = path, Width = w, MinimumWidth = 60, AllowEditing = false });
         Col("الاسم", nameof(Row.Name), 260); Col("المستوى", nameof(Row.Level), 110); Col("المجلد", nameof(Row.Folder), 140);
         Col("الجدول", nameof(Row.Table), 150); Col("الإصدار", nameof(Row.Version), 60); Col("آخر تعديل", nameof(Row.Updated), 140); Col("", nameof(Row.Flags), 90);
-        _list.View = gv;
+        _list.SelectionMode = GridSelectionMode.Single;
         _list.MouseDoubleClick += (_, _) => With(d => Open(d, false));
+        HudHud360.App.Runtime.SfGridAttach.Attach(_list, _rs.S, "reportlibrary.columns");
         Children.Add(_list);
 
         Ui.Debounce(_search, Fill);

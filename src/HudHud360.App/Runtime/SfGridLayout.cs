@@ -101,7 +101,7 @@ internal static class SfGridColumns
         foreach (var col in grid.Columns)
         {
             if (string.IsNullOrWhiteSpace(col.MappingName) || pinned.Contains(col.MappingName, StringComparer.OrdinalIgnoreCase)) continue;
-            var box = new CheckBox { Content = col.HeaderText ?? col.MappingName, IsChecked = !col.IsHidden, Margin = new Thickness(0, 3, 0, 3) };
+            var box = new CheckBox { Content = string.IsNullOrWhiteSpace(col.HeaderText) ? col.MappingName : col.HeaderText, IsChecked = !col.IsHidden, Margin = new Thickness(0, 3, 0, 3) };
             checks.Add((col, box));
             dlg.AddElement(box);
         }
@@ -116,14 +116,34 @@ internal static class SfGridCopy
 {
     public static bool Copy(SfDataGrid grid)
     {
-        var rows = grid.SelectedItems.OfType<DataRowView>().ToList();
-        if (rows.Count == 0) return false;
+        var items = grid.SelectedItems.Cast<object>().Where(i => i is not null).ToList();
+        if (items.Count == 0) return false;
         var cols = grid.Columns.Where(c => !c.IsHidden && !string.IsNullOrWhiteSpace(c.MappingName)).ToList();
-        var text = FormatTsv(rows,
-            cols.Select(c => c.MappingName!).ToList(),
-            cols.Select(c => string.IsNullOrWhiteSpace(c.HeaderText) ? c.MappingName! : c.HeaderText!).ToList());
+        var names = cols.Select(c => c.MappingName!).ToList();
+        var headers = cols.Select(c => string.IsNullOrWhiteSpace(c.HeaderText) ? c.MappingName! : c.HeaderText!).ToList();
+        // DataTable-backed grids (query results) keep the DataRowView path; typed (POCO) listing
+        // grids resolve values by MappingName property so Ctrl+C works there too.
+        var text = items[0] is DataRowView
+            ? FormatTsv(items.Cast<DataRowView>(), names, headers)
+            : FormatObjectsTsv(items, names, headers);
         try { Clipboard.SetText(text); return true; }
         catch (ExternalException) { /* Clipboard temporarily busy is common; copying is best-effort. */ return false; }
+    }
+
+    /// <summary>TSV for typed (POCO) grid items: values resolve by MappingName property reflection.</summary>
+    public static string FormatObjectsTsv(IEnumerable<object> items, IReadOnlyList<string> mappingNames, IReadOnlyList<string> headers)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine(string.Join("\t", headers.Select(h => Sanitize(h, false))));
+        foreach (var item in items)
+        {
+            var props = item.GetType().GetProperties()
+                .GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            sb.AppendLine(string.Join("\t", mappingNames.Select(m =>
+                Sanitize(props.TryGetValue(m, out var p) ? p.GetValue(item) : null, true))));
+        }
+        return sb.ToString();
     }
 
     public static string FormatTsv(IEnumerable<DataRowView> rows, IReadOnlyList<string> mappingNames, IReadOnlyList<string> headers)

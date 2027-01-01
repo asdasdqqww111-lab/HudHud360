@@ -104,7 +104,11 @@ repositories, auto-installed NuGet packages). **None of that applies here.** In 
    preferences (`recordgrid.columns:<tableId>`). Read-only query surfaces use
    `QueryGrid` (SfDataGrid) on the shared `Runtime/SfGridLayout.cs` layer; the query
    studio's editable results pane, the spreadsheet editor, and the appearance draft
-   preview stay on the native DataGrid by design. The pilot window/menu were removed
+   preview stay on the native DataGrid by design. All other tabular listing surfaces
+   (tasks, reports library/preview, audit, attachments, office files, system users,
+   workflow runs) run on SfDataGrid via `SfGrids`/`SfGridAttach`; platform security
+   center tables use the factory only (a platform session has no preference store).
+   The pilot window/menu were removed
    for production (v1.3.0); license via `SYNCFUSION_LICENSE_KEY` or a local
    `syncfusion-license.txt` beside the executable.
 5. **Do not invent Syncfusion APIs** (§3 step 5). If the skills don't document it,

@@ -536,6 +536,7 @@ public sealed partial class WorkflowsDesigner : IStudioSection
         grid.Columns.Add(C("المشغّل", nameof(Engines.Workflow.WorkflowRun.Trigger), 120)); grid.Columns.Add(C("السجل", nameof(Engines.Workflow.WorkflowRun.RecordId), 60));
         grid.Columns.Add(C("الحالة", nameof(Engines.Workflow.WorkflowRun.StatusText), 100)); grid.Columns.Add(C("استئناف في", nameof(Engines.Workflow.WorkflowRun.ResumeAt), 140));
         grid.Columns.Add(C("بدأ", nameof(Engines.Workflow.WorkflowRun.StartedAt), 140)); grid.Columns.Add(C("آخر تحديث", nameof(Engines.Workflow.WorkflowRun.UpdatedAt), 0));
+        HudHud360.App.Runtime.SfGridAttach.Attach(grid, _w.S, "workflowruns.columns");
         var log = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, Height = 180, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         var onlyThis = new CheckBox { Content = "سير العمل المحدد فقط", IsChecked = Wf is not null };
         void Load() => Ui.Run(() => grid.ItemsSource = _w.S.Sys.Workflows.Runs(onlyThis.IsChecked == true ? Wf?.Id : null), "تحميل عمليات التشغيل");

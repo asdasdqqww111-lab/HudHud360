@@ -318,7 +318,8 @@ Every tabular listing surface now runs on SfDataGrid through the shared layer
 `RecordGrid`, read-only `QueryGrid`, `TasksView` + record tasks, report preview
 (explicit typed columns built from the preview schema; sorting stays off to preserve
 designed order), audit log, record-form audit tab, attachments, office-files catalog,
-platform security center tables, system-users page, and workflow-run history.
+platform security center tables, system-users page, workflow-run history, and the
+report-design library (converted from a GridView ListView in the completion pass).
 Per-surface layout persistence (order/widths/hidden) follows the same
 `UserService` preference store with surface keys (`tasks.columns`, `audit.columns`,
 `officefiles.columns`, …); platform-level admin tables have no per-user store and
@@ -330,8 +331,18 @@ Deliberately native (documented exceptions, not oversights): `SpreadsheetWindow`
 (dual-grid cell editor built on `DataGridCellInfo` selection/navigation),
 `QueryResultsPane` edit mode (§8), and the appearance preview grid (it must render
 *draft* palette colors that SfDataGrid's theme-bound styles cannot preview).
-Navigation ListViews/ListBoxes (report studio index, designed list components,
-global search) are not data grids and stay.
+Navigation ListBoxes (designer navigation/picker lists, designed list components —
+rich title/subtitle cards chosen in the screen designer — and global search) are
+not data grids and stay. Platform security-center tables use `SfGrids.CreateReadOnly`
+without `SfGridAttach`: a platform session has no per-user preference store (that API
+exists only on the per-system `UserService`), and adding a parallel store would
+violate the no-parallel-data-layer rule.
+
+Completion pass before the v1.3.0 tag: report library converted to SfDataGrid
+(`reportlibrary.columns`), workflow-run history layout persisted
+(`workflowruns.columns`), and `SfGridCopy` extended with `FormatObjectsTsv` so
+Ctrl+C / copy-menu also work on typed (POCO) grids, not only DataTable ones —
+the formula-injection guard applies to string values on both paths.
 
 Production readiness for v1.3.0: developer pilot surface removed (menu entry,
 command and window class deleted); Syncfusion license resolves from

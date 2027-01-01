@@ -101,7 +101,9 @@ repositories, auto-installed NuGet packages). **None of that applies here.** In 
    Built-in SfDataGrid filtering/grouping stay disabled in `RecordGrid` (they would
    only operate on the current server page); filtering and sorting are server-side
    via `Records.List`, and per-user column layout persists via `UserService`
-   preferences (`recordgrid.columns:<tableId>`).
+   preferences (`recordgrid.columns:<tableId>`). Read-only query surfaces use
+   `QueryGrid` (SfDataGrid) on the shared `Runtime/SfGridLayout.cs` layer; the query
+   studio's editable results pane stays on the native DataGrid by design.
 5. **Do not invent Syncfusion APIs** (§3 step 5). If the skills don't document it,
    say so instead of guessing.
 6. **Never overwrite user work** or make destructive database/design changes.

@@ -136,6 +136,71 @@ internal static class SfDataGridSmoke
             sw.Stop();
             Console.WriteLine($"SfDataGrid smoke: reload of 2 rows took {sw.ElapsedMilliseconds} ms");
 
+            // Audit fixes: sort toggle preserves priority position; TSV blocks formula injection.
+            var posToggled = RecordGrid.MergeServerSort(
+                [new SortSpec { Path = "Name" }, new SortSpec { Path = "Price" }],
+                [new SortColumnDescription { ColumnName = "Name", SortDirection = ListSortDirection.Descending }],
+                []);
+            Require(posToggled.Count == 2 && posToggled[0].Path == "Name" && posToggled[0].Descending && posToggled[1].Path == "Price",
+                "Sort toggle must preserve column priority");
+            var guardTable = new DataTable();
+            guardTable.Columns.Add("Name", typeof(string));
+            guardTable.Columns.Add("Qty", typeof(double));
+            guardTable.Rows.Add("=1+1", -4d);
+            var guardTsv = RecordGrid.FormatTsv(guardTable.DefaultView.Cast<DataRowView>(), ["Name", "Qty"], ["الاسم", "الكمية"]);
+            Require(guardTsv.Contains("'=1+1\t-4"), "TSV formula-injection guard failed");
+
+            // QueryGrid (SfDataGrid) over a real engine query on the smoke table.
+            var dq = session.Sys.Context.CloneDesign();
+            dq.Queries.Add(new QueryDef
+            {
+                Name = "SmokeQuery",
+                TableId = t.Id,
+                Limit = 100,
+                Columns = [new() { Field = "Name" }, new() { Field = "Qty" }, new() { Field = "Price" }, new() { Field = "Due" }, new() { Field = "Active" }]
+            });
+            session.Sys.Context.SaveDesign(dq, session.User);
+            var smokeQuery = session.Sys.Context.Design.Queries.First(q => q.Name == "SmokeQuery");
+            var queryResult = session.Sys.Queries.Run(session.User, smokeQuery);
+            Require(queryResult.Rows.Count == 2, $"Engine query should return 2 rows, found {queryResult.Rows.Count}");
+
+            var qg = QueryGrid.Create();
+            QueryGrid.Attach(qg, session, "querygrid.columns:smoke");
+            var qWindow = new HhWindow("SfDataGrid query smoke", 1000, 560) { Content = qg, ShowInTaskbar = false };
+            qWindow.Show();
+            Pump();
+            QueryGrid.Fill(qg, queryResult, 1, rowNumbers: true);
+            Pump();
+            Require(qg.Columns.Count == 6, $"QueryGrid should have row-number + 5 columns, found {qg.Columns.Count}");
+            Require(qg.FrozenColumnCount == 1, "QueryGrid row-number column should be frozen");
+            var qdt = qg.ItemsSource as DataTable;
+            Require(qdt != null && qdt.Rows.Count == 2, "QueryGrid projection should contain the 2 engine rows");
+            Require(qdt!.Columns["__c2"].DataType == typeof(double), "Price should project to a double column");
+            Require(qg.Columns["__c2"].CellStyleSelector != null, "QueryGrid numeric conditional formatting not wired");
+
+            // Layout persistence across refill + a fresh grid instance (state lives in the DB, not memory).
+            qg.Columns["__c2"].Width = 231;
+            qg.Columns["__c4"].IsHidden = true;
+            qWindow.Close();
+            Pump();
+            var qg2 = QueryGrid.Create();
+            QueryGrid.Attach(qg2, session, "querygrid.columns:smoke");
+            var qWindow2 = new HhWindow("SfDataGrid query smoke 2", 1000, 560) { Content = qg2, ShowInTaskbar = false };
+            qWindow2.Show();
+            Pump();
+            QueryGrid.Fill(qg2, queryResult, 1, rowNumbers: true);
+            Pump();
+            Require(Math.Abs(qg2.Columns["__c2"].Width - 231) < 0.5, "QueryGrid persisted width not applied");
+            Require(qg2.Columns["__c4"].IsHidden, "QueryGrid persisted hidden column not applied");
+
+            // Empty results project cleanly.
+            QueryGrid.Fill(qg2, queryResult with { Rows = [] }, 1, rowNumbers: true);
+            Pump();
+            var qdt2 = qg2.ItemsSource as DataTable;
+            Require(qdt2 != null && qdt2.Rows.Count == 0, "Empty query result should project 0 rows");
+            qWindow2.Close();
+            Pump();
+
             window2.Close();
             window.Close();
             Pump();

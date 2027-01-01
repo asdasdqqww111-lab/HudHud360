@@ -116,7 +116,9 @@ public sealed partial class ScreenView
     {
         var source=_s.Sys.Context.Design.Queries.FirstOrDefault(q=>q.Id==id) ?? throw Invalid("احفظ الاستعلام المرتبط أولاً أو اختر مصدراً آخر.");
         var grid=Office.QueryGrid.Create();
-        grid.ClipboardCopyMode=DataGridClipboardCopyMode.None;
+        // Copy stays disabled on runtime screens (previous ClipboardCopyMode.None parity);
+        // layout persistence is per screen component.
+        Office.QueryGrid.Attach(grid, _s, "querygrid.columns:screen:" + c.Id, copyEnabled: false);
         var panel=new DockPanel(); var status=Ui.Text("",12,muted:true,wrap:true);
         int offset=0, revision=0; const int size=100;
         var prev=new Button{Content="السابقة",IsEnabled=false}; var next=new Button{Content="التالية",IsEnabled=false};

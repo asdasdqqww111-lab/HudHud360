@@ -269,3 +269,44 @@ and small static admin tables (`SecurityCenterWindow`, `AppearanceWindow` previe
 stay native — no measured benefit. `RecordPicker` and all `RecordGrid` hosts already
 run on SfDataGrid. Rollback for `RecordGrid` remains the single previous commit
 (`03971a3`); public surface never changed.
+
+## 8. Production audit + QueryGrid expansion (2026-12-26)
+
+**RecordGrid audit** (code re-read, not the §7 report): multi-sort, server
+filter/search/sort/paging interplay, column-prefs save/restore under schema change,
+permission filtering for columns and bulk actions, TSV safety, page-local summaries,
+event lifetime, theme/language switching, and paging bounds were verified against the
+source. Fixes applied: sort toggling now preserves column priority in
+`MergeServerSort`; TSV text cells get a spreadsheet formula-injection guard (leading
+`= + - @` → apostrophe prefix; numeric cells untouched); the search debounce timer is
+stopped on unload; context-menu direction refreshes on open. Confirmed sound (no
+change): ISO-text date storage makes server lexicographic sort chronological; prefs
+apply ignores removed/renamed fields and appends new ones; chooser/context-menu/bulk
+paths stay permission-gated; summaries aggregate only the loaded page and say so.
+Relation fields sort server-side by stored key — parity with the previous native
+grid, unchanged. Rows in memory stay bounded by server paging (≤1000/page) plus
+virtualization; no engine was modified.
+
+**Shared layer (`Runtime/SfGridLayout.cs`):** `GridColumnState`, `SfGridLayout`
+(capture/apply), `SfGridLayoutStore` (UserService prefs), `SfGridColumns` (chooser),
+`SfGridCopy` (TSV + clipboard), `SfNegativeNumberSelector`/`SfGridValues`.
+`RecordGrid` now delegates to it with its public/internal surface unchanged.
+
+**QueryGrid → SfDataGrid:** read-only consumers (runtime `QueriesView`, runtime
+screen query grids) now use an SfDataGrid-backed `QueryGrid.Create/Fill`: typed
+projection inferred from engine values (integral→long, real→double, DateTime, bool,
+else text with the distinct `∅` null display), in-memory sorting over the loaded
+result (1000-row designed limit by default; `Truncated` already surfaced by hosts),
+drag/resize/chooser, Ctrl+C/menu copy, per-surface layout persistence, frozen
+row-number column. Runtime screens keep copy disabled (previous
+`ClipboardCopyMode.None` parity) and paging is untouched — each page Fill resets sort
+descriptors so server page order is never silently re-sorted page-locally.
+`QueryResultsPane` deliberately stays on the native editable DataGrid (its buffered
+edit mode is built on DataGrid editing); the legacy native `Fill` overload remains
+for it until that edit mode is redesigned. No editing/deleting was added to query
+results.
+
+**Tests:** `SfDataGridSmoke` extended — sort-priority preservation, TSV guard,
+real engine query (`Queries.Run`) through the new QueryGrid including typed
+projection, frozen row numbers, negative-formatting hookup, layout persistence
+across refill + fresh instance, and empty-result projection.

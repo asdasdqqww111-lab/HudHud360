@@ -33,7 +33,10 @@ public sealed record ColumnViewState(List<int> HiddenIndexes, List<double> Width
 public sealed class QueryResultsPane : DockPanel
 {
     private readonly SystemSession _s;
-    private readonly DataGrid _grid = QueryGrid.Create();
+    // Intentionally the native editable grid (not QueryGrid/SfDataGrid): this pane's buffered
+    // single-table edit mode (EditRow, CellEditEnding, undo-by-reload) is built on DataGrid editing.
+    // Read-only query surfaces use QueryGrid (SfDataGrid) instead.
+    private readonly DataGrid _grid = new() { IsReadOnly = true, AutoGenerateColumns = false, EnableRowVirtualization = true, EnableColumnVirtualization = true };
     private readonly TextBlock _status = Ui.Text("", 12, muted: true);
     private readonly TextBlock _pageInfo = Ui.Text("", 12.5, bold: true);
     private readonly Button _prev = Ui.Btn("⏮ السابقة", () => { });

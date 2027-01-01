@@ -1,6 +1,11 @@
+using System.Data;
+using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
+using Syncfusion.UI.Xaml.Grid;
 using HudHud360.App.Infrastructure;
 using HudHud360.Domain.Logic;
 using HudHud360.Engines.Documents;
@@ -141,7 +146,7 @@ public sealed class QueriesView : DockPanel
 {
     private readonly SystemSession _s;
     private readonly ComboBox _pick = new() { Width = 260 };
-    private readonly DataGrid _grid = QueryGrid.Create();
+    private readonly SfDataGrid _grid = QueryGrid.Create();
     private readonly TextBlock _info = Ui.Text("", 12, muted: true);
     private QueryResult? _last;
     private int _generation;
@@ -149,6 +154,7 @@ public sealed class QueriesView : DockPanel
     public QueriesView(SystemSession s)
     {
         _s = s;
+        QueryGrid.Attach(_grid, s, "querygrid.columns:queriesview");
         foreach (var q in s.Sys.Context.Design.Queries) _pick.Items.Add(new ComboBoxItem { Content = q.Name, Tag = q });
         _pick.SelectionChanged+=(_,_)=>{ _generation++; _last=null; _grid.ItemsSource=null; _grid.Columns.Clear(); _info.Text=""; };
         _pick.SelectedIndex = _pick.Items.Count > 0 ? 0 : -1;
@@ -248,10 +254,33 @@ internal sealed class NullDisplayConverter : IValueConverter
         value is string s && s == "∅" ? null! : value;
 }
 
+/// <summary>
+/// Read-only query results grid, served by SfDataGrid since the QueryGrid expansion:
+/// typed projection of <see cref="QueryResult"/> (numeric/date/bool columns sort correctly),
+/// in-memory sorting over the loaded result, column drag/resize/chooser, TSV copy, and
+/// per-user layout persistence via the shared SfGridLayout layer (see Runtime/SfGridLayout.cs).
+/// No editing/deleting is exposed — query results are engine outputs, not records.
+///
+/// The native <see cref="Fill(DataGrid, QueryResult, long, bool)"/> overload remains only for
+/// QueryResultsPane, whose buffered single-table edit mode is built on DataGrid editing;
+/// retire it when that pane's edit mode is redesigned.
+/// </summary>
 internal static class QueryGrid
 {
-    public static DataGrid Create() => new() { IsReadOnly = true, AutoGenerateColumns = false, EnableRowVirtualization = true, EnableColumnVirtualization = true };
+    public static SfDataGrid Create() => new()
+    {
+        AutoGenerateColumns = false,
+        AllowEditing = false,
+        AllowFiltering = false,
+        AllowSorting = true,
+        ShowSortNumbers = true,
+        AllowDraggingColumns = true,
+        AllowResizingColumns = true,
+        SelectionMode = GridSelectionMode.Extended,
+        ShowRowHeader = false
+    };
 
+    /// <summary>Legacy native fill for the editable QueryResultsPane only (see class remarks).</summary>
     public static void Fill(DataGrid g, QueryResult r, long firstRowNumber = 1, bool rowNumbers = false)
     {
         g.Columns.Clear();
@@ -272,5 +301,169 @@ internal static class QueryGrid
         for (var i = 0; i < r.Rows.Count; i++)
             rows.Add(new QueryGridRow(r.Rows[i], firstRowNumber + i));
         g.ItemsSource = rows;
+    }
+
+    /// <summary>
+    /// Projects a query result to a typed DataTable and rebuilds the SfDataGrid columns.
+    /// Sorting is in-memory over this loaded result (complete up to the engine's row limit,
+    /// which hosts already surface via Truncated); each Fill starts from the engine's order.
+    /// </summary>
+    public static void Fill(SfDataGrid g, QueryResult r, long firstRowNumber = 1, bool rowNumbers = false)
+    {
+        g.SortColumnDescriptions.Clear();
+        var types = InferTypes(r);
+        var dt = new DataTable();
+        if (rowNumbers) dt.Columns.Add("__rownum", typeof(long));
+        for (var i = 0; i < types.Length; i++) dt.Columns.Add("__c" + i, types[i]);
+        for (var i = 0; i < r.Rows.Count; i++)
+        {
+            var dr = dt.NewRow();
+            if (rowNumbers) dr["__rownum"] = firstRowNumber + i;
+            var src = r.Rows[i];
+            for (var c = 0; c < types.Length; c++)
+                dr["__c" + c] = ConvertValue(c < src.Length ? src[c] : null, types[c]);
+            dt.Rows.Add(dr);
+        }
+        g.Columns.Clear();
+        if (rowNumbers)
+            g.Columns.Add(new GridNumericColumn { MappingName = "__rownum", HeaderText = "#", Width = 52, MinimumWidth = 40, NumberDecimalDigits = 0, AllowSorting = false, AllowEditing = false, AllowDragging = false });
+        for (var i = 0; i < types.Length; i++)
+        {
+            var t = types[i];
+            GridColumn col = t == typeof(double) ? new GridNumericColumn()
+                : t == typeof(long) ? new GridNumericColumn { NumberDecimalDigits = 0 }
+                : t == typeof(DateTime) ? new GridDateTimeColumn()
+                : t == typeof(bool) ? new GridCheckBoxColumn()
+                : new GridTextColumn();
+            col.MappingName = "__c" + i;
+            col.HeaderText = i < r.Captions.Count ? r.Captions[i] : (i < r.Columns.Count ? r.Columns[i] : "__c" + i);
+            col.Width = 180;
+            col.MinimumWidth = 80;
+            col.MaximumWidth = 600;
+            col.AllowEditing = false;
+            col.AllowFiltering = false;
+            col.AllowGrouping = false;
+            if (col is GridNumericColumn numeric) numeric.CellStyleSelector = HudHud360.App.Runtime.SfNegativeNumberSelector.Instance;
+            g.Columns.Add(col);
+        }
+        g.FrozenColumnCount = rowNumbers ? 1 : 0;
+        g.ItemsSource = dt;
+        ApplyBoundLayout(g);
+    }
+
+    private enum ColumnKind { None, Bool, Date, Integral, Real, Text }
+
+    private static Type[] InferTypes(QueryResult r)
+    {
+        var types = new Type[r.Captions.Count];
+        for (var c = 0; c < types.Length; c++)
+        {
+            var kind = ColumnKind.None;
+            foreach (var row in r.Rows)
+            {
+                if (c >= row.Length) continue;
+                var v = row[c];
+                if (v is null or DBNull) continue;
+                var k = v switch
+                {
+                    bool => ColumnKind.Bool,
+                    DateTime => ColumnKind.Date,
+                    byte or sbyte or short or ushort or int or uint or long or ulong => ColumnKind.Integral,
+                    float or double or decimal => ColumnKind.Real,
+                    _ => ColumnKind.Text
+                };
+                if (kind == ColumnKind.None) kind = k;
+                else if (kind != k)
+                {
+                    // Integral+Real promote to double; every other mix falls back to text.
+                    if (kind is ColumnKind.Integral or ColumnKind.Real && k is ColumnKind.Integral or ColumnKind.Real) kind = ColumnKind.Real;
+                    else { kind = ColumnKind.Text; break; }
+                }
+                if (kind == ColumnKind.Text) break;
+            }
+            types[c] = kind switch
+            {
+                ColumnKind.Bool => typeof(bool),
+                ColumnKind.Date => typeof(DateTime),
+                ColumnKind.Integral => typeof(long),
+                ColumnKind.Real => typeof(double),
+                _ => typeof(string)
+            };
+        }
+        return types;
+    }
+
+    private static object ConvertValue(object? v, Type target)
+    {
+        if (v is null or DBNull) return target == typeof(string) ? "∅" : DBNull.Value;
+        try
+        {
+            if (target == typeof(string))
+                return v is DateTime dt ? dt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : Convert.ToString(v, CultureInfo.InvariantCulture) ?? "∅";
+            if (target == typeof(long)) return Convert.ToInt64(v, CultureInfo.InvariantCulture);
+            if (target == typeof(double)) return Convert.ToDouble(v, CultureInfo.InvariantCulture);
+            if (target == typeof(DateTime)) return v is DateTime d0 ? d0 : DateTime.Parse(Convert.ToString(v, CultureInfo.InvariantCulture) ?? "", CultureInfo.InvariantCulture);
+            if (target == typeof(bool)) return Convert.ToBoolean(v, CultureInfo.InvariantCulture);
+        }
+        catch (Exception) { return target == typeof(string) ? "∅" : DBNull.Value; }
+        return DBNull.Value;
+    }
+
+    // ---- Shared layout persistence (SfGridLayout layer) ----
+
+    private sealed class LayoutBinding
+    {
+        public required SystemSession Session { get; init; }
+        public required string Key { get; init; }
+    }
+
+    private static readonly ConditionalWeakTable<SfDataGrid, LayoutBinding> Bindings = new();
+
+    /// <summary>
+    /// Binds layout persistence (resize/drag/unload) and, unless <paramref name="copyEnabled"/> is false,
+    /// Ctrl+C copy + the column chooser to this grid under a per-surface preference key.
+    /// </summary>
+    public static void Attach(SfDataGrid grid, SystemSession session, string key, bool copyEnabled = true)
+    {
+        var binding = new LayoutBinding { Session = session, Key = key };
+        if (Bindings.TryGetValue(grid, out _)) Bindings.Remove(grid);
+        Bindings.Add(grid, binding);
+        grid.ResizingColumns += (_, e) =>
+        {
+            if (e.Reason == ColumnResizingReason.Resized) SaveLayout(grid, binding);
+        };
+        grid.QueryColumnDragging += (_, e) =>
+        {
+            if (e.Reason != QueryColumnDraggingReason.Dropping || e.Cancel) return;
+            grid.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() => SaveLayout(grid, binding)));
+        };
+        grid.Unloaded += (_, _) => SaveLayout(grid, binding);
+        if (copyEnabled)
+        {
+            grid.KeyDown += (_, e) =>
+            {
+                if (e.Key == Key.C && Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) { HudHud360.App.Runtime.SfGridCopy.Copy(grid); e.Handled = true; }
+            };
+            var menu = new ContextMenu { FlowDirection = session.Sys.Context.Display.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
+            menu.Opening += (_, _) => menu.FlowDirection = grid.FlowDirection;
+            var copy = new MenuItem { Header = "⧉ نسخ التحديد" };
+            copy.Click += (_, _) => HudHud360.App.Runtime.SfGridCopy.Copy(grid);
+            menu.Items.Add(copy);
+            var choose = new MenuItem { Header = "▦ اختيار الأعمدة" };
+            choose.Click += (_, _) => HudHud360.App.Runtime.SfGridColumns.ShowChooser(grid, () => SaveLayout(grid, binding), "__rownum");
+            menu.Items.Add(choose);
+            grid.ContextMenu = menu;
+        }
+        ApplyBoundLayout(grid);
+    }
+
+    private static void SaveLayout(SfDataGrid grid, LayoutBinding binding)
+        => HudHud360.App.Runtime.SfGridLayoutStore.Save(binding.Session.Sys.Users, binding.Session.User, binding.Key, HudHud360.App.Runtime.SfGridLayout.Capture(grid));
+
+    private static void ApplyBoundLayout(SfDataGrid grid)
+    {
+        if (!Bindings.TryGetValue(grid, out var binding)) return;
+        if (HudHud360.App.Runtime.SfGridLayoutStore.Load(binding.Session.Sys.Users, binding.Session.User, binding.Key) is { } state)
+            HudHud360.App.Runtime.SfGridLayout.Apply(grid, state, "__rownum");
     }
 }

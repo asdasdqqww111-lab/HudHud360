@@ -155,7 +155,7 @@ public static class TemplateCatalog
             b.Qry(att, "الغياب المسجل", "AttendanceDate,StudentsId,Notes", ConditionNode.Compare("Status", CompareOp.Equals, "غائب"), "-AttendanceDate");
             b.Qry(exam, "نتائج الاختبارات", "ExamName,Score,MaxScore,StudentsId,SubjectsId", sort: "-Score");
             b.QryGroup(att, "الحضور حسب الحالة", "Status", null, QueryAggregate.Count, "عدد السجلات");
-            b.QryGroup(exam, "متوسط الدرجة حسب الاختبار", "ExamName", "Score", QueryAggregate.Average, "متوسط الدرجة");
+            b.QryGroup(exam, "متوسط الدرجة حسب الاختبار", "ExamName", "Score", QueryAggregate.Avg, "متوسط الدرجة");
             b.Rpt(exam, "RptResultsSummary", "ملخص النتائج حسب الاختبار", "ExamName,Score,MaxScore,Percentage,StudentsId,SubjectsId", null, "-Percentage", "ExamName", true, "Score", "MaxScore");
             b.StatusWorkflow(att, "Status", "غائب", "متابعة الغياب", "تسجيل غياب: الطالب {StudentsId} بتاريخ {AttendanceDate}");
             b.CreatedWf(exam, "إشعار نتيجة جديدة", "سُجلت نتيجة «{ExamName}» للطالب {StudentsId}");
@@ -180,7 +180,7 @@ public static class TemplateCatalog
             b.Qry(enr, "تسجيلات الطلاب", "Semester,Year,Grade,StudentsId,CoursesId", sort: "Year");
             b.Qry(course, "دليل المقررات", "Code,Name,Credits,DepartmentsId", sort: "Code");
             b.QryGroup(enr, "التسجيلات حسب التقدير", "Grade", null, QueryAggregate.Count, "عدد التسجيلات");
-            b.QryGroup(stu, "متوسط المعدل حسب المستوى", "Level", "GPA", QueryAggregate.Average, "متوسط المعدل");
+            b.QryGroup(stu, "متوسط المعدل حسب المستوى", "Level", "GPA", QueryAggregate.Avg, "متوسط المعدل");
             b.Rpt(enr, "RptEnrollmentsByGrade", "التسجيلات حسب التقدير", "Grade,Semester,Year,StudentsId,CoursesId", null, "Year", "Grade", true);
             b.CreatedWf(enr, "إشعار تسجيل جديد", "سُجل طالب جديد: {StudentsId} في المقرر {CoursesId}");
             b.StatusWorkflow(enr, "Grade", "F", "متابعة حالات الرسوب", "تنبيه رسوب: الطالب {StudentsId} في المقرر {CoursesId}");

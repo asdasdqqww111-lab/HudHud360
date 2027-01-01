@@ -97,7 +97,7 @@ public static class TemplateEnrichment
         {
             Name = name, Title = title, Subtitle = subtitle, TableId = t.Id, Filter = filter,
             GroupBy = group, Landscape = landscape, RightToLeft = true,
-            Signatures = signatures.Length > 0 ? signatures : ["المعتمد", "المراجع"]
+            Signatures = signatures.Length > 0 ? new List<string>(signatures) : ["المعتمد", "المراجع"]
         };
         foreach (var raw in columns.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {

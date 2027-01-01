@@ -318,7 +318,7 @@ public sealed class RecordGrid : DockPanel
     {
         bool Allowed(string key, TablePermission p) => (_def?.PropBool(key, true) ?? true) && _s.User.Can(Table.Id, p);
         var menu = new ContextMenu { FlowDirection = _s.Sys.Context.Display.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
-        menu.Opening += (_, _) => menu.FlowDirection = FlowDirection;
+        menu.Opened += (_, _) => menu.FlowDirection = FlowDirection;
         MenuItem Item(string text, Action action)
         {
             var item = new MenuItem { Header = text };

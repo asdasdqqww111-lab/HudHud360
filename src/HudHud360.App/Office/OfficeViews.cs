@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Threading;
 using Syncfusion.UI.Xaml.Grid;
 using HudHud360.App.Infrastructure;
 using HudHud360.Domain.Logic;

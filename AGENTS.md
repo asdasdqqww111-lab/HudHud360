@@ -95,8 +95,9 @@ repositories, auto-installed NuGet packages). **None of that applies here.** In 
    `getting-started.md`, handle Syncfusion licensing deliberately (see the
    `syncfusion-wpf-licensing` skill), and reflect the decision in the change notes.
    The skills integration itself added **no** NuGet package; the separately approved
-   SfDataGrid pilot (`docs/Syncfusion-Pilot-Plan.md`, implemented Phase 2) adds only
-   `Syncfusion.SfGrid.WPF` and one isolated admin-only pilot window — no other UI changed.
+   rollout (`docs/Syncfusion-Pilot-Plan.md`) added `Syncfusion.SfGrid.WPF` and powered
+   the production `RecordGrid` (all runtime listing screens) with SfDataGrid behind its
+   unchanged public surface. Prefer that existing component over raw new grids.
 5. **Do not invent Syncfusion APIs** (§3 step 5). If the skills don't document it,
    say so instead of guessing.
 6. **Never overwrite user work** or make destructive database/design changes.

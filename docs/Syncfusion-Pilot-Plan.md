@@ -5,7 +5,11 @@ Status: **Implemented** after the user granted full authorization (2026-12-26).
 subject to first-restore verification, §4.1), license registration reads
 `SYNCFUSION_LICENSE_KEY` from the environment in `App.OnStartup`, and the isolated
 pilot window (`Runtime/SfDataGridPilotWindow.cs`) is reachable from the Manager card
-menu (admin only). This document remains the design/verification record.
+menu (admin only). **Rollout completed:** `RecordGrid`'s inner grid is now `SfDataGrid`
+behind its unchanged public surface (server-side search/sort/paging preserved;
+`SortColumnsChanging` cancel-and-requery), so every runtime listing screen uses it;
+the pilot window is now a thin host over `RecordGrid` for visual checks. This document
+remains the design/verification record.
 
 Governing rules: [`AGENTS.md`](../AGENTS.md) §3–§5 (HudHud precedence over upstream
 skill assumptions) and [`Syncfusion-WpfUiBuilder-Integration.md`](Syncfusion-WpfUiBuilder-Integration.md).

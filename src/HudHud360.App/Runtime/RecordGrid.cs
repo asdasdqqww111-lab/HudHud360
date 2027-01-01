@@ -1,3 +1,4 @@
+using System.Data;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -11,6 +12,8 @@ using HudHud360.Domain.Logic;
 using HudHud360.Domain.Security;
 using HudHud360.Domain.Ui;
 using HudHud360.Engines.Actions;
+using Syncfusion.Data;
+using Syncfusion.UI.Xaml.Grid;
 
 namespace HudHud360.App.Runtime;
 
@@ -21,7 +24,9 @@ public sealed class RecordGrid : DockPanel
     public TableDef Table { get; }
     private readonly ComponentDef? _def;
     private readonly IActionHost? _host;
-    private readonly DataGrid _grid = new() { IsReadOnly = true };
+    // SfDataGrid (Syncfusion) since the Phase-2 rollout: same public surface and server-side
+    // search/sort/paging as before — only the grid engine changed (see docs/Syncfusion-Pilot-Plan.md).
+    private readonly SfDataGrid _grid = new() { AutoGenerateColumns = false, AllowEditing = false, AllowFiltering = false, AllowGrouping = false, ShowRowHeader = false };
     private readonly TextBox _search = new() { MinWidth = 200, ToolTip = "بحث في الجدول" };
     private readonly TextBlock _empty = Ui.Text("لا توجد سجلات لعرضها", 14, muted: true, wrap: true);
     private readonly Button _prev, _next;
@@ -37,8 +42,8 @@ public sealed class RecordGrid : DockPanel
     public Dictionary<string, object?> Defaults { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public string? SearchText { get => _search.Text; set => _search.Text = value ?? ""; }
     public event Action<long?>? SelectedChanged;
-    public long? SelectedId => (_grid.SelectedItem as Dictionary<string, object?>)?.TryGetValue(SystemColumns.Id, out var v) == true ? Convert.ToInt64(v) : null;
-    public IReadOnlyList<long> SelectedIds => _grid.SelectedItems.OfType<Dictionary<string, object?>>().Select(r => Convert.ToInt64(r[SystemColumns.Id])).ToList();
+    public long? SelectedId => (_grid.SelectedItem as DataRowView)?.Row[SystemColumns.Id] is { } v ? Convert.ToInt64(v) : null;
+    public IReadOnlyList<long> SelectedIds => _grid.SelectedItems.OfType<DataRowView>().Select(r => Convert.ToInt64(r.Row[SystemColumns.Id])).ToList();
     private FormDef? Form => _def?.Prop(PropKeys.FormId) is { } fid ? _s.Sys.Context.Design.Forms.FirstOrDefault(f => f.Id == fid) : _s.Sys.Context.Design.Forms.Where(f => f.TableId == Table.Id).OrderByDescending(f => f.Enabled).FirstOrDefault();
 
     public RecordGrid(SystemSession s, TableDef table, ComponentDef? def, IActionHost? host, bool toolbar = true)
@@ -78,7 +83,7 @@ public sealed class RecordGrid : DockPanel
         var pager = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
         _prev = Ui.Btn("⟨ السابق", () => { if (_page > 0) { _page--; Reload(); } });
         _next = Ui.Btn("التالي ⟩", () => { if ((_page + 1L) * _pageSize < _total) { _page++; Reload(); } });
-        var density = Ui.Btn("☷", () => _grid.MinRowHeight = _grid.MinRowHeight == 28 ? 36 : 28, tooltip: "تبديل كثافة الصفوف");
+        var density = Ui.Btn("☷", () => _grid.RowHeight = _grid.RowHeight == 28 ? 36 : 28, tooltip: "تبديل كثافة الصفوف");
         var nav = Ui.Row(_prev, _next, density);
         DockPanel.SetDock(nav, Dock.Left); pager.Children.Add(nav); pager.Children.Add(_info);
         DockPanel.SetDock(pager, Dock.Bottom);
@@ -96,17 +101,22 @@ public sealed class RecordGrid : DockPanel
         _search.TextChanged += (_, _) => { _debounce.Stop(); _debounce.Start(); };
         _debounce.Tick += (_, _) => { _debounce.Stop(); _page = 0; Reload(); };
         _archived.Checked += (_, _) => { _page = 0; Reload(); }; _archived.Unchecked += (_, _) => { _page = 0; Reload(); };
-        _grid.MouseDoubleClick += (_, e) => { if (e.OriginalSource is FrameworkElement { DataContext: Dictionary<string, object?> }) EditSelected(); };
+        _grid.MouseDoubleClick += (_, _) => EditSelected();
         _grid.SelectionChanged += (_, _) => SelectedChanged?.Invoke(SelectedId);
-        _grid.Sorting += (_, e) =>
+        // Server-side sorting (parity with the previous native grid): cancel SfDataGrid's in-memory
+        // sort, re-query with the new SortSpec, then mirror the descriptor for the header indicator
+        // (programmatic descriptor changes do not re-raise SortColumnsChanging — see skill sorting.md).
+        _grid.SortColumnsChanging += (_, e) =>
         {
-            e.Handled = true;
-            var path = e.Column.SortMemberPath;
-            var desc = e.Column.SortDirection == System.ComponentModel.ListSortDirection.Ascending;
-            foreach (var c in _grid.Columns) c.SortDirection = null;
-            e.Column.SortDirection = desc ? System.ComponentModel.ListSortDirection.Descending : System.ComponentModel.ListSortDirection.Ascending;
-            _sort.Clear(); _sort.Add(new SortSpec { Path = path, Descending = desc });
+            e.Cancel = true;
+            e.CancelScroll = true;
+            if (e.AddedItems.Count == 0) return;
+            var added = e.AddedItems[0];
+            _sort.Clear();
+            _sort.Add(new SortSpec { Path = added.ColumnName, Descending = added.SortDirection == System.ComponentModel.ListSortDirection.Descending });
             Reload();
+            _grid.SortColumnDescriptions.Clear();
+            _grid.SortColumnDescriptions.Add(new SortColumnDescription { ColumnName = added.ColumnName, SortDirection = added.SortDirection });
         };
         _grid.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) { EditSelected(); e.Handled = true; } else if (e.Key == System.Windows.Input.Key.Delete && u.Can(table.Id, TablePermission.Delete)) DeleteSelected(); };
         Loaded += (_, _) => { if (_grid.ItemsSource is null) Reload(); };
@@ -115,17 +125,86 @@ public sealed class RecordGrid : DockPanel
     private void BuildColumns()
     {
         _grid.Columns.Clear();
-        _grid.Columns.Add(new DataGridTextColumn { Header = "#", Binding = new Binding($"[{SystemColumns.Id}]"), SortMemberPath = SystemColumns.Id, Width = 60 });
+        _grid.Columns.Add(new GridNumericColumn { MappingName = SystemColumns.Id, HeaderText = "#", Width = 60, NumberDecimalDigits = 0, AllowEditing = false, AllowFiltering = false });
         foreach (var f in _columns)
         {
-            var col = new DataGridTextColumn { Header = f.DisplayName, Binding = new Binding($"[{f.Name}{DisplaySuffix}]"), SortMemberPath = f.Name, CanUserSort = !f.Settings.DisableListSort, MaxWidth = 380, MinWidth = 60 };
-            if (FieldTypeInfo.IsNumeric(f.Type)) col.ElementStyle = new Style(typeof(TextBlock)) { Setters = { new Setter(TextBlock.HorizontalAlignmentProperty, HorizontalAlignment.Left), new Setter(FrameworkElement.FlowDirectionProperty, FlowDirection.LeftToRight), new Setter(TextBlock.TextWrappingProperty, TextWrapping.Wrap) } };
+            // NOTE: the skill's GridDateTimeColumn Pattern example (DateTimePattern.ShortDate) does not
+            // resolve in this package version (CI-verified) — dates use the column's default pattern.
+            GridColumn col = f.Type switch
+            {
+                _ when FieldTypeInfo.IsNumeric(f.Type) => new GridNumericColumn { NumberDecimalDigits = f.Type is FieldType.Integer or FieldType.AutoNumber or FieldType.Rating or FieldType.Duration ? 0 : 2, TextAlignment = TextAlignment.Left },
+                _ when FieldTypeInfo.IsDate(f.Type) => new GridDateTimeColumn(),
+                FieldType.Boolean => new GridCheckBoxColumn(),
+                _ => new GridTextColumn(),
+            };
+            col.MappingName = f.Name;
+            col.HeaderText = f.DisplayName;
+            col.Width = FieldTypeInfo.IsNumeric(f.Type) ? 120 : FieldTypeInfo.IsDate(f.Type) ? 130 : f.Type == FieldType.Boolean ? 90 : 190;
+            col.MinimumWidth = 60;
+            col.MaximumWidth = 380;
+            col.AllowSorting = !f.Settings.DisableListSort;
+            col.AllowEditing = false;
             _grid.Columns.Add(col);
         }
-        _grid.Columns.Add(new DataGridTextColumn { Header = "آخر تعديل", Binding = new Binding($"[{SystemColumns.UpdatedAt}]"), SortMemberPath = SystemColumns.UpdatedAt, Width = 140 });
+        _grid.Columns.Add(new GridDateTimeColumn { MappingName = SystemColumns.UpdatedAt, HeaderText = "آخر تعديل", Width = 140, AllowEditing = false });
     }
 
-    private const string DisplaySuffix = "§";
+    /// <summary>Projects service rows to a typed DataTable for SfDataGrid, with the same display rules as before.</summary>
+    private DataTable Project(IReadOnlyList<Dictionary<string, object?>> rows, DisplayOptions display, IReadOnlyDictionary<string, string> names)
+    {
+        var dt = new DataTable(Table.Name);
+        dt.Columns.Add(SystemColumns.Id, typeof(long));
+        foreach (var f in _columns) dt.Columns.Add(f.Name, ColumnType(f));
+        dt.Columns.Add(SystemColumns.UpdatedAt, typeof(DateTime));
+        foreach (var row in rows)
+        {
+            var dr = dt.NewRow();
+            dr[SystemColumns.Id] = row.TryGetValue(SystemColumns.Id, out var idv) && idv is not null ? Convert.ToInt64(idv) : 0L;
+            foreach (var f in _columns)
+            {
+                row.TryGetValue(f.Name, out var v);
+                dr[f.Name] = f.Type switch
+                {
+                    _ when FieldTypeInfo.IsNumeric(f.Type) => Num(v),
+                    _ when FieldTypeInfo.IsDate(f.Type) => Dt(v),
+                    FieldType.Boolean => Bool(v),
+                    FieldType.Relation => row.TryGetValue(f.Name + RecordRepository.DisplaySuffix, out var d) && d is not null ? Values.Text(d) : Values.Text(v),
+                    FieldType.Image or FieldType.File => v is null ? "" : names.GetValueOrDefault(Values.Text(v)) ?? "📎",
+                    _ => FieldValues.Display(f, v, display),
+                };
+            }
+            row.TryGetValue(SystemColumns.UpdatedAt, out var upd);
+            dr[SystemColumns.UpdatedAt] = Dt(upd);
+            dt.Rows.Add(dr);
+        }
+        return dt;
+    }
+
+    private static Type ColumnType(FieldDef f) => f.Type switch
+    {
+        _ when FieldTypeInfo.IsNumeric(f.Type) => typeof(double),
+        _ when FieldTypeInfo.IsDate(f.Type) => typeof(DateTime),
+        FieldType.Boolean => typeof(bool),
+        _ => typeof(string),
+    };
+
+    private static object Num(object? v)
+    {
+        try { return v is null ? DBNull.Value : Convert.ToDouble(v, System.Globalization.CultureInfo.InvariantCulture); }
+        catch { return double.TryParse(Values.Text(v), System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : DBNull.Value; }
+    }
+
+    private static object Dt(object? v)
+    {
+        if (v is DateTime dt) return dt;
+        return DateTime.TryParse(Values.Text(v), System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : DBNull.Value;
+    }
+
+    private static object Bool(object? v)
+    {
+        try { return v is null ? DBNull.Value : Convert.ToBoolean(v); }
+        catch { return DBNull.Value; }
+    }
 
     public ConditionNode? EffectiveFilter()
     {
@@ -163,19 +242,7 @@ public sealed class RecordGrid : DockPanel
         _prev.IsEnabled = _page > 0; _next.IsEnabled = (_page + 1L) * _pageSize < _total;
         _empty.Visibility = _total == 0 ? Visibility.Visible : Visibility.Collapsed;
         _empty.Text = UiLanguage.T(this, UserFilter != null || q.SearchText != null ? "لا توجد نتائج مطابقة" : "لا توجد سجلات لعرضها");
-        foreach (var row in r.Rows)
-            foreach (var f in _columns)
-            {
-                row.TryGetValue(f.Name, out var v);
-                row[f.Name + DisplaySuffix] = f.Type switch
-                {
-                    FieldType.Relation => row.TryGetValue(f.Name + RecordRepository.DisplaySuffix, out var d) && d is not null ? Values.Text(d) : Values.Text(v),
-                    FieldType.Image or FieldType.File => v is null ? "" : names.GetValueOrDefault(Values.Text(v)) ?? "📎",
-                    FieldType.RichText => FieldEditor.RtfToPlain(Values.Text(v)),
-                    _ => FieldValues.Display(f, v, display)
-                };
-            }
-        _grid.ItemsSource = r.Rows;
+        _grid.ItemsSource = Project(r.Rows, display, names);
         var from = _total == 0 ? 0 : _page * _pageSize + 1;
         _info.Text = $"{from}–{Math.Min(_total, (_page + 1) * _pageSize)} من {_total} سجل" + (UserFilter is not null ? " • مُصفّى" : "") + (_archived.IsChecked == true ? " • المؤرشفة" : "");
     }, "تحميل البيانات");

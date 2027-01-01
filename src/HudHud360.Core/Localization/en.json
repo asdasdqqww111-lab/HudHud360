@@ -30,6 +30,7 @@
   "إرفاق": "Attach",
   "إزالة": "Remove",
   "إعادة إسناد": "Reassign",
+  "إعادة تحميل السجلات": "Reload records",
   "إعادة إسناد…": "Reassign…",
   "إغلاق": "Close",
   "إغلاق (Ctrl+W)": "Close (Ctrl+W)",
@@ -162,6 +163,7 @@
   "تحديث كل البيانات (F5)": "Refresh all data (F5)",
   "تحديد الكل كمقروء": "Mark all as read",
   "تحميل البيانات": "Loading data",
+  "تحميل بيانات البيلوت": "Loading pilot data",
   "تحميل التفاصيل": "Loading details",
   "تحميل التقرير": "Loading report",
   "تحميل التقويم": "Loading calendar",
@@ -287,6 +289,7 @@
   "لا يوجد ملف": "No file",
   "لا يوجد نموذج مفتوح في هذه الشاشة لحفظه.": "There is no open form on this screen to save.",
   "لم يتم اختيار ملف": "No file selected",
+  "لم يتم التحميل بعد": "Not loaded yet",
   "لم يتم رسم توقيع.": "No signature drawn.",
   "لم يُحدد الجدول أو المكوّن الهدف لهذه اللوحة.": "No target table or component set for this panel.",
   "لم يُحدد جدول البيانات لهذا المكوّن.": "No data table set for this component.",
@@ -352,6 +355,7 @@
   "✖ رفض": "✖ Reject",
   "⟨ السابق": "⟨ Previous",
   "⟳ تحديث": "⟳ Refresh",
+  "⟳ تحميل": "⟳ Load",
   "＋ إرفاق ملفات": "＋ Attach files",
   "＋ إضافة": "＋ Add",
   "＋ شرط": "＋ Condition",
@@ -399,5 +403,6 @@
   "تبديل كثافة الصفوف": "Toggle row density",
   "🔍 بحث في الجدول": "Search table",
   "فتح خارجي": "Open externally",
-  "حقول إلزامية شرطياً فارغة: ": "Conditionally required fields are empty: "
+  "حقول إلزامية شرطياً فارغة: ": "Conditionally required fields are empty: ",
+  "شبكة SfDataGrid التجريبية": "SfDataGrid pilot grid"
 }

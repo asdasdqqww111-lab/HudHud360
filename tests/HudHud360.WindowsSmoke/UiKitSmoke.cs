@@ -37,7 +37,7 @@ internal static class UiKitSmoke
         foreach (var name in UiKit.IconNames)
         {
             var icon = UiKit.Icon(name, 20);
-            Require(icon.Data is Geometry && icon.Data.GetRenderedSize().Width > 0, $"Icon '{name}' did not render geometry.");
+            Require(icon.Data is Geometry && icon.Data.Bounds.Width > 0 && icon.Data.Bounds.Height > 0, $"Icon '{name}' did not render geometry.");
         }
 
         // --- buttons ------------------------------------------------------

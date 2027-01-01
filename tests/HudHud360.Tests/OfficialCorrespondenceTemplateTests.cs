@@ -118,7 +118,7 @@ public sealed class OfficialCorrespondenceTemplateTests : IDisposable
         Assert.Equal(7, d.Screens.Count);
         Assert.Equal(9, d.Reports.Count);
         Assert.Equal(4, d.ComplexOperations.Count); // Issue + Cancel + Copy + ExportWord
-        Assert.Equal(4, d.Queries.Count);
+        Assert.Equal(7, d.Queries.Count); // 4 original + 3 browse queries
         Assert.Equal(4, OfficialCorrespondenceTemplate.Build().Roles.Count);
         // previous templates stay untouched and independent
         Assert.NotNull(TemplateCatalog.Find(MakhzanNewTemplate.Id));

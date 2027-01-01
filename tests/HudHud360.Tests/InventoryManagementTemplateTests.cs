@@ -106,7 +106,7 @@ public sealed class InventoryManagementTemplateTests : IDisposable
         // reports, queries, rules, roles
         Assert.Equal(11, d.Reports.Count);
         Assert.All(d.Reports, r => Assert.NotNull(d.Table(r.TableId)));                 // every report references a real table
-        Assert.Equal(2, d.Queries.Count);
+        Assert.Equal(9, d.Queries.Count); // 2 original + 7 enrichment queries
         Assert.Equal(5, d.Rules.Count);
         Assert.Equal(5, _sys.Users.Roles().Count(r => !r.BuiltIn));
         foreach (var role in _sys.Users.Roles().Where(r => !r.BuiltIn))

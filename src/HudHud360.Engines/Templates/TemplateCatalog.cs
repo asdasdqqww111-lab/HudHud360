@@ -156,7 +156,7 @@ public static class TemplateCatalog
             b.Qry(exam, "نتائج الاختبارات", "ExamName,Score,MaxScore,StudentsId,SubjectsId", sort: "-Score");
             b.QryGroup(att, "الحضور حسب الحالة", "Status", null, QueryAggregate.Count, "عدد السجلات");
             b.QryGroup(exam, "متوسط الدرجة حسب الاختبار", "ExamName", "Score", QueryAggregate.Avg, "متوسط الدرجة");
-            b.Rpt(exam, "RptResultsSummary", "ملخص النتائج حسب الاختبار", "ExamName,Score,MaxScore,Percentage,StudentsId,SubjectsId", null, "-Percentage", "ExamName", true, "Score", "MaxScore");
+            b.Rpt(exam, "RptResultsSummary", "ملخص النتائج حسب الاختبار", "ExamName,Score,MaxScore,Percentage,StudentsId,SubjectsId", null, "-Score", "ExamName", true, "Score", "MaxScore");
             b.StatusWorkflow(att, "Status", "غائب", "متابعة الغياب", "تسجيل غياب: الطالب {StudentsId} بتاريخ {AttendanceDate}");
             b.CreatedWf(exam, "إشعار نتيجة جديدة", "سُجلت نتيجة «{ExamName}» للطالب {StudentsId}");
             return b.Done("لوحة المدرسة");

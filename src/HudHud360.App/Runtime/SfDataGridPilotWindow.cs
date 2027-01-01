@@ -133,7 +133,7 @@ public sealed class SfDataGridPilotWindow : HhWindow, ISystemWindow
         if (BrushRes("Hh.Text") is not { } fg) return;
         var style = new Style(typeof(GridCell));
         style.Setters.Add(new Setter(Control.ForegroundProperty, fg));
-        Resources.Add(style);
+        Resources.Add(style.TargetType, style); // keyed by target type = implicit style (styling.md pattern)
     }
 }
 

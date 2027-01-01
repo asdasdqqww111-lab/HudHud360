@@ -529,8 +529,9 @@ public sealed partial class WorkflowsDesigner : IStudioSection
     private void ShowRuns()
     {
         var win = new HhWindow("عمليات تشغيل سير العمل", 1100, 640, true) { Owner = _w };
-        var grid = new DataGrid { IsReadOnly = true, AutoGenerateColumns = false, SelectionMode = DataGridSelectionMode.Single };
-        DataGridTextColumn C(string h, string p, double wd) => new() { Header = h, Binding = new System.Windows.Data.Binding(p), Width = wd > 0 ? wd : new DataGridLength(1, DataGridLengthUnitType.Star) };
+        var grid = HudHud360.App.Runtime.SfGrids.CreateReadOnly();
+        grid.SelectionMode = Syncfusion.UI.Xaml.Grid.GridSelectionMode.Single;
+        Syncfusion.UI.Xaml.Grid.GridTextColumn C(string h, string p, double wd) => new() { HeaderText = h, MappingName = p, Width = wd > 0 ? wd : 280, MinimumWidth = 60, AllowEditing = false };
         grid.Columns.Add(C("#", nameof(Engines.Workflow.WorkflowRun.Id), 60)); grid.Columns.Add(C("سير العمل", nameof(Engines.Workflow.WorkflowRun.WorkflowName), 160));
         grid.Columns.Add(C("المشغّل", nameof(Engines.Workflow.WorkflowRun.Trigger), 120)); grid.Columns.Add(C("السجل", nameof(Engines.Workflow.WorkflowRun.RecordId), 60));
         grid.Columns.Add(C("الحالة", nameof(Engines.Workflow.WorkflowRun.StatusText), 100)); grid.Columns.Add(C("استئناف في", nameof(Engines.Workflow.WorkflowRun.ResumeAt), 140));

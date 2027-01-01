@@ -1,4 +1,5 @@
 using System.Windows;
+using Syncfusion.UI.Xaml.Grid;
 using System.Windows.Controls;
 using HudHud360.App.Infrastructure;
 using HudHud360.Domain.Platform;
@@ -18,20 +19,20 @@ public sealed class SecurityCenterWindow : HhWindow
     private static PlatformSession S => AppHost.S;
 
     // accounts
-    private readonly DataGrid _accounts = Grid();
+    private readonly SfDataGrid _accounts = Grid();
     private readonly TextBox _accSearch = new() { MinWidth = 220 };
     private readonly ComboBox _accFilter = new() { ItemsSource = new[] { "الكل", "النشطون", "المعطلون", "مدراء المنصة" }, SelectedIndex = 0, MinWidth = 130 };
     // assignments
     private readonly ListBox _assignUsers = new() { MinWidth = 220 };
-    private readonly DataGrid _assignments = Grid();
+    private readonly SfDataGrid _assignments = Grid();
     private readonly ComboBox _bySystem = new() { MinWidth = 240, DisplayMemberPath = "Name" };
-    private readonly DataGrid _systemUsers = Grid();
+    private readonly SfDataGrid _systemUsers = Grid();
     // roles
     private readonly ComboBox _roleSystem = new() { MinWidth = 260, DisplayMemberPath = "Name" };
     private readonly ContentControl _roleHost = new();
     // sessions / log / policy
-    private readonly DataGrid _sessions = Grid();
-    private readonly DataGrid _log = Grid();
+    private readonly SfDataGrid _sessions = Grid();
+    private readonly SfDataGrid _log = Grid();
     private readonly TextBox _logSearch = new() { MinWidth = 240 };
     private readonly ComboBox _logResult = new() { ItemsSource = new[] { "كل النتائج", "نجاح", "فشل", "مرفوض" }, SelectedIndex = 0, MinWidth = 120 };
     private readonly TextBlock _chain = Ui.Text("", 12, muted: true);
@@ -52,14 +53,16 @@ public sealed class SecurityCenterWindow : HhWindow
         Closed += (_, _) => { if (_roleSession is not null) SystemSessions.Release(_roleSession); };
     }
 
-    private static DataGrid Grid() => new()
+    private static SfDataGrid Grid()
     {
-        AutoGenerateColumns = false, IsReadOnly = true, SelectionMode = DataGridSelectionMode.Single, HeadersVisibility = DataGridHeadersVisibility.Column,
-        CanUserAddRows = false, MinHeight = 200
-    };
+        var g = HudHud360.App.Runtime.SfGrids.CreateReadOnly();
+        g.SelectionMode = GridSelectionMode.Single;
+        g.MinHeight = 200;
+        return g;
+    }
 
-    private static void Col(DataGrid g, string header, string path, double width = 140) =>
-        g.Columns.Add(new DataGridTextColumn { Header = header, Binding = new System.Windows.Data.Binding(path), Width = width });
+    private static void Col(SfDataGrid g, string header, string path, double width = 140) =>
+        g.Columns.Add(new GridTextColumn { HeaderText = header, MappingName = path, Width = width, MinimumWidth = 60, AllowEditing = false });
 
     private static DockPanel Page(UIElement top, UIElement body)
     {

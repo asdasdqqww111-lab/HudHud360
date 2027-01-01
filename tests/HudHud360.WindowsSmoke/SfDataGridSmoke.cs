@@ -201,6 +201,30 @@ internal static class SfDataGridSmoke
             qWindow2.Close();
             Pump();
 
+            // Migrated listing surfaces host an SfDataGrid (construct + show + close).
+            var tasksWindow = new HhWindow("Tasks smoke", 1000, 560) { Content = new TasksView(session), ShowInTaskbar = false };
+            tasksWindow.Show(); Pump();
+            Require(Visuals<SfDataGrid>(tasksWindow).Any(), "TasksView should host an SfDataGrid");
+            tasksWindow.Close(); Pump();
+
+            if (session.User.Has(HudHud360.Domain.Security.SystemPermission.ViewAudit))
+            {
+                var auditWindow = new HhWindow("Audit smoke", 1000, 560) { Content = new AuditView(session), ShowInTaskbar = false };
+                auditWindow.Show(); Pump();
+                Require(Visuals<SfDataGrid>(auditWindow).Any(), "AuditView should host an SfDataGrid");
+                auditWindow.Close(); Pump();
+            }
+
+            var attachmentsWindow = new HhWindow("Attachments smoke", 900, 500) { Content = new AttachmentsPanel(session, t, id1), ShowInTaskbar = false };
+            attachmentsWindow.Show(); Pump();
+            Require(Visuals<SfDataGrid>(attachmentsWindow).Any(), "AttachmentsPanel should host an SfDataGrid");
+            attachmentsWindow.Close(); Pump();
+
+            var officeWindow = new HhWindow("Office files smoke", 1000, 560) { Content = new OfficeFilesView(session), ShowInTaskbar = false };
+            officeWindow.Show(); Pump();
+            Require(Visuals<SfDataGrid>(officeWindow).Any(), "OfficeFilesView should host an SfDataGrid");
+            officeWindow.Close(); Pump();
+
             window2.Close();
             window.Close();
             Pump();

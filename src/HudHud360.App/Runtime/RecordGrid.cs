@@ -76,6 +76,7 @@ public sealed class RecordGrid : DockPanel
         _columns.AddRange(fields.Where(f => u.FieldAccessFor(table.Id, f.Id) != FieldAccess.Hidden).Take(wanted is { Length: > 0 } ? 100 : 12));
         BuildColumns();
         _grid.FrozenColumnCount = 1;
+        SfGridTheme.Apply(_grid);
         ApplySavedColumnState();
         Hint.SetText(_search, "🔍 بحث في الجدول");
         _info.TextWrapping = TextWrapping.Wrap;

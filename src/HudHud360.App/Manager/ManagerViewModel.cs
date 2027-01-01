@@ -402,23 +402,6 @@ public sealed partial class ManagerViewModel : ObservableObject
         ReloadSystems();
     }, "فتح الاستوديو");
 
-    [RelayCommand] private void OpenSfPilot(SystemCardViewModel? s) { if (s is not null) OpenSfPilot(s.Id); }
-
-    /// <summary>Developer pilot: isolated read-only SfDataGrid over the first table of a system (docs/Syncfusion-Pilot-Plan.md).</summary>
-    public void OpenSfPilot(string id) => Ui.Run(() =>
-    {
-        var session = SystemSessions.Acquire(id);
-        if (session is null) return;
-        try
-        {
-            var table = session.Sys.Context.Design.Tables.FirstOrDefault(t => t.Fields.Count > 0);
-            if (table is null) { Ui.Error("لا توجد جداول في هذا النظام بعد.", "مختبر SfDataGrid"); return; }
-            new Runtime.SfDataGridPilotWindow(session, table).Show();
-        }
-        finally { SystemSessions.Release(session); }
-        ReloadSystems();
-    }, "فتح مختبر SfDataGrid");
-
     [RelayCommand]
     private void ToggleFavorite(SystemCardViewModel? s)
     {

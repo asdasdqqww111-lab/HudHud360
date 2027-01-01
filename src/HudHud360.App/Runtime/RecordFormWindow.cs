@@ -1,4 +1,5 @@
 using HudHud360.Core.Validation;
+using Syncfusion.UI.Xaml.Grid;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -206,12 +207,14 @@ public sealed class RecordFormPanel : DockPanel
         if (_form?.ShowAttachments ?? true) tabs.Items.Add(new TabItem { Header = "📎 المرفقات", Content = new AttachmentsPanel(_s, _t, _id!.Value) });
         if (_s.User.Has(SystemPermission.ViewAudit))
         {
-            var list = new DataGrid { IsReadOnly = true, AutoGenerateColumns = false, Height = 230 };
-            list.Columns.Add(new DataGridTextColumn { Header = "الوقت", Binding = new System.Windows.Data.Binding(nameof(AuditEntry.At)), Width = 140 });
-            list.Columns.Add(new DataGridTextColumn { Header = "المستخدم", Binding = new System.Windows.Data.Binding(nameof(AuditEntry.UserName)), Width = 110 });
-            list.Columns.Add(new DataGridTextColumn { Header = "العملية", Binding = new System.Windows.Data.Binding(nameof(AuditEntry.Operation)), Width = 90 });
-            list.Columns.Add(new DataGridTextColumn { Header = "قبل", Binding = new System.Windows.Data.Binding(nameof(AuditEntry.OldValues)), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
-            list.Columns.Add(new DataGridTextColumn { Header = "بعد", Binding = new System.Windows.Data.Binding(nameof(AuditEntry.NewValues)), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
+            var list = SfGrids.CreateReadOnly();
+            list.Height = 230;
+            list.Columns.Add(new GridTextColumn { HeaderText = "الوقت", MappingName = nameof(AuditEntry.At), Width = 140, MinimumWidth = 80, AllowEditing = false });
+            list.Columns.Add(new GridTextColumn { HeaderText = "المستخدم", MappingName = nameof(AuditEntry.UserName), Width = 110, MinimumWidth = 70, AllowEditing = false });
+            list.Columns.Add(new GridTextColumn { HeaderText = "العملية", MappingName = nameof(AuditEntry.Operation), Width = 90, MinimumWidth = 60, AllowEditing = false });
+            list.Columns.Add(new GridTextColumn { HeaderText = "قبل", MappingName = nameof(AuditEntry.OldValues), Width = 280, MinimumWidth = 80, AllowEditing = false });
+            list.Columns.Add(new GridTextColumn { HeaderText = "بعد", MappingName = nameof(AuditEntry.NewValues), Width = 280, MinimumWidth = 80, AllowEditing = false });
+            SfGridAttach.Attach(list, _s, "recordaudit.columns");
             var tab = new TabItem { Header = "🕘 السجل", Content = list };
             tab.Loaded += (_, _) => Ui.Run(() => list.ItemsSource = _s.Sys.Audit.Query(new AuditFilter { TableId = _t.Id, RecordId = _id, Limit = 300 }, _s.User));
             tabs.Items.Add(tab);

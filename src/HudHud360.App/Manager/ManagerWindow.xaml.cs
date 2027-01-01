@@ -145,7 +145,6 @@ public partial class ManagerWindow : Window, Infrastructure.Layout.ILayoutScope
         menu.Items.Add(new Separator());
         Item("🩺 فحص السلامة", _vm.CheckIntegrityCommand);
         Item("🧹 تنظيف الجداول المتقاعدة", _vm.PurgeRetiredCommand);
-        Item("🧪 مختبر SfDataGrid (تطوير)", _vm.OpenSfPilotCommand);
         Item("📂 فتح مجلد النظام", _vm.OpenFolderCommand);
         menu.Items.Add(new Separator());
         Item("🗑 حذف النظام", _vm.DeleteCommand);

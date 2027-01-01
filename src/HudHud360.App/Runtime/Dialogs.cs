@@ -9,6 +9,7 @@ using HudHud360.Domain.Logic;
 using HudHud360.Domain.Security;
 using HudHud360.Engines.Tasks;
 using HudHud360.Reporting.Import;
+using Syncfusion.UI.Xaml.Grid;
 
 namespace HudHud360.App.Runtime;
 
@@ -144,27 +145,26 @@ public static class RecordPicker
 public sealed class AttachmentsPanel : DockPanel
 {
     private readonly SystemSession _s; private readonly TableDef _t; private readonly long _id;
-    private readonly ListView _list = new();
+    private readonly SfDataGrid _grid = SfGrids.CreateReadOnly();
 
     public AttachmentsPanel(SystemSession s, TableDef t, long id)
     {
         _s = s; _t = t; _id = id;
-        var gv = new GridView();
-        gv.Columns.Add(new GridViewColumn { Header = "الملف", DisplayMemberBinding = new Binding(nameof(Engines.Files.AttachmentInfo.FileName)), Width = 260 });
-        gv.Columns.Add(new GridViewColumn { Header = "الحجم", DisplayMemberBinding = new Binding(nameof(Engines.Files.AttachmentInfo.Size)) { Converter = SizeConverter.Instance }, Width = 90 });
-        gv.Columns.Add(new GridViewColumn { Header = "أضيف", DisplayMemberBinding = new Binding(nameof(Engines.Files.AttachmentInfo.AddedAt)), Width = 140 });
-        gv.Columns.Add(new GridViewColumn { Header = "بواسطة", DisplayMemberBinding = new Binding(nameof(Engines.Files.AttachmentInfo.AddedBy)), Width = 110 });
-        _list.View = gv;
+        _grid.Columns.Add(new GridTextColumn { HeaderText = "الملف", MappingName = nameof(Engines.Files.AttachmentInfo.FileName), Width = 260, MinimumWidth = 80, AllowEditing = false });
+        _grid.Columns.Add(new GridTextColumn { HeaderText = "الحجم", MappingName = nameof(Engines.Files.AttachmentInfo.SizeText), Width = 90, MinimumWidth = 60, AllowEditing = false });
+        _grid.Columns.Add(new GridTextColumn { HeaderText = "أضيف", MappingName = nameof(Engines.Files.AttachmentInfo.AddedAt), Width = 140, MinimumWidth = 80, AllowEditing = false });
+        _grid.Columns.Add(new GridTextColumn { HeaderText = "بواسطة", MappingName = nameof(Engines.Files.AttachmentInfo.AddedBy), Width = 110, MinimumWidth = 60, AllowEditing = false });
+        SfGridAttach.Attach(_grid, s, "attachments.columns:" + t.Id);
         var canEdit = s.User.Can(t.Id, TablePermission.Edit);
         var bar = Ui.Row(
             Ui.Btn("＋ إرفاق ملفات", Add, "Hh.PrimaryButton"),
-            Ui.Btn("فتح", () => Ui.Run(() => { if (_list.SelectedItem is Engines.Files.AttachmentInfo a) Ui.OpenWithShell(_s.Sys.Attachments.Open(_s.User, a.Id)); })),
+            Ui.Btn("فتح", () => Ui.Run(() => { if (_grid.SelectedItem is Engines.Files.AttachmentInfo a) Ui.OpenWithShell(_s.Sys.Attachments.Open(_s.User, a.Id)); })),
             Ui.Btn("حفظ نسخة…", SaveCopy),
             Ui.Btn("حذف", Remove, "Hh.DangerButton"));
         bar.IsEnabled = true; bar.Children[0].IsEnabled = canEdit; bar.Children[3].IsEnabled = canEdit;
         DockPanel.SetDock(bar, Dock.Top);
-        Children.Add(bar); Children.Add(_list);
-        _list.MouseDoubleClick += (_, _) => Ui.Run(() => { if (_list.SelectedItem is Engines.Files.AttachmentInfo a) Ui.OpenWithShell(_s.Sys.Attachments.Open(_s.User, a.Id)); });
+        Children.Add(bar); Children.Add(_grid);
+        _grid.MouseDoubleClick += (_, _) => Ui.Run(() => { if (_grid.SelectedItem is Engines.Files.AttachmentInfo a) Ui.OpenWithShell(_s.Sys.Attachments.Open(_s.User, a.Id)); });
         AllowDrop = canEdit;
         Drop += (_, e) => Ui.Run(() =>
         {
@@ -173,7 +173,7 @@ public sealed class AttachmentsPanel : DockPanel
         Reload();
     }
 
-    private void Reload() => Ui.Run(() => _list.ItemsSource = _s.Sys.Attachments.ForRecord(_s.User, _t.Id, _id));
+    private void Reload() => Ui.Run(() => _grid.ItemsSource = _s.Sys.Attachments.ForRecord(_s.User, _t.Id, _id));
 
     private void Add() => Ui.Run(() =>
     {
@@ -191,7 +191,7 @@ public sealed class AttachmentsPanel : DockPanel
 
     private void SaveCopy() => Ui.Run(() =>
     {
-        if (_list.SelectedItem is not Engines.Files.AttachmentInfo a) return;
+        if (_grid.SelectedItem is not Engines.Files.AttachmentInfo a) return;
         var dest = Ui.SaveFile("كل الملفات|*.*", a.FileName);
         if (dest is null) return;
         _s.Sys.Attachments.ExportTo(_s.User, a.Id, dest);
@@ -199,29 +199,23 @@ public sealed class AttachmentsPanel : DockPanel
 
     private void Remove() => Ui.Run(() =>
     {
-        if (_list.SelectedItem is not Engines.Files.AttachmentInfo a || !Ui.Confirm($"حذف المرفق «{a.FileName}»؟", "حذف مرفق", danger: true, yes: "حذف")) return;
+        if (_grid.SelectedItem is not Engines.Files.AttachmentInfo a || !Ui.Confirm($"حذف المرفق «{a.FileName}»؟", "حذف مرفق", danger: true, yes: "حذف")) return;
         _s.Sys.Attachments.Delete(_s.User, a.Id);
         Reload();
     });
-}
-
-public sealed class SizeConverter : IValueConverter
-{
-    public static readonly SizeConverter Instance = new();
-    public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) => value is long l ? Ui.Size(l) : value?.ToString() ?? "";
-    public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) => Binding.DoNothing;
 }
 
 /// <summary>Tasks linked to one record.</summary>
 public sealed class RecordTasksPanel : DockPanel
 {
     private readonly SystemSession _s; private readonly TableDef _t; private readonly long _id;
-    private readonly DataGrid _grid = new() { IsReadOnly = true, AutoGenerateColumns = false };
+    private readonly SfDataGrid _grid = SfGrids.CreateReadOnly();
 
     public RecordTasksPanel(SystemSession s, TableDef t, long id)
     {
         _s = s; _t = t; _id = id;
         TasksView.AddColumns(_grid);
+        SfGridAttach.Attach(_grid, s, "recordtasks.columns");
         var bar = Ui.Row(Ui.Btn("＋ مهمة لهذا السجل", NewTask, "Hh.PrimaryButton"), Ui.Btn("فتح", () => { if (_grid.SelectedItem is TaskItem ti) { TaskDialog.Show(_s, ti.Id); Reload(); } }));
         bar.Children[0].IsEnabled = s.User.Has(SystemPermission.ManageTasks);
         DockPanel.SetDock(bar, Dock.Top);

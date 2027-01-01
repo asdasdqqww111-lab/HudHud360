@@ -34,6 +34,12 @@ public partial class App : Application
             // Syncfusion license (SfDataGrid pilot): register from the environment when provided — never hardcode.
             // Registration is offline; without a key the controls still run but show a watermark/license notice.
             var sfKey = System.Environment.GetEnvironmentVariable("SYNCFUSION_LICENSE_KEY");
+            if (string.IsNullOrWhiteSpace(sfKey))
+            {
+                // Production installs may ship a local key file next to the executable (never committed to git).
+                var keyFile = System.IO.Path.Combine(AppContext.BaseDirectory, "syncfusion-license.txt");
+                if (System.IO.File.Exists(keyFile)) sfKey = System.IO.File.ReadAllText(keyFile).Trim();
+            }
             if (!string.IsNullOrWhiteSpace(sfKey))
                 Syncfusion.Licensing.SyncfusionLicenseProvider.RegisterLicense(sfKey.Trim());
             else

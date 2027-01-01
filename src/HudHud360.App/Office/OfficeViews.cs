@@ -22,7 +22,7 @@ namespace HudHud360.App.Office;
 public sealed class OfficeFilesView : DockPanel
 {
     private readonly SystemSession _s;
-    private readonly DataGrid _grid = new() { IsReadOnly = true, AutoGenerateColumns = false, SelectionMode = DataGridSelectionMode.Single };
+    private readonly SfDataGrid _grid = HudHud360.App.Runtime.SfGrids.CreateReadOnly();
     private readonly bool _canEdit;
     private Row[] _catalog = [];
     private readonly TextBox _find = new() { MinWidth = 200, MaxWidth = 360 };
@@ -40,11 +40,13 @@ public sealed class OfficeFilesView : DockPanel
     {
         _s = s;
         _canEdit = s.User.CanRunAction(UserSession.ActionKeys.OfficeEdit);
-        DataGridTextColumn C(string h, string p, double w) => new() { Header = h, Binding = new Binding(p), Width = w > 0 ? w : new DataGridLength(1, DataGridLengthUnitType.Star) };
+        GridTextColumn C(string h, string p, double w) => new() { HeaderText = h, MappingName = p, Width = w > 0 ? w : 300, MinimumWidth = 60, AllowEditing = false };
         _grid.Columns.Add(C("النوع", nameof(Row.Icon), 100));
         _grid.Columns.Add(C("الاسم", nameof(Row.Name), 0));
         _grid.Columns.Add(C("آخر تعديل", nameof(Row.Modified), 150));
         _grid.Columns.Add(C("الحجم", nameof(Row.Size), 90));
+        _grid.SelectionMode = GridSelectionMode.Single;
+        HudHud360.App.Runtime.SfGridAttach.Attach(_grid, s, "officefiles.columns");
         _grid.MouseDoubleClick += (_, _) => Ui.Run(Open, "فتح");
 
         Button B(string t, Action a, string? tip = null, bool edit = true, string? style = null) { var b = Ui.Btn(t, a, style, tip); b.IsEnabled = !edit || _canEdit; return b; }
@@ -268,18 +270,7 @@ internal sealed class NullDisplayConverter : IValueConverter
 /// </summary>
 internal static class QueryGrid
 {
-    public static SfDataGrid Create() => new()
-    {
-        AutoGenerateColumns = false,
-        AllowEditing = false,
-        AllowFiltering = false,
-        AllowSorting = true,
-        ShowSortNumbers = true,
-        AllowDraggingColumns = true,
-        AllowResizingColumns = true,
-        SelectionMode = GridSelectionMode.Extended,
-        ShowRowHeader = false
-    };
+    public static SfDataGrid Create() => HudHud360.App.Runtime.SfGrids.CreateReadOnly();
 
     /// <summary>Legacy native fill for the editable QueryResultsPane only (see class remarks).</summary>
     public static void Fill(DataGrid g, QueryResult r, long firstRowNumber = 1, bool rowNumbers = false)
@@ -349,7 +340,7 @@ internal static class QueryGrid
         }
         g.FrozenColumnCount = rowNumbers ? 1 : 0;
         g.ItemsSource = dt;
-        ApplyBoundLayout(g);
+        HudHud360.App.Runtime.SfGridAttach.ApplyBound(g);
     }
 
     private enum ColumnKind { None, Bool, Date, Integral, Real, Text }
@@ -410,61 +401,12 @@ internal static class QueryGrid
         return DBNull.Value;
     }
 
-    // ---- Shared layout persistence (SfGridLayout layer) ----
-
-    private sealed class LayoutBinding
-    {
-        public required SystemSession Session { get; init; }
-        public required string Key { get; init; }
-    }
-
-    private static readonly ConditionalWeakTable<SfDataGrid, LayoutBinding> Bindings = new();
+    // ---- Shared layout persistence (delegates to the shared SfGridLayout layer) ----
 
     /// <summary>
     /// Binds layout persistence (resize/drag/unload) and, unless <paramref name="copyEnabled"/> is false,
     /// Ctrl+C copy + the column chooser to this grid under a per-surface preference key.
     /// </summary>
     public static void Attach(SfDataGrid grid, SystemSession session, string key, bool copyEnabled = true)
-    {
-        var binding = new LayoutBinding { Session = session, Key = key };
-        if (Bindings.TryGetValue(grid, out _)) Bindings.Remove(grid);
-        Bindings.Add(grid, binding);
-        grid.ResizingColumns += (_, e) =>
-        {
-            if (e.Reason == ColumnResizingReason.Resized) SaveLayout(grid, binding);
-        };
-        grid.QueryColumnDragging += (_, e) =>
-        {
-            if (e.Reason != QueryColumnDraggingReason.Dropping || e.Cancel) return;
-            grid.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() => SaveLayout(grid, binding)));
-        };
-        grid.Unloaded += (_, _) => SaveLayout(grid, binding);
-        if (copyEnabled)
-        {
-            grid.KeyDown += (_, e) =>
-            {
-                if (e.Key == Key.C && Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) { HudHud360.App.Runtime.SfGridCopy.Copy(grid); e.Handled = true; }
-            };
-            var menu = new ContextMenu { FlowDirection = session.Sys.Context.Display.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
-            menu.Opened += (_, _) => menu.FlowDirection = grid.FlowDirection;
-            var copy = new MenuItem { Header = "⧉ نسخ التحديد" };
-            copy.Click += (_, _) => HudHud360.App.Runtime.SfGridCopy.Copy(grid);
-            menu.Items.Add(copy);
-            var choose = new MenuItem { Header = "▦ اختيار الأعمدة" };
-            choose.Click += (_, _) => HudHud360.App.Runtime.SfGridColumns.ShowChooser(grid, () => SaveLayout(grid, binding), "__rownum");
-            menu.Items.Add(choose);
-            grid.ContextMenu = menu;
-        }
-        ApplyBoundLayout(grid);
-    }
-
-    private static void SaveLayout(SfDataGrid grid, LayoutBinding binding)
-        => HudHud360.App.Runtime.SfGridLayoutStore.Save(binding.Session.Sys.Users, binding.Session.User, binding.Key, HudHud360.App.Runtime.SfGridLayout.Capture(grid));
-
-    private static void ApplyBoundLayout(SfDataGrid grid)
-    {
-        if (!Bindings.TryGetValue(grid, out var binding)) return;
-        if (HudHud360.App.Runtime.SfGridLayoutStore.Load(binding.Session.Sys.Users, binding.Session.User, binding.Key) is { } state)
-            HudHud360.App.Runtime.SfGridLayout.Apply(grid, state, "__rownum");
-    }
+        => HudHud360.App.Runtime.SfGridAttach.Attach(grid, session, key, "__rownum", copyEnabled);
 }

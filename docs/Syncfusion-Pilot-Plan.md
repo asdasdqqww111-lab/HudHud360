@@ -310,3 +310,33 @@ results.
 real engine query (`Queries.Run`) through the new QueryGrid including typed
 projection, frozen row numbers, negative-formatting hookup, layout persistence
 across refill + fresh instance, and empty-result projection.
+
+## 9. Platform-wide rollout + production readiness (v1.3.0)
+
+Every tabular listing surface now runs on SfDataGrid through the shared layer
+(`SfGridLayout`/`SfGrids`/`SfGridAttach`/`SfGridTheme` in `Runtime/SfGridLayout.cs`):
+`RecordGrid`, read-only `QueryGrid`, `TasksView` + record tasks, report preview
+(explicit typed columns built from the preview schema; sorting stays off to preserve
+designed order), audit log, record-form audit tab, attachments, office-files catalog,
+platform security center tables, system-users page, and workflow-run history.
+Per-surface layout persistence (order/widths/hidden) follows the same
+`UserService` preference store with surface keys (`tasks.columns`, `audit.columns`,
+`officefiles.columns`, …); platform-level admin tables have no per-user store and
+skip persistence by design. `SfGridTheme` bridges headers/cells/fonts to the `Hh.*`
+tokens via dynamic resources, so theme switches restyle all grids without touching
+saved layouts.
+
+Deliberately native (documented exceptions, not oversights): `SpreadsheetWindow`
+(dual-grid cell editor built on `DataGridCellInfo` selection/navigation),
+`QueryResultsPane` edit mode (§8), and the appearance preview grid (it must render
+*draft* palette colors that SfDataGrid's theme-bound styles cannot preview).
+Navigation ListViews/ListBoxes (report studio index, designed list components,
+global search) are not data grids and stay.
+
+Production readiness for v1.3.0: developer pilot surface removed (menu entry,
+command and window class deleted); Syncfusion license resolves from
+`SYNCFUSION_LICENSE_KEY` or a machine-local `syncfusion-license.txt` beside the
+executable (git-ignored, never committed) — without either, grids run with the
+Syncfusion watermark and a startup warning is logged; supply one of the two on
+every production install. Version bumped to 1.3.0 (`Directory.Build.props`).
+

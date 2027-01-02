@@ -46,12 +46,8 @@ public sealed class LookupComboBox : ComboBox
         MinWidth = 160;
         ToolTip = "اختيار سريع — اكتب للفلترة الفورية، F2 لفتح البطاقة، F3 للبحث المتقدم، Alt+↓ للقائمة";
 
-        TextChanged += (_, _) =>
-        {
-            if (_syncing) return;
-            ApplyFilter(Text);
-            if (!IsDropDownOpen && _all.Count > 0) IsDropDownOpen = true;
-        };
+        // NOTE: WPF ComboBox has no TextChanged event — filtering hooks the template's editable
+        // TextBox in OnApplyTemplate below.
         SelectionChanged += (_, _) =>
         {
             if (_syncing) return;
@@ -136,6 +132,23 @@ public sealed class LookupComboBox : ComboBox
             SyncSelectionToId();
         }
         finally { _syncing = false; }
+    }
+
+    private bool _hookedTextBox;
+
+    public override void OnApplyTemplate()
+    {
+        base.OnApplyTemplate();
+        if (!_hookedTextBox && GetTemplateChild("PART_EditableTextBox") is TextBox tb)
+        {
+            _hookedTextBox = true;
+            tb.TextChanged += (_, _) =>
+            {
+                if (_syncing) return;
+                ApplyFilter(tb.Text);
+                if (!IsDropDownOpen && _all.Count > 0) IsDropDownOpen = true;
+            };
+        }
     }
 
     private string? TitleOf(long? id) => id is null ? null : _all.FirstOrDefault(e => e.Id == id.Value)?.Title;

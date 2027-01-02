@@ -80,7 +80,8 @@ internal static class UiKitSmoke
 
         // --- slider template (white-background regression) + Arabic glyph sample ---
         var sliderStyle = Application.Current.FindResource(typeof(Slider)) as Style;
-        Require(sliderStyle?.Template is not null, "Slider must carry the custom UI Kit template (no default light template).");
+        Require(sliderStyle is not null && sliderStyle.Setters.OfType<System.Windows.Setter>().Any(s => s.Property == Control.TemplateProperty && s.Value is ControlTemplate),
+            "Slider must carry the custom UI Kit template (no default light template).");
         var slider = new Slider { Minimum = 0, Maximum = 100, Value = 40 };
         var sample = new TextBlock { Text = "١٢٣٫٤٥ ٪ ١٬٢٥٠ = 6.50$" };
         sample.Measure(new Size(500, 100));

@@ -288,16 +288,22 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
 
     /// <summary>One named whole-design snapshot step: Execute re-applies the after-state, Undo restores the
     /// before-state. Consecutive same-description steps in one scope within 400ms coalesce (drag moves).</summary>
-    private sealed class SnapshotAction(string description, string before, string after, string scope, DateTime timestamp, Action<string> apply) : IUndoableAction
+    private sealed class SnapshotAction : IUndoableAction
     {
-        public string DescriptionAr => description;
-        public DateTime Timestamp => timestamp;
-        public string Scope => scope;
-        public void Execute() => apply(after);
-        public void Undo() => apply(before);
+        private readonly string _before, _after;
+        private readonly Action<string> _apply;
+        public SnapshotAction(string description, string before, string after, string scope, DateTime timestamp, Action<string> apply)
+        {
+            DescriptionAr = description; _before = before; _after = after; Scope = scope; Timestamp = timestamp; _apply = apply;
+        }
+        public string DescriptionAr { get; }
+        public DateTime Timestamp { get; }
+        public string Scope { get; }
+        public void Execute() => _apply(_after);
+        public void Undo() => _apply(_before);
         public bool CanMergeWith(IUndoableAction other) => other is SnapshotAction o && o.Scope == Scope && o.DescriptionAr == DescriptionAr;
         public IUndoableAction? TryMergeWith(IUndoableAction next) =>
-            next is SnapshotAction o && CanMergeWith(o) ? new SnapshotAction(description, before, o.after, scope, o.timestamp, apply) : null;
+            next is SnapshotAction o && CanMergeWith(o) ? new SnapshotAction(DescriptionAr, _before, o._after, Scope, o.Timestamp, _apply) : null;
     }
 
     private void Replace(string json)

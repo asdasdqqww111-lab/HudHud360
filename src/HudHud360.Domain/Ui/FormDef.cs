@@ -14,14 +14,17 @@ public enum FormFieldEnterBehavior { Inherit, NextField, Stay, Wrap }
 public enum FormDensity { Comfortable, Compact }
 
 /// <summary>
-/// Runtime layout template of the form (HudHud UI Kit). Classic = sections as group boxes;
-/// Cards = elevated card sections; Wizard = one section per step (auto steps from sections when
-/// <see cref="FormDef.Steps"/> is empty); CompactEntry = compact density single column;
-/// QuickEntry = single column with immediate focus to the first field. A per-user runtime
-/// override (preference <c>formtemplate:&lt;tableId&gt;</c>) wins over this design-time default.
+/// Runtime layout template of the form (HudHud UI Kit layout engine).
+/// Classic = sections as group boxes in a multi-column grid; Cards = elevated card sections;
+/// Wizard = one section per step (auto steps from sections when <see cref="FormDef.Steps"/> is empty);
+/// CompactEntry = compact density single column; QuickEntry = single column with immediate focus;
+/// Tabs = each section is a free-navigation tab; Dense = many columns with inline labels for
+/// data-heavy tables; Document = centered single-column document layout (records/letters);
+/// Finance = classic sections plus a live totals strip for Money/Decimal fields.
+/// A per-user runtime override (preference <c>formtemplate:&lt;tableId&gt;</c>) wins over this default.
 /// </summary>
 [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
-public enum FormLayoutTemplate { Classic, Cards, Wizard, CompactEntry, QuickEntry }
+public enum FormLayoutTemplate { Classic, Cards, Wizard, CompactEntry, QuickEntry, Tabs, Dense, Document, Finance }
 
 public sealed class FormDef
 {

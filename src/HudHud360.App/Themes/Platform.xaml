@@ -1742,10 +1742,83 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <!-- Slider thumb (UI Kit): theme-token filled knob with hover/drag/focus feedback. -->
+    <Style x:Key="Hh.SliderThumb" TargetType="Thumb">
+        <Setter Property="OverridesDefaultStyle" Value="True"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Thumb">
+                    <Border x:Name="bd" Width="18" Height="18" CornerRadius="9" Background="{DynamicResource Hh.Primary}" BorderBrush="{DynamicResource Hh.Accent}" BorderThickness="1">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="6" ShadowDepth="1" Opacity="0.35" Color="Black"/>
+                        </Border.Effect>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource Hh.Accent}"/>
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource Hh.Primary}"/>
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource Hh.Text}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource Hh.Text}"/>
+                            <Setter TargetName="bd" Property="BorderThickness" Value="2"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- Slider (UI Kit): full custom template on theme tokens. The previous setter-only style inherited
+         WPF's default light template (white thumb/track gradients) in dark mode — the reported white
+         backgrounds on zoom/opacity/value sliders. -->
     <Style TargetType="Slider">
         <Setter Property="Foreground" Value="{DynamicResource Hh.Primary}"/>
         <Setter Property="Background" Value="{DynamicResource Hh.InputBorder}"/>
-        <Setter Property="MinHeight" Value="24"/>
+        <Setter Property="MinHeight" Value="28"/>
+        <Setter Property="MinWidth" Value="28"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid>
+                        <Border x:Name="htrack" Height="4" CornerRadius="2" Background="{TemplateBinding Background}" VerticalAlignment="Center" Margin="9,0"/>
+                        <Border x:Name="vtrack" Width="4" CornerRadius="2" Background="{TemplateBinding Background}" HorizontalAlignment="Center" Visibility="Collapsed" Margin="0,9"/>
+                        <Track x:Name="PART_Track">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Style="{StaticResource Hh.ScrollPage}" Command="Slider.DecreaseLarge"/>
+                            </Track.DecreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Style="{StaticResource Hh.SliderThumb}"/>
+                            </Track.Thumb>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Style="{StaticResource Hh.ScrollPage}" Command="Slider.IncreaseLarge"/>
+                            </Track.IncreaseRepeatButton>
+                        </Track>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Orientation" Value="Vertical">
+                            <Setter TargetName="htrack" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="vtrack" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="htrack" Property="Background" Value="{DynamicResource Hh.DisabledBg}"/>
+                            <Setter TargetName="vtrack" Property="Background" Value="{DynamicResource Hh.DisabledBg}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Background" Value="{DynamicResource Hh.DisabledBg}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Hh.DisabledText}"/>
+                <Setter Property="Cursor" Value="Arrow"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
     <Style TargetType="Separator">
         <Setter Property="Background" Value="{DynamicResource Hh.Border}"/>

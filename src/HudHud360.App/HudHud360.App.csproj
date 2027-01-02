@@ -33,6 +33,10 @@
     <Resource Include="Themes\Fonts\Tajawal-Regular.ttf" />
     <Resource Include="Themes\Fonts\Tajawal-Medium.ttf" />
     <Resource Include="Themes\Fonts\Tajawal-Bold.ttf" />
+    <!-- Embedded FULL-coverage Arabic fallback (OFL 1.1, same files as HudHud360.Reporting/Fonts):
+         Tajawal above is a subset without Arabic separators/digits; Noto Naskh covers them. -->
+    <Resource Include="Themes\Fonts\NotoNaskhArabic-Regular.ttf" />
+    <Resource Include="Themes\Fonts\NotoNaskhArabic-Bold.ttf" />
     <Resource Include="Assets\logo.png" />
     <Resource Include="Assets\logo-full.png" />
     <Resource Include="Assets\logo-full-dark.png" />

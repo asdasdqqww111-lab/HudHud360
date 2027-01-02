@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Automation;
 using System.Windows.Media;
 using HudHud360.App.Infrastructure;
 using HudHud360.App.Manager;
@@ -27,7 +28,7 @@ internal static class UiKitSmoke
         [
             "Hh.SecondaryButton", "Hh.TextButton", "Hh.SuccessButton", "Hh.WarningButton", "Hh.ToolbarButton",
             "Hh.DropdownButton", "Hh.SplitButton", "Hh.FabButton", "Hh.SegmentButton",
-            "Hh.CardElevated", "Hh.CardAccent", "Hh.CardHover", "Hh.StatCard", "Hh.Chip", "Hh.Badge"
+            "Hh.CardElevated", "Hh.CardAccent", "Hh.CardHover", "Hh.StatCard", "Hh.Chip", "Hh.Badge", "Hh.SliderThumb"
         ];
         foreach (var key in styleKeys)
             Require(Application.Current.TryFindResource(key) is Style, $"UI Kit style '{key}' is missing.");
@@ -77,6 +78,14 @@ internal static class UiKitSmoke
         Require(!HudMotion.ShouldAnimate(true, 0, 160), "Speed 0 must not animate.");
         HudMotion.FadeIn(new Border()); // no-throw headless
 
+        // --- slider template (white-background regression) + Arabic glyph sample ---
+        var sliderStyle = Application.Current.FindResource(typeof(Slider)) as Style;
+        Require(sliderStyle?.Template is not null, "Slider must carry the custom UI Kit template (no default light template).");
+        var slider = new Slider { Minimum = 0, Maximum = 100, Value = 40 };
+        var sample = new TextBlock { Text = "١٢٣٫٤٥ ٪ ١٬٢٥٠ = 6.50$" };
+        sample.Measure(new Size(500, 100));
+        Require(sample.DesiredSize.Width > 0, "Arabic-Indic sample text must measure with the interface font chain.");
+
         // --- form templates on a real panel -------------------------------
         var session = SystemSessions.Acquire(systemId) ?? throw new InvalidOperationException("Smoke system open failed");
         try
@@ -110,6 +119,38 @@ internal static class UiKitSmoke
 
             panel.ApplyTemplate(FormLayoutTemplate.Classic);
             Require(panel.EffectiveTemplate() == FormLayoutTemplate.Classic, "Template override must switch back to Classic.");
+
+            // Tabs: one free-navigation tab per section, no GroupBox chrome.
+            var tabsForm = new FormDef
+            {
+                TableId = t.Id, Name = "تبويبات",
+                LayoutTemplate = FormLayoutTemplate.Tabs,
+                Sections =
+                [
+                    new FormSection { Title = "الأساسي", Columns = 2, Fields = [new FormFieldDef { FieldId = t.Field("Name")!.Id }] },
+                    new FormSection { Title = "المالي", Columns = 2, Fields = [new FormFieldDef { FieldId = t.Field("Price")!.Id }] }
+                ]
+            };
+            var tabsPanel = new RecordFormPanel(session, t, null, tabsForm, null, null, embedded: false, preview: true);
+            var sectionTabs = Visuals<TabControl>(tabsPanel).FirstOrDefault();
+            Require(sectionTabs is not null && sectionTabs.Items.Count == 2, "Tabs template must render one tab per section.");
+            Require(!Visuals<GroupBox>(tabsPanel).Any(), "Tabs template must not wrap sections in GroupBoxes.");
+
+            // Dense + Document build against the same real table.
+            foreach (var templateName in new[] { FormLayoutTemplate.Dense, FormLayoutTemplate.Document })
+            {
+                var f2 = new FormDef { TableId = t.Id, Name = "x", LayoutTemplate = templateName, Sections = tabsForm.Sections };
+                var p2 = new RecordFormPanel(session, t, null, f2, null, null, embedded: false, preview: true);
+                Require(p2.EffectiveTemplate() == templateName, $"{templateName} template must be effective.");
+            }
+
+            // Finance: live summary strip totals the entered Money field (10.50 from defaults).
+            var financeForm = new FormDef { TableId = t.Id, Name = "مالي", LayoutTemplate = FormLayoutTemplate.Finance, Sections = tabsForm.Sections };
+            var financePanel = new RecordFormPanel(session, t, null, financeForm,
+                new Dictionary<string, object?> { ["Price"] = 10.5m }, null, embedded: false, preview: true);
+            var summary = Visuals<TextBlock>(financePanel).FirstOrDefault(x => AutomationProperties.GetName(x) == "finance-summary");
+            Require(summary is not null && summary.Text.Contains("10.50"),
+                $"Finance summary must total the Money default (got '{summary?.Text}').");
         }
         finally
         {

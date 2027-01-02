@@ -50,8 +50,12 @@ public static class Ui
 {
     // The first font contains ONLY command symbols. IDs, translations, and persisted icons remain Unicode.
     private static readonly Uri FontBase = new("pack://application:,,,/");
+    // Fallback chain (root-cause fix for tofu boxes on Arabic digits/separators, v1.5.0):
+    // HudHud Symbols (command glyphs) -> Tajawal (embedded subset: NO ٫/٬ separators, NO extended digits)
+    // -> Noto Naskh Arabic (embedded FULL font: Arabic-Indic digits, ٫ ٬ ٪, extended digits) -> user face
+    // -> system fonts present on every Windows install. WPF falls back per-glyph along this chain.
     public static FontFamily InterfaceFont(string? face = null) => new(FontBase,
-        "./Themes/Symbols/#HudHud Symbols, ./Themes/Fonts/#Tajawal, " + (string.IsNullOrWhiteSpace(face) ? "" : face + ", ") + "Segoe UI, Noto Sans Arabic, Tahoma, Arial");
+        "./Themes/Symbols/#HudHud Symbols, ./Themes/Fonts/#Tajawal, ./Themes/Fonts/#Noto Naskh Arabic, " + (string.IsNullOrWhiteSpace(face) ? "" : face + ", ") + "Segoe UI, Arabic Typesetting, Traditional Arabic, Noto Sans Arabic, Tahoma, Arial");
 
     public static void Debounce(TextBox input, Action action, int delay = 220)
     {

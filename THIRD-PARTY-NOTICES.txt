@@ -307,6 +307,7 @@ ZXing.Net 0.16.11
 Bundled fonts:
 
 Noto Naskh Arabic, Noto Kufi Arabic (Regular, Bold) – Fonts/NotoNaskhArabic-*.ttf, Fonts/NotoKufiArabic-*.ttf
+  HudHud UI Kit (since 1.5.0) also embeds Noto Naskh Arabic (Regular, Bold) in the App as the full-coverage Arabic fallback after the Tajawal subset (Themes/Fonts/NotoNaskhArabic-*.ttf), fixing tofu boxes for Arabic-Indic digits and ٫/٬ separators.
   License: SIL Open Font License 1.1 (see licenses/Noto-Arabic-OFL.txt; also Fonts/OFL-Noto-Arabic.txt)
   Copyright: 2022 The Noto Project Authors (https://github.com/notofonts/arabic)
   Use: embedded in generated PDFs and used for on-screen report rendering; files are unmodified.

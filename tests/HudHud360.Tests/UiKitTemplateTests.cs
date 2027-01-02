@@ -23,6 +23,10 @@ public class UiKitTemplateTests
     [InlineData(FormLayoutTemplate.Wizard)]
     [InlineData(FormLayoutTemplate.CompactEntry)]
     [InlineData(FormLayoutTemplate.QuickEntry)]
+    [InlineData(FormLayoutTemplate.Tabs)]
+    [InlineData(FormLayoutTemplate.Dense)]
+    [InlineData(FormLayoutTemplate.Document)]
+    [InlineData(FormLayoutTemplate.Finance)]
     public void Every_layout_template_round_trips_through_design_json(FormLayoutTemplate template)
     {
         var form = new FormDef

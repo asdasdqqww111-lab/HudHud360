@@ -39,7 +39,8 @@ public sealed class RecordFormPanel : DockPanel
     private IReadOnlyList<string> _focusOrder = [];
     private readonly Dictionary<string, bool> _baseReadOnly = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, FormFieldDef> _formFields = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, GroupBox> _sectionBoxes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, FrameworkElement> _sectionBoxes = new(StringComparer.OrdinalIgnoreCase);
+    private TextBlock? _financeSummary;
     public long? RecordId => _id;
     public TableDef Table => _t;
     public bool IsDirty => _dirty;
@@ -81,6 +82,48 @@ public sealed class RecordFormPanel : DockPanel
         LoadRecord(_id);
     }
 
+    /// <summary>Document-layout section: title with a short gold rule over the fields (record/letter look).</summary>
+    private static Border DocumentSection(string title, UIElement content)
+    {
+        var head = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+        head.Children.Add(Ui.Text(string.IsNullOrWhiteSpace(title) ? "القسم" : title, 16, bold: true));
+        var rule = new Border { Height = 2, Width = 64, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
+        rule.SetResourceReference(Border.BackgroundProperty, "Hh.Primary");
+        head.Children.Add(rule);
+        var body = new StackPanel();
+        body.Children.Add(head);
+        body.Children.Add(content);
+        var card = new Border { Child = body, Margin = new Thickness(6) };
+        card.SetResourceReference(FrameworkElement.StyleProperty, "Hh.Card");
+        return card;
+    }
+
+    /// <summary>Finance-layout totals strip: live sum of the entered Money/Decimal fields (invariant grouping).</summary>
+    private Border BuildFinanceStrip()
+    {
+        _financeSummary = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetName(_financeSummary, "finance-summary");
+        var body = new StackPanel();
+        body.Children.Add(Ui.Text("ملخص مالي", 14, bold: true));
+        body.Children.Add(_financeSummary);
+        var strip = new Border { Child = body, Margin = new Thickness(6) };
+        strip.SetResourceReference(FrameworkElement.StyleProperty, "Hh.CardAccent");
+        RefreshFinanceSummary();
+        return strip;
+    }
+
+    private void RefreshFinanceSummary()
+    {
+        if (_financeSummary is null) return;
+        decimal total = 0;
+        var count = 0;
+        foreach (var ed in _editors.Values)
+            if (ed.Field.Type is FieldType.Money or FieldType.Decimal && Values.TryNumber(ed.Value, out var v)) { total += v; count++; }
+        _financeSummary.Text = count == 0
+            ? "لا توجد قيم مالية مُدخلة بعد"
+            : total.ToString("N2", System.Globalization.CultureInfo.InvariantCulture) + "  •  حقول مالية ممتلئة: " + count;
+    }
+
     /// <summary>Switches an embedded form to another record (or a new one).</summary>
     public void LoadRecord(long? id)
     {
@@ -101,6 +144,7 @@ public sealed class RecordFormPanel : DockPanel
 
     private void Build()
     {
+        _financeSummary = null;
         var canEdit = _id is null ? _s.User.Can(_t.Id, TablePermission.Add) : _s.User.Can(_t.Id, TablePermission.Edit);
         var template = EffectiveTemplate();
         var compact = template == FormLayoutTemplate.CompactEntry || _form?.Density == FormDensity.Compact;
@@ -109,6 +153,12 @@ public sealed class RecordFormPanel : DockPanel
         {
             try { body.Background = bg.StartsWith('#') ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(bg)) : (Brush)FindResource(bg); }
             catch (Exception) { /* an invalid background is ignored, never blocks the form */ }
+        }
+        if (template == FormLayoutTemplate.Document)
+        {
+            // Document layout: a centered reading column like a printed record/letter.
+            body.MaxWidth = 800;
+            body.HorizontalAlignment = HorizontalAlignment.Center;
         }
         if (_messages.Parent is Panel oldPanel) oldPanel.Children.Remove(_messages);
         System.Windows.Automation.AutomationProperties.SetLiveSetting(_messages, System.Windows.Automation.AutomationLiveSetting.Polite);
@@ -123,10 +173,16 @@ public sealed class RecordFormPanel : DockPanel
         var stepPanels = new List<StackPanel>();
         for (var i = 0; i < Math.Max(1, steps.Count); i++) stepPanels.Add(new StackPanel());
         var sectionIndex = -1;
+        var tabSections = new List<TabItem>();
         foreach (var (sec, fields) in layoutList)
         {
             sectionIndex++;
-            var cols = template is FormLayoutTemplate.CompactEntry or FormLayoutTemplate.QuickEntry ? 1 : Math.Clamp(sec.Columns, 1, 4);
+            var cols = template switch
+            {
+                FormLayoutTemplate.Dense => Math.Clamp(sec.Columns + 1, 2, 4),
+                FormLayoutTemplate.CompactEntry or FormLayoutTemplate.QuickEntry or FormLayoutTemplate.Document => 1,
+                _ => Math.Clamp(sec.Columns, 1, 4)
+            };
             var grid = new Grid();
             var spans = new List<int>();
             foreach (var (f, ff) in fields)
@@ -139,6 +195,7 @@ public sealed class RecordFormPanel : DockPanel
                 _baseReadOnly[f.Name] = baseRo;
                 if (ff is not null) _formFields[f.Name] = ff;
                 ed.Changed += () => OnFieldChanged(f);
+                if (template == FormLayoutTemplate.Finance) ed.Changed += RefreshFinanceSummary;
                 var capturedField = f; var capturedDef = ff;
                 ed.Element.PreviewKeyDown += (_, e) => OnEditorKeyDown(e, capturedField, capturedDef);
                 _editors[f.Name] = ed;
@@ -148,8 +205,32 @@ public sealed class RecordFormPanel : DockPanel
                 System.Windows.Automation.AutomationProperties.SetLabeledBy(ed.Element, label);
                 System.Windows.Automation.AutomationProperties.SetIsRequiredForForm(ed.Element, required && !ed.Computed);
                 _labels[f.Name] = label;
-                var cell = new StackPanel { Margin = new Thickness(4, 0, 4, compact ? 1 : 2), Children = { label, ed.Element } };
-                if ((ff?.HelpText ?? f.Settings.HelpText) is { } help) cell.Children.Add(Ui.Text(help, 11, muted: true, wrap: true));
+                FrameworkElement cellCore;
+                if (template == FormLayoutTemplate.Dense)
+                {
+                    // Dense layout: label inline beside the editor — maximum fields per screen for data-heavy tables.
+                    var row = new Grid { Margin = new Thickness(4, 1, 4, 1) };
+                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(112) });
+                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    label.Margin = new Thickness(0, 3, 6, 0);
+                    Grid.SetColumn(label, 0);
+                    Grid.SetColumn(ed.Element, 1);
+                    row.Children.Add(label);
+                    row.Children.Add(ed.Element);
+                    cellCore = row;
+                }
+                else
+                {
+                    cellCore = new StackPanel { Margin = new Thickness(4, 0, 4, compact ? 1 : 2), Children = { label, ed.Element } };
+                }
+                FrameworkElement cell = cellCore;
+                if ((ff?.HelpText ?? f.Settings.HelpText) is { } help)
+                {
+                    var wrap = new StackPanel();
+                    wrap.Children.Add(cellCore);
+                    wrap.Children.Add(Ui.Text(help, 11, muted: true, wrap: true));
+                    cell = wrap;
+                }
                 var span = Math.Clamp(ff?.ColumnSpan ?? (f.Type is FieldType.LongText or FieldType.RichText or FieldType.MultiChoice or FieldType.Signature ? cols : 1), 1, cols);
                 spans.Add(span);
                 grid.Children.Add(cell);
@@ -170,25 +251,51 @@ public sealed class RecordFormPanel : DockPanel
             }
             Arrange(cols);
             grid.SizeChanged += (_, e) => { if (e.WidthChanged) Arrange(AdaptiveFields.Columns(cols, e.NewSize.Width)); };
-            var box = new GroupBox { Header = sec.Title, Content = grid };
-            if (template == FormLayoutTemplate.Cards)
+            var stepIndex = Math.Clamp(autoWizard ? sectionIndex : sec.Step, 0, stepPanels.Count - 1);
+            if (template == FormLayoutTemplate.Tabs)
             {
-                box.Margin = new Thickness(6);
-                box.Padding = new Thickness(12, 8, 12, 12);
-                try { box.Effect = FindResource("Hh.PopupShadow") as System.Windows.Media.Effects.Effect; } catch (Exception) { }
+                // Tabs layout: each section is a free-navigation tab; section visibility rules collapse its TabItem.
+                var tab = new TabItem { Header = string.IsNullOrWhiteSpace(sec.Title) ? "القسم" : sec.Title, Content = grid };
+                tabSections.Add(tab);
+                _sectionBoxes[sec.Id] = tab;
             }
-            _sectionBoxes[sec.Id] = box;
-            stepPanels[Math.Clamp(autoWizard ? sectionIndex : sec.Step, 0, stepPanels.Count - 1)].Children.Add(box);
+            else if (template == FormLayoutTemplate.Cards)
+            {
+                var card = UiKit.SectionCard(sec.Title, grid, null, "Hh.CardElevated");
+                card.Margin = new Thickness(6);
+                _sectionBoxes[sec.Id] = card;
+                stepPanels[stepIndex].Children.Add(card);
+            }
+            else if (template == FormLayoutTemplate.Document)
+            {
+                var doc = DocumentSection(sec.Title, grid);
+                _sectionBoxes[sec.Id] = doc;
+                stepPanels[stepIndex].Children.Add(doc);
+            }
+            else
+            {
+                var box = new GroupBox { Header = sec.Title, Content = grid };
+                _sectionBoxes[sec.Id] = box;
+                stepPanels[stepIndex].Children.Add(box);
+            }
         }
         _focusOrder = FormFocusOrder.Compute(_form ?? EffectiveForm(), _t);
         ApplyTabIndexes();
-        if (steps.Count > 1)
+        if (template == FormLayoutTemplate.Tabs)
+        {
+            var sectionTabs = new TabControl();
+            foreach (var tab in tabSections) sectionTabs.Items.Add(tab);
+            body.Children.Add(sectionTabs);
+        }
+        else if (steps.Count > 1)
         {
             var tabs = new TabControl();
             for (var i = 0; i < steps.Count; i++) tabs.Items.Add(new TabItem { Header = $"{i + 1}. {steps[i]}", Content = stepPanels[i] });
             body.Children.Add(tabs);
         }
         else body.Children.Add(stepPanels[0]);
+
+        if (template == FormLayoutTemplate.Finance) body.Children.Add(BuildFinanceStrip());
 
         if (_id is not null) body.Children.Add(BuildRelatedTabs());
 
@@ -294,6 +401,7 @@ public sealed class RecordFormPanel : DockPanel
             ApplyRules(RuleTrigger.FormLoad);
         }
         finally { _loading = false; }
+        RefreshFinanceSummary();
         _dirty = false;
     }
 
@@ -555,7 +663,11 @@ public sealed class RecordFormWindow : HhWindow, ISystemWindow
             [FormLayoutTemplate.Cards] = "بطاقات حديثة",
             [FormLayoutTemplate.Wizard] = "معالج متعدد الخطوات",
             [FormLayoutTemplate.CompactEntry] = "مدمج",
-            [FormLayoutTemplate.QuickEntry] = "إدخال سريع"
+            [FormLayoutTemplate.QuickEntry] = "إدخال سريع",
+            [FormLayoutTemplate.Tabs] = "تبويبات الأقسام",
+            [FormLayoutTemplate.Dense] = "بيانات كثيفة",
+            [FormLayoutTemplate.Document] = "سجلات ووثائق",
+            [FormLayoutTemplate.Finance] = "عمليات مالية وحسابية"
         };
         var templateBox = new ComboBox
         {

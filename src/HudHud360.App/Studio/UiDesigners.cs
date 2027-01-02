@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using Microsoft.Extensions.DependencyInjection;
 using HudHud360.App.Infrastructure;
 using HudHud360.Core.Common;
 using HudHud360.Domain.Data;
@@ -115,7 +117,7 @@ public sealed class FormsDesigner : IStudioSection
         _formProps.Children.Add(Ui.Row(
             Kit.Row("سلوك Enter", Kit.Combo(_w, "سلوك Enter في النموذج", [(FormEnterBehavior.NextField, "التالي"), (FormEnterBehavior.Stay, "ثابت"), (FormEnterBehavior.Wrap, "يلتف للأول")], () => f.EnterBehavior, v => f.EnterBehavior = v), "لا يحفظ Enter السجل أبداً؛ الحفظ بزر أو Ctrl+S."),
             Kit.Row("الكثافة", Kit.Combo(_w, "كثافة العرض", [(FormDensity.Comfortable, "مريحة"), (FormDensity.Compact, "مدمجة")], () => f.Density, v => f.Density = v))));
-        _formProps.Children.Add(Kit.Row("قالب العرض (UI Kit)", Kit.Combo(_w, "قالب عرض النموذج", [(FormLayoutTemplate.Classic, "كلاسيكي احترافي"), (FormLayoutTemplate.Cards, "بطاقات حديثة"), (FormLayoutTemplate.Wizard, "معالج متعدد الخطوات"), (FormLayoutTemplate.CompactEntry, "مدمج"), (FormLayoutTemplate.QuickEntry, "إدخال سريع")], () => f.LayoutTemplate, v => f.LayoutTemplate = v), "القالب الافتراضي عند التشغيل؛ يمكن للمستخدم تغييره من نافذة الإدخال ويُحفظ اختياره. المعالج يجعل كل قسم خطوة عند خلو خطوات النموذج."));
+        _formProps.Children.Add(Kit.Row("قالب العرض (UI Kit)", Kit.Combo(_w, "قالب عرض النموذج", [(FormLayoutTemplate.Classic, "كلاسيكي احترافي"), (FormLayoutTemplate.Cards, "بطاقات حديثة"), (FormLayoutTemplate.Wizard, "معالج متعدد الخطوات"), (FormLayoutTemplate.CompactEntry, "مدمج"), (FormLayoutTemplate.QuickEntry, "إدخال سريع"), (FormLayoutTemplate.Tabs, "تبويبات الأقسام"), (FormLayoutTemplate.Dense, "بيانات كثيفة"), (FormLayoutTemplate.Document, "سجلات ووثائق"), (FormLayoutTemplate.Finance, "عمليات مالية وحسابية")], () => f.LayoutTemplate, v => f.LayoutTemplate = v), "القالب الافتراضي عند التشغيل؛ يمكن للمستخدم تغييره من نافذة الإدخال ويُحفظ اختياره. المعالج يجعل كل قسم خطوة عند خلو خطوات النموذج."));
         _formProps.Children.Add(Kit.Row("خلفية النموذج", Kit.Text(_w, "خلفية النموذج", () => f.Background, v => f.Background = v, after: Build), "لون #RRGGBB أو اسم مورد سمة مثل Hh.Surface — فارغ = الافتراضي."));
         _formProps.Children.Add(Kit.Row("خطوات المعالج (أسماء مفصولة بفواصل، فارغ = بدون خطوات)", Kit.Text(_w, "خطوات النموذج", () => string.Join("، ", f.Steps), v =>
             f.Steps = (v ?? "").Split([',', '،'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList(), after: Build), "كل قسم يحدد رقم خطوته من خصائصه."));
@@ -346,12 +348,60 @@ public sealed class FormPreviewWindow : HhWindow
     {
         var panel = new RecordFormPanel(s, t, null, f, null, null, embedded: true, preview: true);
         Title = panel.Caption + " — معاينة (لا تحفظ)";
+
+        // §6 preview controls: zoom, background opacity, and display-mode scope.
+        // The mode applies the platform dark/light palette into a scoped ResourceDictionary on the
+        // preview host, so the SAME form renders in the other mode without touching the app theme.
+        var zoom = new ScaleTransform(1, 1);
+        panel.LayoutTransform = zoom;
+        var zoomLabel = Ui.Text("100%", 13, muted: true);
+        var zoomSlider = new Slider { Minimum = 0.5, Maximum = 1.6, Value = 1, Width = 130, VerticalAlignment = VerticalAlignment.Center, ToolTip = "تكبير/تصغير المعاينة" };
+        System.Windows.Automation.AutomationProperties.SetName(zoomSlider, "تكبير المعاينة");
+        zoomSlider.ValueChanged += (_, e) => { zoom.ScaleX = zoom.ScaleY = e.NewValue; zoomLabel.Text = $"{e.NewValue:P0}"; };
+
+        var bgLayer = new Border();
+        bgLayer.SetResourceReference(Border.BackgroundProperty, "Hh.Bg");
+        var opacityLabel = Ui.Text("100%", 13, muted: true);
+        var opacitySlider = new Slider { Minimum = 0.15, Maximum = 1, Value = 1, Width = 130, VerticalAlignment = VerticalAlignment.Center, ToolTip = "عتامة خلفية المعاينة" };
+        System.Windows.Automation.AutomationProperties.SetName(opacitySlider, "عتامة خلفية المعاينة");
+        opacitySlider.ValueChanged += (_, e) => { bgLayer.Opacity = e.NewValue; opacityLabel.Text = $"{e.NewValue:P0}"; };
+
+        var scope = new Border();
+        var modes = new[] { "حسب النظام", "داكن", "فاتح" };
+        var modeBar = HudHud360.App.Infrastructure.UiKit.Segmented(modes, 0, i =>
+        {
+            scope.Resources.Clear();
+            var themes = AppHost.Services.GetService<ThemeService>();
+            if (themes is null) return;
+            if (i == 1) themes.Apply(new ThemeDef(), scope.Resources);
+            else if (i == 2) themes.Apply(ThemeService.PlatformLight(), scope.Resources);
+        });
+        System.Windows.Automation.AutomationProperties.SetName(modeBar, "وضع عرض المعاينة");
+
+        var scroller = new ScrollViewer
+        {
+            Content = panel,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto
+        };
+        var inner = new Grid();
+        inner.Children.Add(bgLayer);
+        inner.Children.Add(scroller);
+        scope.Child = inner;
+
         var dock = new DockPanel();
         var note = Ui.Text("وضع المعاينة داخل المصمم: جرّب الكتابة، التنقل بـ Enter، والحقول الشرطية. أزرار الحفظ معطّلة هنا حتى لا تُكتب بيانات حقيقية أثناء التصميم.", 12, muted: true, wrap: true);
         note.Margin = new Thickness(12, 8, 12, 4);
         DockPanel.SetDock(note, Dock.Top);
         dock.Children.Add(note);
-        dock.Children.Add(panel);
+        var tools = Ui.Row(
+            Ui.Text("تكبير:", 13, muted: true), zoomSlider, zoomLabel,
+            Ui.Text("عتامة الخلفية:", 13, muted: true), opacitySlider, opacityLabel,
+            Ui.Text("الوضع:", 13, muted: true), modeBar);
+        tools.Margin = new Thickness(12, 4, 12, 6);
+        DockPanel.SetDock(tools, Dock.Top);
+        dock.Children.Add(tools);
+        dock.Children.Add(scope);
         Content = dock;
     }
 }

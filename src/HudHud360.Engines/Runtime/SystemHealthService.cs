@@ -201,7 +201,7 @@ public sealed class SystemHealthService
                 ["note"] = "تقرير تشخيص محلي — قياسات فقط، بلا كلمات مرور أو أسرار أو قيم سجلات.",
                 ["cards"] = lines
             };
-            return System.Text.Json.JsonSerializer.Serialize(payload, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+            return global::System.Text.Json.JsonSerializer.Serialize(payload, new global::System.Text.Json.JsonSerializerOptions { WriteIndented = true });
         }
         var sb = new StringBuilder();
         sb.AppendLine($"تقرير تشخيص هدهد 360 — {generatedAt:yyyy/MM/dd HH:mm}");
@@ -213,7 +213,7 @@ public sealed class SystemHealthService
     private static string Sanitize(string text)
     {
         // Defensive: strip anything that looks like a credential token if a probe ever echoes one.
-        return System.Text.RegularExpressions.Regex.Replace(text, @"(?i)(password|passwd|secret|token|api[_-]?key)\s*[:=]\s*\S+", "$1: [محجوب]");
+        return global::System.Text.RegularExpressions.Regex.Replace(text, @"(?i)(password|passwd|secret|token|api[_-]?key)\s*[:=]\s*\S+", "$1: [محجوب]");
     }
 
     public static string FormatMB(long bytes) => $"{bytes / 1024.0 / 1024.0:F1} MB";

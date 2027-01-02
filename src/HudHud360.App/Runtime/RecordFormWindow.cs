@@ -484,8 +484,10 @@ public sealed class RecordFormPanel : DockPanel, IDraftableForm
         {
             Dictionary<string, object?> values;
             if (_id is { } id)
+            {
                 values = _s.Sys.Records.Get(_s.User, _t, id) ?? throw new Core.Common.HudHudException(Core.Common.ErrorCategory.NotFound, "السجل غير موجود أو لا تملك صلاحية عرضه.");
                 _loadedVersion = values.TryGetValue(SystemColumns.Version, out var ver) && ver is not null ? Convert.ToInt64(ver) : null;
+            }
             else
             {
                 values = _s.Sys.Records.Defaults(_s.User, _t);

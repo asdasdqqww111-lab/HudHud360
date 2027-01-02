@@ -1,4 +1,6 @@
 using HudHud360.Core.Common;
+using HudHud360.Data.Records;
+using HudHud360.Engines.Records;
 using HudHud360.Domain.Data;
 using HudHud360.Domain.Platform;
 using HudHud360.Engines.Design;
@@ -153,7 +155,7 @@ public class Phase4EnterpriseTests : IDisposable
         foreach (var title in legacy)
             Assert.Single(routes, r => r.RouteId == title);
         Assert.Equal(4, StudioNavModel.Groups.Count(g => !g.DeveloperOnly));
-        Assert.Single(StudioNavModel.Groups.Where(g => g.DeveloperOnly));
+        Assert.Single(StudioNavModel.Groups, g => g.DeveloperOnly);
         Assert.Equal(StudioNavModel.AiRouteId, StudioNavModel.AiRoute.RouteId);
         Assert.Contains(routes, r => r.RouteId == StudioNavModel.AuditRouteId);
         // No duplicate route ids anywhere.
@@ -305,7 +307,7 @@ public class Phase4EnterpriseTests : IDisposable
         Assert.Equal(PerfVerdict.OverBudget, perf.Record("startup", 3200).Verdict);
         Assert.Equal(PerfVerdict.OverBudget, perf.Record("form-open", 400).Verdict);
         Assert.Equal(PerfVerdict.WithinBudget, perf.Record("table-open", 240).Verdict);
-        Assert.Single(perf.OverBudget().Where(s => s.Name == "form-open"));
+        Assert.Single(perf.OverBudget(), s => s.Name == "form-open");
 
         Assert.True(IdleLockPolicy.IsAllowed(15));
         Assert.False(IdleLockPolicy.IsAllowed(7));

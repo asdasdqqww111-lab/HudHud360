@@ -34,7 +34,11 @@ public sealed class SandboxService
         if (!string.IsNullOrEmpty(productionDbPath) && File.Exists(productionDbPath))
         {
             copiedDb = Path.Combine(folder, "System-readonly-copy.db");
-            File.Copy(productionDbPath, copiedDb);
+            // Shared-read copy: the production DB is usually open by the running app (SQLite),
+            // so a plain File.Copy can fail with a sharing violation on Windows.
+            using (var src = new FileStream(productionDbPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (var dst = new FileStream(copiedDb, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                src.CopyTo(dst);
             dbSha = ArchiveTools.FileHash(copiedDb);
         }
         var manifest = new

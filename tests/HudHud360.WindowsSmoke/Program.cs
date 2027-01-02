@@ -173,7 +173,7 @@ internal static class Program
                 Visit<DataDesigner>(); Visit<FormsDesigner>(); Visit<ScreenDesigner>(); Visit<NavigationDesigner>();
                 Visit<ThemeDesigner>(); Visit<RulesDesigner>(); Visit<WorkflowsDesigner>(); Visit<BlockStudio>();
                 Visit<ReportsDesigner>(); Visit<QueriesDesigner>(); Visit<DashboardsDesigner>(); Visit<SecurityDesigner>();
-                Visit<RelationshipStudio>(); Visit<VersionsDesigner>(); Visit<SettingsDesigner>(); Visit<SmartBuilder>();
+                Visit<RelationshipStudio>(); Visit<VersionsDesigner>(); Visit<SettingsDesigner>(); Visit<SmartBuilder>(); Visit<AuditViewerSection>();
                 Visit<BlockDebugger>(); Visit<UnifiedDesignEnvironment>(); Visit<ComplexOperationsStudio>();
             }
             theme.ApplyPlatform(true); window.Width = 1440; Pump();

@@ -96,7 +96,7 @@ public class Phase3StudioTrustTests : IDisposable
 
         ws.CloseRequested += _ => { };
         ((FakeDoc)dirty).Discard();
-        Assert.Equal(1, ws.CloseAll());                 // keep closes; pinned survives close-all
+        Assert.Equal(2, ws.CloseAll());                 // keep + discarded-dirty close; pinned survives close-all
         Assert.Single(ws.OpenTabs);
         Assert.Same(pinned, ws.ActiveTab);
     }

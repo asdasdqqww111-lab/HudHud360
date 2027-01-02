@@ -201,10 +201,10 @@ public sealed class SystemHealthService
                 ["note"] = "تقرير تشخيص محلي — قياسات فقط، بلا كلمات مرور أو أسرار أو قيم سجلات.",
                 ["cards"] = lines
             };
-            return global::System.Text.Json.JsonSerializer.Serialize(payload, new global::System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+            return global::System.Text.Json.JsonSerializer.Serialize(payload, new global::System.Text.Json.JsonSerializerOptions { WriteIndented = true, Encoder = global::System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
         }
         var sb = new StringBuilder();
-        sb.AppendLine($"تقرير تشخيص هدهد 360 — {generatedAt:yyyy/MM/dd HH:mm}");
+        sb.AppendLine($"تقرير تشخيص هدهد ٣٦٠ — {generatedAt:yyyy/MM/dd HH:mm}");
         sb.AppendLine("قياسات محلية فقط — بلا كلمات مرور أو أسرار أو قيم سجلات.");
         foreach (var c in cards) sb.AppendLine($"[{c.StatusAr}] {c.TitleAr}: {Sanitize(c.DetailAr)}");
         return sb.ToString();

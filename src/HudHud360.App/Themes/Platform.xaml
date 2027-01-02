@@ -316,6 +316,23 @@
     <!-- Semantic button family (single DesignTokens button layer: Primary/Secondary/Ghost/Danger(+Ghost)). The
          Hh.* aliases above remain the implementation; these keys are the public contract for new and migrated UI. -->
     <Style x:Key="Hud.Btn.Primary" TargetType="Button" BasedOn="{StaticResource Hh.PrimaryButton}"/>
+    <Style x:Key="Hh.SecondaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Hh.InputBorder}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hh.Text}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Hh.Hover}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Hh.Primary}"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Foreground" Value="{DynamicResource Hh.DisabledText}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Hh.Border}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <!-- Hh.SecondaryButton is defined before its Hud.Btn.Secondary alias (defined-before-use) -->
     <Style x:Key="Hud.Btn.Secondary" TargetType="Button" BasedOn="{StaticResource Hh.SecondaryButton}"/>
     <Style x:Key="Hud.Btn.Ghost" TargetType="Button" BasedOn="{StaticResource Hh.GhostButton}"/>
     <Style x:Key="Hud.Btn.Danger" TargetType="Button" BasedOn="{StaticResource Hh.DangerButton}"/>
@@ -1909,22 +1926,6 @@
 
     <!-- ===================================================================== HudHud UI Kit (v1.4) -->
     <!-- Secondary: transparent fill with a visible border (WPF-UI "Secondary" appearance on our tokens). -->
-    <Style x:Key="Hh.SecondaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource Hh.InputBorder}"/>
-        <Setter Property="Foreground" Value="{DynamicResource Hh.Text}"/>
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource Hh.Hover}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource Hh.Primary}"/>
-            </Trigger>
-            <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Background" Value="Transparent"/>
-                <Setter Property="Foreground" Value="{DynamicResource Hh.DisabledText}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource Hh.Border}"/>
-            </Trigger>
-        </Style.Triggers>
-    </Style>
     <!-- Text: borderless accent text action. -->
     <Style x:Key="Hh.TextButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Background" Value="Transparent"/>

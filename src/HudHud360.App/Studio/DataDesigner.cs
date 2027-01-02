@@ -21,7 +21,7 @@ public sealed partial class DataDesigner : IStudioSection
     private readonly StackPanel _relations = new();
     private readonly StackPanel _indexes = new();
     private string? _tableId, _fieldId;
-    public string Title => "البيانات"; public string Icon => "🗄";
+    public string Title => "البيانات"; public string Icon => "database";
     public FrameworkElement View { get; }
 
     public DataDesigner(StudioWindow w)

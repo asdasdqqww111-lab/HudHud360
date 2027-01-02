@@ -281,6 +281,8 @@
                             <TextBlock Text="{Binding BackupTrustText}" Style="{StaticResource Hh.MutedText}" TextWrapping="Wrap"/>
                             <TextBlock Text="{Binding BackupTrustWarning}" Foreground="{DynamicResource Hh.Warning}" TextWrapping="Wrap"/>
                             <TextBlock Text="{Binding ExternalBackupFolderText}" Style="{StaticResource Hh.MutedText}" TextWrapping="Wrap"/>
+                            <CheckBox Content="حماية النسخة بكلمة مرور (تشفير AES-256-GCM)" IsChecked="{Binding EncryptBackups}" Margin="0,6,0,0"/>
+                            <TextBlock Text="تحذير: تُشفَّر النسخة بالكامل ولا تُحفظ كلمة المرور في البرنامج — فقدانها يعني تعذّر استعادة هذه النسخة إطلاقاً." Foreground="{DynamicResource Hh.Warning}" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Border>
                     <WrapPanel DockPanel.Dock="Top">

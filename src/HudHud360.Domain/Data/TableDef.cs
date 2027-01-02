@@ -17,6 +17,8 @@ public sealed class TableDef
     // Optional design metadata only; does not change the physical table.
     public double? DiagramX { get; set; }
     public double? DiagramY { get; set; }
+    /// <summary>ERD card expanded state (Phase 4 EntityCard persistence; view-only, additive).</summary>
+    public bool DiagramExpanded { get; set; }
     public Logic.OperationBinding? BeforeSaveValidation { get; set; }
 
     public FieldDef? Field(string idOrName) =>

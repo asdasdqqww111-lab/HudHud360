@@ -19,7 +19,7 @@ public sealed class ReportsDesigner : IStudioSection
     private readonly StackPanel _editor = new();
     private readonly StackPanel _inspector = new();
     private string? _reportId; private int _col = -1;
-    public string Title => "التقارير"; public string Icon => "📄";
+    public string Title => "التقارير"; public string Icon => "file-text";
     public FrameworkElement View { get; }
 
     public ReportsDesigner(StudioWindow w)
@@ -267,7 +267,7 @@ public sealed class DashboardsDesigner : IStudioSection
     private readonly ListBox _list;
     private readonly StackPanel _body = new();
     private string? _id;
-    public string Title => "لوحات المعلومات"; public string Icon => "📊";
+    public string Title => "لوحات المعلومات"; public string Icon => "chart-bar";
     public FrameworkElement View { get; }
 
     public DashboardsDesigner(StudioWindow w)

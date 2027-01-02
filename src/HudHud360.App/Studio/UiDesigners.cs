@@ -23,7 +23,7 @@ public sealed class FormsDesigner : IStudioSection
     private readonly TreeView _layout = new() { MinHeight = 260 };
     private readonly StackPanel _inspector = new();
     private string? _formId; private object? _selected; // FormSection or FormFieldDef
-    public string Title => "النماذج"; public string Icon => "🧾";
+    public string Title => "النماذج"; public string Icon => "forms";
     public FrameworkElement View { get; }
 
     public FormsDesigner(StudioWindow w)
@@ -415,7 +415,7 @@ public sealed class NavigationDesigner : IStudioSection
     private readonly StackPanel _inspector = new();
     private readonly StackPanel _settings = new();
     private string? _itemId;
-    public string Title => "التنقل"; public string Icon => "☰";
+    public string Title => "التنقل"; public string Icon => "menu-2";
     public FrameworkElement View { get; }
 
     public NavigationDesigner(StudioWindow w)
@@ -593,7 +593,7 @@ public sealed class ThemeDesigner : IStudioSection
     private readonly StudioWindow _w;
     private readonly StackPanel _editor = new();
     private readonly Border _preview = new() { Padding = new Thickness(16), Margin = new Thickness(6) };
-    public string Title => "الثيم والهوية"; public string Icon => "🎨";
+    public string Title => "الثيم والهوية"; public string Icon => "palette";
     public FrameworkElement View { get; }
 
     public static IReadOnlyList<ThemeDef> Presets { get; } =

@@ -73,14 +73,15 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
         _savedJson = Json.Serialize(Design, false);
         Title = $"الاستوديو — {session.Sys.Context.Info.Name} — {Brand.Name}";
 
-        _saveBtn = Ui.Btn("💾 حفظ وتطبيق", Save, "Hh.PrimaryButton", "حفظ التصميم وتطبيق التغييرات على قاعدة البيانات (Ctrl+S)");
-        _undoBtn = Ui.Btn("↶ تراجع", Undo, tooltip: "Ctrl+Z");
+        _saveBtn = Ui.Btn("حفظ وتطبيق", Save, "Hh.PrimaryButton", "حفظ التصميم وتطبيق التغييرات على قاعدة البيانات (Ctrl+S)");
+        _undoBtn = Ui.Btn("تراجع", Undo, tooltip: "التراجع (Ctrl+Z)");
         _undoMenuBtn = Ui.Btn("▾", ShowUndoHistory, tooltip: "سجل خطوات التراجع — آخر 10 خطوات للقفز المباشر إلى أي نقطة");
-        _redoBtn = Ui.Btn("↷ إعادة", Redo, tooltip: "Ctrl+Y");
+        _redoBtn = Ui.Btn("إعادة", Redo, tooltip: "إعادة التقديم (Ctrl+Y)");
         var run = Ui.Btn("▶ تشغيل", OpenRuntime, tooltip: "فتح بيئة التشغيل (التصميم المحفوظ)");
         Grid? body = null;
-        var navToggle = Ui.Btn("☰", () => { if (body is not null) Infrastructure.Layout.LayoutKit.ToggleSide(body); }, tooltip: "إخفاء/إظهار قائمة الأقسام (Ctrl+B)");
-        var layouts = Ui.Btn("🗂 التخطيطات", () => Infrastructure.Layout.LayoutManagerDialog.Show(LayoutScope), tooltip: "حفظ تخطيطات اللوحات وتبديلها واستيرادها وتصديرها وإعادة تعيينها");
+        var navToggle = Ui.Btn("", () => { if (body is not null) Infrastructure.Layout.LayoutKit.ToggleSide(body); }, tooltip: "إخفاء/إظهار قائمة الأقسام (Ctrl+B)");
+        navToggle.Content = new HudIcon { IconKey = "menu-2", IconSize = 18 };
+        var layouts = Ui.Btn("التخطيطات", () => Infrastructure.Layout.LayoutManagerDialog.Show(LayoutScope), tooltip: "حفظ تخطيطات اللوحات وتبديلها واستيرادها وتصديرها وإعادة تعيينها");
         AutomationProperties.SetName(navToggle, "إظهار أو إخفاء الأقسام");
         Kit.LiveStatus(_status);
         var history=new List<ListBoxItem>(); int cursor=-1; bool traveling=false;
@@ -93,7 +94,7 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
             try{_filter.Clear();cursor=next;_nav.SelectedItem=history[next];_nav.ScrollIntoView(history[next]);}
             finally{traveling=false;}
         }
-        var diagnose = Ui.Btn("🛡 مركز الثقة", () => new SystemHealthWindow(this).ShowDialog(), "Hh.SecondaryButton", "مركز الثقة والسلامة: فحوص محلية بقيم حقيقية — قاعدة البيانات والعلاقات والتخزين والخطوط، دون أي اتصال خارجي");
+        var diagnose = Ui.Btn("مركز الثقة", () => new SystemHealthWindow(this).ShowDialog(), "Hh.SecondaryButton", "مركز الثقة والسلامة: فحوص محلية بقيم حقيقية — قاعدة البيانات والعلاقات والتخزين والخطوط، دون أي اتصال خارجي");
         var bar = Kit.Tools(navToggle,back,forward, _saveBtn, _undoBtn, _undoMenuBtn, _redoBtn, run, layouts, diagnose, _status);
         bar.Margin = new Thickness(10, 8, 10, 8);
         var barBorder = new Border { Child = bar, BorderThickness = new Thickness(0, 0, 0, 1) };
@@ -421,7 +422,7 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
         _undoBtn.ToolTip = canUndo ? $"تراجع عن: {UndoRedo.PeekUndoLatest()?.DescriptionAr} (Ctrl+Z)" : "لا يوجد ما يمكن التراجع عنه (Ctrl+Z)";
         _redoBtn.ToolTip = canRedo ? $"إعادة: {UndoRedo.PeekRedoLatest()?.DescriptionAr} (Ctrl+Y)" : "لا يوجد ما يمكن إعادته (Ctrl+Y)";
         var dirty = IsDirty;
-        _saveBtn.Content = dirty ? "💾 حفظ وتطبيق •" : "💾 حفظ وتطبيق";
+        _saveBtn.Content = dirty ? "حفظ وتطبيق •" : "حفظ وتطبيق";
         {
             try
             {
@@ -490,7 +491,7 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
         body.Children.Add(Ui.Text(plan.Summary, 13, wrap: true));
         if (plan.Warnings.Count > 0)
         {
-            var warn = Ui.Text("⚠ " + string.Join("\n⚠ ", plan.Warnings), 13, wrap: true);
+            var warn = Ui.Text("تنبيه: " + string.Join("\nتنبيه: ", plan.Warnings), 13, wrap: true);
             warn.SetResourceReference(TextBlock.ForegroundProperty, "Hh.PrimaryText");
             body.Children.Add(warn);
         }
@@ -637,7 +638,7 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
         othersItem.Click += (_, _) => { _workspace.CloseOthers(doc); AfterStudioTabsClosed(); };
         var allItem = new MenuItem { Header = "إغلاق كل التبويبات غير المثبتة" };
         allItem.Click += (_, _) => { _workspace.CloseAll(); AfterStudioTabsClosed(); };
-        var pinItem = new MenuItem { Header = _workspace.IsPinned(doc) ? "إلغاء تثبيت التبويب" : "تثبيت التبويب 📌" };
+        var pinItem = new MenuItem { Header = _workspace.IsPinned(doc) ? "إلغاء تثبيت التبويب" : "تثبيت التبويب" };
         pinItem.Click += (_, _) => { _workspace.SetPinned(doc, !_workspace.IsPinned(doc)); RefreshTabStrip(); };
         menu.Items.Add(closeItem);
         menu.Items.Add(othersItem);
@@ -678,7 +679,8 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
                 var pinIcon = new HudIcon { IconKey = "star", IconSize = 12, Margin = new Thickness(0, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center };
                 pinIcon.SetResourceReference(Control.ForegroundProperty, "Hh.Primary");
                 panel.Children.Add(pinIcon);
-            var close = Ui.Btn("✕", () => TryCloseStudioDocument(doc), tooltip: "إغلاق التبويب (Ctrl+W)");
+            var close = Ui.Btn("", () => TryCloseStudioDocument(doc), tooltip: "إغلاق التبويب (Ctrl+W)");
+            close.Content = new HudIcon { IconKey = "x", IconSize = 13 };
             close.Padding = new Thickness(4, 0, 4, 0);
             panel.Children.Add(close);
             var chip = new Border

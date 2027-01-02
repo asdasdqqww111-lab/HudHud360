@@ -89,7 +89,7 @@ public sealed class QueriesDesigner : IStudioSection
     }
 
     public string Title => "الاستعلامات";
-    public string Icon => "🔗";
+    public string Icon => "search";
     public FrameworkElement View { get; }
 
     public QueriesDesigner(StudioWindow w)

@@ -29,7 +29,7 @@ public sealed class BlockDebugger : IStudioSection
     private int _revision;
     private readonly Button _run;
 
-    public string Title => "تصحيح الكتل"; public string Icon => "🐛";
+    public string Title => "تصحيح الكتل"; public string Icon => "alert-triangle";
     public FrameworkElement View { get; }
 
     public BlockDebugger(StudioWindow w)

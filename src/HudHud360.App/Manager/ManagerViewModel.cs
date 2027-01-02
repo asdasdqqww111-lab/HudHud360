@@ -510,12 +510,16 @@ public sealed partial class ManagerViewModel : ObservableObject
         }, "استيراد حزمة");
     }
 
-    [RelayCommand]
+    /// <summary>Phase 4 §4.1: encrypt backups with a user password (AES-256-GCM v2). The password is never stored.</summary>
+    [ObservableProperty] private bool _encryptBackups;
+
     private void BackupNow(SystemCardViewModel? s)
     {
         if (s is null) return;
-        var encrypt = Ui.Confirm("هل تريد تشفير النسخة الاحتياطية بكلمة مرور؟", "نسخ احتياطي", yes: "تشفير", no: "بدون تشفير");
-        string? pw = encrypt ? Ui.PromptPassword("كلمة مرور النسخة", "كلمة المرور:", true, 6) : null;
+        var encrypt = EncryptBackups
+            ? Ui.Confirm("سيتم تشفير النسخة الاحتياطية كاملة بكلمة مرور (AES-256-GCM).\n\nتحذير: لا تُحفظ كلمة المرور في البرنامج — فقدانها يعني تعذّر استعادة هذه النسخة إطلاقاً. متابعة؟", "حماية النسخة بكلمة مرور", yes: "تشفير وحفظ", no: "إلغاء")
+            : Ui.Confirm("هل تريد تشفير النسخة الاحتياطية بكلمة مرور؟", "نسخ احتياطي", yes: "تشفير", no: "بدون تشفير");
+        string? pw = encrypt ? Ui.PromptPassword("كلمة مرور النسخة", "كلمة المرور (لن تُحفظ أبداً — احفظها في مكان آمن):", true, 6) : null;
         if (encrypt && pw is null) return;
         var note = Ui.Prompt("ملاحظة", "ملاحظة اختيارية على النسخة:", "");
         _ = RunBusy(() => P.Backup(AppHost.S, s.Id, "manual", pw, _externalBackupFolder, note: note), b => { RefreshSystems(); RefreshSection(); Ui.Info($"تم إنشاء النسخة الاحتياطية والتحقق منها ({b.VerifiedStatus}).\n{b.Path}"); }, "نسخ احتياطي");

@@ -32,7 +32,7 @@ public sealed class RelationshipStudio : IStudioSection
     private readonly Dictionary<System.Windows.Shapes.Polyline, (string From, string To)> _edgeEnds = [];
     private Dictionary<string, ErdLayout.TablePosition> _pos = new(StringComparer.Ordinal);
 
-    public string Title => "استوديو العلاقات"; public string Icon => "⇄";
+    public string Title => "استوديو العلاقات"; public string Icon => "layout-grid";
     public FrameworkElement View { get; }
 
     public RelationshipStudio(StudioWindow w)
@@ -157,17 +157,28 @@ public sealed class RelationshipStudio : IStudioSection
         }
         foreach (var p in _pos.Values)
         {
-            var card = new Border
+            // Phase 4: unified EntityCard (3px kind stripe, AR + mono code name, field-count chip,
+            // PK/FK field rows, persisted expand/collapse via TableDef.DiagramExpanded).
+            var card = new EntityCard
             {
-                Width = p.Width, Height = p.Height,
-                CornerRadius = new CornerRadius(8),
-                ClipToBounds = true,
-                BorderThickness = new Thickness(1.2),
+                Width = p.Width,
                 Tag = p.Table.Id, Cursor = Cursors.Hand,
-                ToolTip = $"{p.Table.DisplayName} ({p.Table.Name}) | {p.Table.Fields.Count} حقل"
+                ToolTip = $"{p.Table.DisplayName} ({p.Table.Name}) | {p.Table.Fields.Count} حقل",
+                TableTitle = p.Table.DisplayName,
+                CodeName = p.Table.Name,
+                FieldCountText = $"{p.Table.Fields.Count} حقل",
+                AccentToken = p.Table.IsJunction ? "Hh.Accent" : "Hh.Primary",
+                IsExpanded = p.Table.DiagramExpanded,
+                CollapsedCount = 5
             };
-            card.SetResourceReference(Border.BackgroundProperty,"Hh.Surface");
-            card.SetResourceReference(Border.BorderBrushProperty,"Hh.InputBorder");
+            var fieldRows = new List<EntityFieldRow> { new("id — المعرّف", "رقم تلقائي", true, false) };
+            fieldRows.AddRange(p.Table.OrderedFields.Select(f => new EntityFieldRow(
+                string.IsNullOrWhiteSpace(f.DisplayName) ? f.Name : f.DisplayName,
+                FieldTypeInfo.ArabicNames.TryGetValue(f.Type, out var ar) ? ar : f.Type.ToString(),
+                false,
+                f.Type == FieldType.Relation)));
+            card.SetFields(fieldRows);
+            card.ExpandedToggled += (_, expanded) => _w.Change(expanded ? "توسيع بطاقة الجدول" : "طي بطاقة الجدول", () => p.Table.DiagramExpanded = expanded);
             Canvas.SetLeft(card,p.X); Canvas.SetTop(card,p.Y);
             Point origin = default;
             card.MouseLeftButtonDown += (_, e) => { SelectTable(p.Table.Id); origin=e.GetPosition(_canvas); card.CaptureMouse(); e.Handled=true; };
@@ -183,9 +194,7 @@ public sealed class RelationshipStudio : IStudioSection
                 Ui.Run(() => { _w.Change("تحريك جدول", () => { p.Table.DiagramX=x; p.Table.DiagramY=y; }); Redraw(); });
             };
             card.LostMouseCapture += (_,_) => { Canvas.SetLeft(card,p.X); Canvas.SetTop(card,p.Y); };
-            var tb = Ui.Text($"{p.Table.Icon ?? "▦"}  {p.Table}", 14, bold:true); tb.TextWrapping=TextWrapping.Wrap; tb.Margin=new Thickness(8,8,8,2);
-            var sub = Ui.Text($"{p.Table.Fields.Count} حقل | {HudHudFormatService.Isolate(p.Table.Name)}",12,muted:true); sub.TextWrapping=TextWrapping.Wrap; sub.Margin=new Thickness(8,0,8,4);
-            card.Child = Kit.Scroll(Ui.Col(tb, sub));
+            // (card content is the EntityCard itself — title/code/fields/toggle built-in)
             _canvas.Children.Add(card);
         }
     }

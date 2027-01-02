@@ -23,7 +23,7 @@ public sealed class SecurityDesigner : IStudioSection
     private readonly StackPanel _roleEditor = new();
     private readonly ContentControl _loginLog = new(), _audit = new();
     private RoleDef? _editing; private bool _roleDirty;
-    public string Title => "المستخدمون والصلاحيات"; public string Icon => "🔐";
+    public string Title => "المستخدمون والصلاحيات"; public string Icon => "users";
     public FrameworkElement View { get; }
 
     public SecurityDesigner(StudioWindow w)
@@ -394,7 +394,7 @@ public sealed class VersionsDesigner : IStudioSection
     private readonly StackPanel _detail = new();
     private readonly Border _sandboxBanner;
     private Engines.Platform.SandboxRun? _sandboxRun;
-    public string Title => "الإصدارات"; public string Icon => "🕘";
+    public string Title => "الإصدارات"; public string Icon => "clock";
     public FrameworkElement View { get; }
 
     public VersionsDesigner(StudioWindow w)
@@ -549,7 +549,7 @@ public sealed class VersionsDesigner : IStudioSection
 public sealed class SettingsDesigner(StudioWindow w) : IStudioSection
 {
     private readonly StackPanel _body = new() { MaxWidth = 820, HorizontalAlignment = HorizontalAlignment.Right };
-    public string Title => "إعدادات النظام"; public string Icon => "⚙";
+    public string Title => "إعدادات النظام"; public string Icon => "settings";
     public FrameworkElement View => _view ??= Kit.Panel(Kit.Scroll(_body));
     private FrameworkElement? _view;
 
@@ -631,7 +631,7 @@ public sealed class SmartBuilder : IStudioSection
     private readonly StackPanel _preview = new();
     private readonly CheckBox _scaffold = new() { Content = "إنشاء نماذج وشاشات وتقارير وقائمة تنقل للجداول الجديدة", IsChecked = true, Margin = new Thickness(0, 6, 0, 6) };
     private SmartProposal? _proposal;
-    public string Title => "المساعد الذكي"; public string Icon => "✨";
+    public string Title => "المساعد الذكي"; public string Icon => "wand";
     public FrameworkElement View { get; }
 
     public SmartBuilder(StudioWindow w)

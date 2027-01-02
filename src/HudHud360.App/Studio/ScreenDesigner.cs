@@ -33,7 +33,7 @@ public sealed partial class ScreenDesigner : IStudioSection
     private bool _smart = true;
     private static string? _clipboard;
     private List<(double X, double Y, bool Horz)> _guides = [];
-    public string Title => "الشاشات"; public string Icon => "🖥";
+    public string Title => "الشاشات"; public string Icon => "layout-dashboard";
     public FrameworkElement View { get; }
 
     public ScreenDesigner(StudioWindow w)

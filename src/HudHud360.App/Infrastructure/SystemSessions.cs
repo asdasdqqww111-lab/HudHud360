@@ -48,6 +48,9 @@ public static class SystemSessions
 
     public static bool IsOpen(string systemId) => Open.ContainsKey(systemId);
 
+    /// <summary>Sessions currently held open (idle-lock host enumerates these; snapshot copy).</summary>
+    public static IReadOnlyList<SystemSession> ActiveSessions() => Open.Values.ToList();
+
     /// <summary>
     /// Opens the system for the signed-in platform account and attaches the window. The platform checks the assignment
     /// (administrators: every system) and issues the in-system session with exactly the assigned roles — there is no second,

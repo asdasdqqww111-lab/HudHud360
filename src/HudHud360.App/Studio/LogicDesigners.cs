@@ -73,7 +73,7 @@ public sealed class RulesDesigner : IStudioSection
     private readonly StackPanel _test = new();
     private readonly Dictionary<string, string> _sample = [];
     private string? _ruleId;
-    public string Title => "القواعد"; public string Icon => "⚖";
+    public string Title => "القواعد"; public string Icon => "pencil";
     public FrameworkElement View { get; }
 
     public RulesDesigner(StudioWindow w)
@@ -272,7 +272,7 @@ public sealed partial class WorkflowsDesigner : IStudioSection
     private readonly StackPanel _side = new();
     private readonly Dictionary<string, string> _sample = [];
     private string? _wfId, _stepId;
-    public string Title => "سير العمل"; public string Icon => "🔀";
+    public string Title => "سير العمل"; public string Icon => "activity";
     public FrameworkElement View { get; }
 
     public WorkflowsDesigner(StudioWindow w)

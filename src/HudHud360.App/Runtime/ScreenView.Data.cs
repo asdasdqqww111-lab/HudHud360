@@ -291,20 +291,17 @@ public sealed partial class ScreenView
     private FrameworkElement CreateKpi(ComponentDef c)
     {
         var t = RequireTable(c);
-        var title = Ui.Text(c.Text ?? $"عدد {t.DisplayName}", 13, muted: true);
-        var value = Ui.Text("—", 28, bold: true);
-        value.SetResourceReference(TextBlock.ForegroundProperty, "Hh.PrimaryText");
-        var delta = Ui.Text("", 12, muted: true);
-        var icon = Ui.Text(c.Prop(PropKeys.Icon) ?? t.Icon ?? "📈", 26);
-        icon.VerticalAlignment = VerticalAlignment.Center;
-        var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { title, value, delta } };
-        var dp = new DockPanel { Margin = new Thickness(12, 8, 12, 8) };
-        DockPanel.SetDock(icon, Dock.Left); dp.Children.Add(icon); dp.Children.Add(stack);
+        // Phase 4: unified KpiCard (semantic icon badge, tabular value, comparison line, source chip).
         var hasClick = c.Events.TryGetValue("Click", out var clickSteps) && clickSteps.Count > 0;
-        var card = new Border { Child = new ScrollViewer { Content = dp, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, Cursor = hasClick ? Cursors.Hand : null };
-        card.SetResourceReference(Border.CornerRadiusProperty, "Hh.CardRadius");
-        card.SetResourceReference(Border.BackgroundProperty, "Hh.Surface");
+        var card = new HudHud360.App.Infrastructure.KpiCard
+        {
+            TitleText = c.Text ?? $"عدد {t.DisplayName}",
+            ValueText = "—",
+            IconKey = "chart-bar",
+            AccentToken = "Hh.Primary",
+            SourceText = $"المصدر: {t.DisplayName}",
+            Cursor = hasClick ? Cursors.Hand : null
+        };
         var valueField = c.Prop(PropKeys.ValueFieldId) is { } vf ? t.Field(vf) : null;
         ConditionNode? userFilter = null;
         string Format(decimal v) => c.Prop(PropKeys.Format) is { } fmt ? v.ToString(fmt, CultureInfo.InvariantCulture)
@@ -314,7 +311,7 @@ public sealed partial class ScreenView
             Ui.Run(() =>
             {
                 var agg = Agg(c);
-                value.Text = "—"; delta.Text = "";
+                card.ValueText = "—"; card.DeltaText = "";
                 decimal Get(ConditionNode? f) => _s.Sys.Records.Kpi(_s.User, t, agg, valueField?.Name, f, c.KpiOperation);
                 var baseFilter = Combine(c, userFilter);
                 if (c.PropBool(PropKeys.ComparePrevious))
@@ -328,11 +325,12 @@ public sealed partial class ScreenView
                     ConditionNode With(ConditionNode r) => baseFilter is null ? r : ConditionNode.All(baseFilter, r);
                     var cur = Get(With(Range(curStart, curEnd)));
                     var prev = Get(With(Range(prevStart, curStart)));
-                    value.Text = Format(cur);
+                    card.ValueText = Format(cur);
                     var pct = prev == 0 ? (decimal?)null : (cur - prev) / Math.Abs(prev) * 100;
-                    delta.Text = $"{PeriodName(periodKey)} • " + (pct is null ? $"الفترة السابقة: {Format(prev)}" : $"{(pct >= 0 ? "▲" : "▼")} {Math.Abs(pct.Value):0.#}% عن السابقة ({Format(prev)})");
+                    card.DeltaNegative = pct is not null && pct < 0;
+                    card.DeltaText = $"{PeriodName(periodKey)} • " + (pct is null ? $"الفترة السابقة: {Format(prev)}" : $"{(pct >= 0 ? "▲" : "▼")} {Math.Abs(pct.Value):0.#}% عن السابقة ({Format(prev)})");
                 }
-                else { value.Text = Format(Get(baseFilter)); delta.Text = ""; }
+                else { card.ValueText = Format(Get(baseFilter)); card.DeltaText = ""; }
             }, "تحميل المؤشر");
             return Task.CompletedTask;
         }

@@ -26,6 +26,22 @@ public static class PlatformShell
         if (s is null) return false;
         AppHost.Session = s;
         AppHost.Log("Shell").LogInformation("دخول {User} إلى المنصة (مدير منصة: {Admin})", s.UserName, s.IsPlatformAdmin);
+        // Phase 4 §7 plugin Safe Mode: two consecutive unclean boots disable suspected plugins (admin only).
+        if (s.IsPlatformAdmin)
+        {
+            try { PluginSafeModeHost.CheckAtStartup(s); }
+            catch (Exception ex) { AppHost.Log("Shell").LogWarning(ex, "تعذر فحص الوضع الآمن للإضافات"); }
+        }
+        // Phase 4 §7 first-run onboarding: a platform admin with zero systems gets the 3-path wizard (skippable).
+        if (s.IsPlatformAdmin)
+        {
+            try
+            {
+                if (AppHost.Platform.Systems(s).Count == 0)
+                    new Manager.FirstRunWizard().ShowDialog();
+            }
+            catch (Exception ex) { AppHost.Log("Shell").LogWarning(ex, "تعذر عرض معالج البداية — سيُفتح البيت مباشرة"); }
+        }
         Window home = s.IsPlatformAdmin ? new Manager.ManagerWindow() : new Home.UserHomeWindow();
         app.MainWindow = home;
         home.Closed += (_, _) =>

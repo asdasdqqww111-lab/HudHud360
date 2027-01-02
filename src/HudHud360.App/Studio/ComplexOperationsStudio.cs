@@ -15,7 +15,7 @@ public sealed partial class ComplexOperationsStudio : IStudioSection
 {
     public const string Id = "ComplexOperationsStudio";
     public const string Caption = "استوديو العمليات المعقدة";
-    public const string Glyph = "🔀";
+    public const string Glyph = "external-link";
     public string Title => Caption;
     public string Icon => Glyph;
     public FrameworkElement View { get; private set; } = null!;

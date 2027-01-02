@@ -21,7 +21,7 @@ public sealed class UnifiedDesignEnvironment : IStudioSection
     private readonly StackPanel _detail = new();
     private readonly TextBlock _summary = new();
 
-    public string Title => "البيئة الموحدة"; public string Icon => "🧭";
+    public string Title => "البيئة الموحدة"; public string Icon => "eye";
     public FrameworkElement View { get; }
 
     public UnifiedDesignEnvironment(StudioWindow w)

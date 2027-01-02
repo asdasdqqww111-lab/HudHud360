@@ -12,6 +12,7 @@ namespace HudHud360.App;
 public partial class App : Application
 {
     private Mutex? _single;
+    private IdleLockService? _idleLock;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -47,6 +48,9 @@ public partial class App : Application
                 "1" => true, "0" => false, _ => SystemParameters.HighContrast
             });
             ThemeService.RegisterPopupThemeInheritance();
+            // Phase 4: idle auto-lock host (per-system timeouts; no-op until a system sets IdleLockMinutes).
+            _idleLock = new IdleLockService();
+            _idleLock.Start();
             WindowChromeHelper.Register();
             AppHost.Log("App").LogInformation("بدء تشغيل هدهد ٣٦٠ {Version} (محمول: {Portable}) في {Root}", typeof(App).Assembly.GetName().Version, AppHost.IsPortable, AppHost.Paths.Root);
         }
@@ -84,6 +88,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        PluginSafeModeHost.RecordCleanShutdown(); // clean exit resets the plugin Safe-Mode boot counter
         if (AppHost.Paths is not null) Infrastructure.Layout.LayoutService.Flush(); // pending layout autosave (UI state only)
         SystemSessions.CloseAll();
         Data.Sqlite.SqliteDb.ReleaseAll();

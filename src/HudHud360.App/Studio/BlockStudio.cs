@@ -32,7 +32,7 @@ public sealed partial class BlockStudio : IStudioSection
     private string? _graphId, _selLink;
     private (string NodeId, string Port, Point Start, Line Temp)? _wire;
     private (Point Start, string Snap, Dictionary<string, Point> Origins, bool Moved)? _drag;
-    public string Title => "استوديو الكتل"; public string Icon => "🧩";
+    public string Title => "استوديو الكتل"; public string Icon => "puzzle";
     public FrameworkElement View { get; }
 
     public BlockStudio(StudioWindow w)

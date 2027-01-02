@@ -77,7 +77,7 @@ public sealed class DraftAutoSaveService
         var tmp = target + ".tmp";
         using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
         {
-            var bytes = System.Text.Encoding.UTF8.GetBytes(json);
+            var bytes = global::System.Text.Encoding.UTF8.GetBytes(json);
             fs.Write(bytes, 0, bytes.Length);
             fs.Flush(flushToDisk: true);
         }

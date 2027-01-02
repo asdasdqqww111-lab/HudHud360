@@ -187,8 +187,8 @@ public class Phase4EnterpriseTests : IDisposable
         var (info, sys, _) = _env.NewSystem();
         var version = sys.Context.DesignVersion;
         var dbPath = sys.Context.Db.Path;
+        _env.Close(sys); // closing checkpoints the WAL into the main file; hash only the settled file
         var beforeHash = ArchiveTools.FileHash(dbPath);
-        _env.Close(sys);
 
         var svc = new SandboxService(root);
         var run = svc.Create(info.SystemId, info.Name, "{\"draft\":true}", dbPath, version);

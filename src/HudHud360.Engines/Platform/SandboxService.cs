@@ -34,11 +34,12 @@ public sealed class SandboxService
         if (!string.IsNullOrEmpty(productionDbPath) && File.Exists(productionDbPath))
         {
             copiedDb = Path.Combine(folder, "System-readonly-copy.db");
-            // Shared-read copy: the production DB is usually open by the running app (SQLite),
-            // so a plain File.Copy can fail with a sharing violation on Windows.
-            using (var src = new FileStream(productionDbPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-            using (var dst = new FileStream(copiedDb, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                src.CopyTo(dst);
+            // Shared-read copy: the production DB is usually open by the running app (SQLite WAL),
+            // so a plain File.Copy can fail with a sharing violation on Windows. The -wal sidecar
+            // (when present) is copied along so the snapshot pair stays consistent for preview.
+            CopyShared(productionDbPath, copiedDb);
+            var wal = productionDbPath + "-wal";
+            if (File.Exists(wal)) CopyShared(wal, copiedDb + "-wal");
             dbSha = ArchiveTools.FileHash(copiedDb);
         }
         var manifest = new
@@ -56,6 +57,13 @@ public sealed class SandboxService
         var manifestPath = Path.Combine(folder, "sandbox.json");
         File.WriteAllText(manifestPath, Json.Serialize(manifest));
         return new SandboxRun(folder, runId, manifestPath);
+    }
+
+    private static void CopyShared(string source, string dest)
+    {
+        using var src = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var dst = new FileStream(dest, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        src.CopyTo(dst);
     }
 
     /// <summary>Deletes a sandbox run folder. Refuses anything outside the sandbox root (safety rail).</summary>

@@ -211,20 +211,32 @@ jobs:
           Expand-Archive $zip -DestinationPath $work -Force
           $exe = Get-ChildItem $work -Recurse -Filter "HudHud360.exe" | Select-Object -First 1
           if (-not $exe) { throw "HudHud360.exe not found in portable zip" }
-          $proc = Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -PassThru
+          $errFile = Join-Path $work "smoke-stderr.txt"; $outFile = Join-Path $work "smoke-stdout.txt"
+          function Dump-Diag {
+            try {
+              $t = (Get-Content $errFile -Tail 25 -ErrorAction SilentlyContinue) -join ' | '
+              if ($t.Length -gt 1200) { $t = $t.Substring($t.Length - 1200) }
+              if ($t) { Write-Host "::error title=LaunchSmoke::$t" }
+            } catch {}
+            try {
+              $ev = Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-15); Level=2} -MaxEvents 2 -ErrorAction SilentlyContinue | ForEach-Object { ($_.ProviderName + ': ' + (($_.Message -replace '[\r\n]+', ' ') -replace '\|', '/')) }
+              foreach ($e in $ev) { if ($e.Length -gt 1200) { $e = $e.Substring(0, 1200) }; Write-Host "::error title=LaunchSmokeEventLog::$e" }
+            } catch {}
+          }
+          $proc = Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -PassThru -RedirectStandardError $errFile -RedirectStandardOutput $outFile
           $deadline = (Get-Date).AddSeconds(90)
           $ready = $false
           while ((Get-Date) -lt $deadline) {
             $proc.Refresh()
-            if ($proc.HasExited) { throw "Portable HudHud360.exe exited during startup with code $($proc.ExitCode)" }
+            if ($proc.HasExited) { Dump-Diag; throw "Portable HudHud360.exe exited during startup with code $($proc.ExitCode)" }
             if ($proc.MainWindowHandle -ne 0) { $ready = $true; break }
             Start-Sleep -Seconds 2
           }
-          if (-not $ready) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; throw "Portable HudHud360.exe produced no main window within 90s" }
+          if (-not $ready) { Dump-Diag; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; throw "Portable HudHud360.exe produced no main window within 90s" }
           Start-Sleep -Seconds 5
           $proc.Refresh()
-          if ($proc.HasExited) { throw "Portable HudHud360.exe exited right after showing its window (code $($proc.ExitCode))" }
-          if ($proc.MainWindowTitle -notlike "*هدهد*" -and $proc.MainWindowTitle -notlike "*HudHud*") { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; throw "Portable exe main window title is not the app window: '$($proc.MainWindowTitle)'" }
+          if ($proc.HasExited) { Dump-Diag; throw "Portable HudHud360.exe exited right after showing its window (code $($proc.ExitCode))" }
+          if ($proc.MainWindowTitle -notlike "*هدهد*" -and $proc.MainWindowTitle -notlike "*HudHud*") { Dump-Diag; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; throw "Portable exe main window title is not the app window: '$($proc.MainWindowTitle)'" }
           Write-Host "PASS: shipped portable exe started and showed its main window (title: $($proc.MainWindowTitle))."
           Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
 

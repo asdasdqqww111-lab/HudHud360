@@ -697,4 +697,22 @@ public sealed partial class SpreadsheetWindow
         MarkDirty();
         _status.Text = unlock ? $"{refs.Count} خلية غير مقفلة (قابلة للتعديل بعد الحماية)" : $"{refs.Count} خلية مقفلة";
     }
+    /// <summary>Phase 3 local formula helper (ƒx): explains the current formula in Arabic and offers common
+    /// starters; choosing one writes it into the formula bar through the normal commit path. Fully local.</summary>
+    private void ShowFormulaHelper()
+    {
+        var copilot = HudHud360.Engines.Design.CopilotService.ForDesigner(() => new HudHud360.Domain.Platform.SystemDesign());
+        var explain = copilot.ExplainFormulaAr(_formula.Text);
+        var common = copilot.CommonFormulas();
+        var chosen = Ui.Choose("مساعد الصيغ (ƒx) — محلي 100%",
+            explain + "\n\nاختر صيغة شائعة للإدراج في شريط الصيغة، أو ألغِ للكتابة يدوياً.\n" + HudHud360.Engines.Design.CopilotProposal.PrivacyBadgeAr,
+            common.Select(c => c.Formula).ToList(),
+            f => common.First(c => c.Formula == f).LabelAr + " — " + f);
+        if (chosen is null) return;
+        _formula.Text = chosen;
+        _formula.Focus();
+        _formula.CaretIndex = _formula.Text.Length;
+        Commit();
+    }
+
 }

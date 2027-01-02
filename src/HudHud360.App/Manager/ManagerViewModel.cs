@@ -67,6 +67,11 @@ public sealed partial class ManagerViewModel : ObservableObject
     [ObservableProperty] private string _selectedTemplateCategory = "الكل";
     [ObservableProperty] private int _hiddenTemplateCount;
     [ObservableProperty] private BackupRecord? _selectedBackup;
+    /// <summary>Backup trust line (Phase 3): measured from the latest backup record of the current system.</summary>
+    [ObservableProperty] private string _backupTrustText = "";
+    [ObservableProperty] private string _backupTrustWarning = "";
+    [ObservableProperty] private string _externalBackupFolderText = "";
+    private string? _externalBackupFolder;
     [ObservableProperty] private BlockDefinition? _selectedBlock;
     [ObservableProperty] private PluginEntry? _selectedPlugin;
 
@@ -322,7 +327,7 @@ public sealed partial class ManagerViewModel : ObservableObject
                     ApplyTemplateFilter();
                     break;
                 case 2: LibraryBlocks.Clear(); foreach (var b in P.LibraryBlocks(AppHost.S)) LibraryBlocks.Add(b); break;
-                case 3: Backups.Clear(); foreach (var b in P.Backups(AppHost.S)) Backups.Add(b); break;
+                case 3: Backups.Clear(); foreach (var b in P.Backups(AppHost.S)) Backups.Add(b); RefreshBackupTrust(); break;
                 case 4: Plugins.Clear(); foreach (var p in P.Plugins(AppHost.S)) Plugins.Add(p); break;
                 case 5: RefreshNotifications(); break;
                 case 6: Events.Clear(); foreach (var e in P.Events(AppHost.S)) Events.Add(e); break;
@@ -513,7 +518,7 @@ public sealed partial class ManagerViewModel : ObservableObject
         string? pw = encrypt ? Ui.PromptPassword("كلمة مرور النسخة", "كلمة المرور:", true, 6) : null;
         if (encrypt && pw is null) return;
         var note = Ui.Prompt("ملاحظة", "ملاحظة اختيارية على النسخة:", "");
-        _ = RunBusy(() => P.Backup(AppHost.S, s.Id, "manual", pw, note: note), b => { RefreshSystems(); Ui.Info($"تم إنشاء النسخة الاحتياطية والتحقق منها ({b.VerifiedStatus}).\n{b.Path}"); }, "نسخ احتياطي");
+        _ = RunBusy(() => P.Backup(AppHost.S, s.Id, "manual", pw, _externalBackupFolder, note: note), b => { RefreshSystems(); RefreshSection(); Ui.Info($"تم إنشاء النسخة الاحتياطية والتحقق منها ({b.VerifiedStatus}).\n{b.Path}"); }, "نسخ احتياطي");
     }
 
     [RelayCommand]
@@ -546,7 +551,12 @@ public sealed partial class ManagerViewModel : ObservableObject
         var v = P.VerifyBackup(AppHost.S, file, pw);
         if (!v.Ok) { Ui.Error("النسخة غير صالحة:\n" + string.Join("\n", v.Problems)); return; }
         if (!Ui.Confirm($"ستُستبدل بيانات وتصميم النظام «{name}» الحالية بمحتوى النسخة ({v.Manifest?.CreatedAt}).\nسيتم أخذ نسخة أمان تلقائية قبل الاستعادة.\n\nهل تريد المتابعة؟", "استعادة", danger: true, yes: "استعادة")) return;
-        _ = RunBusy(() => P.Restore(AppHost.S, systemId, file, pw), safety => { RefreshAll(); Ui.Info($"تمت الاستعادة بنجاح.\nنسخة الأمان السابقة: {safety}"); }, "استعادة");
+        _ = RunBusy(() => P.Restore(AppHost.S, systemId, file, pw), safety =>
+        {
+            RefreshAll();
+            var report = P.CheckIntegrity(AppHost.S, systemId);
+            Ui.Info($"تمت الاستعادة بنجاح وتم فحص السلامة فوراً بعدها.\nنسخة الأمان السابقة: {safety}\nفحص ما بعد الاستعادة: {report.Status}", report.Ok ? "استعادة آمنة مكتملة" : "استعادة تمت — راجع السلامة");
+        }, "استعادة");
     }
 
     [RelayCommand]
@@ -861,6 +871,61 @@ public sealed partial class ManagerViewModel : ObservableObject
         string? pw = null;
         if (IsEncrypted(file)) { pw = Ui.PromptPassword("نسخة مشفرة", "كلمة مرور النسخة:"); if (pw is null) return; }
         _ = RunBusy(() => P.RestoreAsNew(AppHost.S, file, name.Trim(), pw), i => { RefreshAll(); Ui.Info($"تمت استعادة «{i.Name}» كنظام مستقل."); }, "استعادة كنظام جديد");
+    }
+
+    /// <summary>Phase 3 backup trust card data: last verified backup time/size/status for the selected
+    /// system (or the most recent backup overall), with a quiet warning when older than 48 hours.</summary>
+    private void RefreshBackupTrust()
+    {
+        var systemId = SelectedBackup?.SystemId;
+        var last = Backups.Where(b => systemId is null || b.SystemId == systemId)
+            .OrderByDescending(b => b.CreatedAt).FirstOrDefault()
+            ?? Backups.OrderByDescending(b => b.CreatedAt).FirstOrDefault();
+        if (last is null)
+        {
+            BackupTrustText = "آخر نسخة سليمة: لا توجد نسخ احتياطية بعد.";
+            BackupTrustWarning = "⚠ لم تُؤخذ أي نسخة احتياطية بعد — خذ نسخة الآن لحماية بياناتك.";
+            return;
+        }
+        var status = string.IsNullOrWhiteSpace(last.VerifiedStatus) ? "غير موثّقة بعد — اضغط «تحقق من النسخة»" : last.VerifiedStatus;
+        BackupTrustText = $"آخر نسخة سليمة: {last.CreatedAt:yyyy/MM/dd HH:mm} · الحجم {Ui.Size(last.Size)} · حالة التحقق: {status}";
+        BackupTrustWarning = DateTime.Now - last.CreatedAt > TimeSpan.FromHours(48)
+            ? "⚠ مرّ أكثر من 48 ساعة دون نسخة احتياطية جديدة لهذا النظام."
+            : "";
+    }
+
+    /// <summary>System targeted by the trust-card buttons: the selected backup's system, else the first system card.</summary>
+    private SystemCardViewModel? TrustTargetCard() =>
+        SelectedBackup is { } b ? Systems.FirstOrDefault(c => c.Id == b.SystemId) ?? Systems.FirstOrDefault() : Systems.FirstOrDefault();
+
+    [RelayCommand]
+    private void BackupNowForTrust()
+    {
+        var card = TrustTargetCard();
+        if (card is null) { Ui.Error("اختر نظاماً من قسم «الأنظمة» أولاً ثم خذ نسخة احتياطية منه."); return; }
+        BackupNow(card);
+    }
+
+    [RelayCommand]
+    private void RestoreFromBackupFile()
+    {
+        var file = Ui.OpenFile("نسخ هدهد ٣٦٠|*.zip;*.hhbak|كل الملفات|*.*", "استعادة من نسخة احتياطية...");
+        if (file is null) return;
+        var card = TrustTargetCard();
+        if (card is null) { Ui.Error("حدّد نظاماً من قسم «الأنظمة» أو نسخة من الجدول أولاً لمعرفة النظام المستهدف."); return; }
+        DoRestore(card.Id, card.Name, file);
+    }
+
+    [RelayCommand]
+    private void BackupToExternalFolder()
+    {
+        var folder = Ui.PickFolder("اختيار مجلد النسخ الخارجي (USB / قرص آخر)");
+        if (folder is null) return;
+        _externalBackupFolder = folder;
+        ExternalBackupFolderText = $"مجلد النسخ الخارجي الحالي: {folder} — ستُحفظ النسخ الاحتياطية اليدوية التالية هناك.";
+        var card = TrustTargetCard();
+        if (card is null) { Ui.Info("تم حفظ مجلد النسخ الخارجي. اختر نظاماً لاحقاً واضغط «نسخ احتياطي الآن».", "مجلد النسخ الخارجي"); return; }
+        BackupNow(card);
     }
 
     [RelayCommand] private void OpenBackupFolder() => Ui.OpenWithShell(SelectedBackup is { } b ? Path.GetDirectoryName(b.Path)! : AppHost.Paths.Backups);

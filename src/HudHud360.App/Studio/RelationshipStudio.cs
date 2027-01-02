@@ -104,9 +104,23 @@ public sealed class RelationshipStudio : IStudioSection
         foreach (var issue in RelationValidator.Validate(_w.Design))
         {
             var icon = issue.Level == RelationValidator.IssueLevel.Error ? "✖" : issue.Level == RelationValidator.IssueLevel.Warning ? "⚠" : "ℹ";
-            var tb = Ui.Text($"{icon} {issue.Message}", 11, wrap: true);
+            var tb = Ui.Text($"{icon} {issue.Message}", 12, wrap: true);
             tb.Margin = new Thickness(2, 2, 2, 2);
             _health.Children.Add(tb);
+            if (issue.Level == RelationValidator.IssueLevel.Error)
+            {
+                // Phase 3 local Copilot: per-error fix proposal with Preview & Confirm — nothing applies silently.
+                var captured = issue;
+                var fixBtn = Ui.Btn("✨ اقترح إصلاحاً", () =>
+                {
+                    var proposal = _w.Copilot.SuggestRelationFix(captured);
+                    if (proposal is null)
+                        Ui.Info("لا يوجد إصلاح تلقائي آمن لهذه المشكلة. عدّل العلاقة يدوياً من لوحة الخصائص ثم أعد الفحص.", "اقتراح إصلاح");
+                    else if (_w.ApplyCopilotProposal(proposal)) Reload();
+                }, tooltip: "اقتراح إصلاح محلي مع معاينة قبل التطبيق — يعمل على جهازك فقط ولا يغيّر شيئاً دون تأكيدك");
+                fixBtn.Margin = new Thickness(2, 0, 2, 6);
+                _health.Children.Add(fixBtn);
+            }
         }
         if (_health.Children.Count == 0) _health.Children.Add(Ui.Text("لا توجد مشكلات — المخطط سليم.", 12, muted: true));
 

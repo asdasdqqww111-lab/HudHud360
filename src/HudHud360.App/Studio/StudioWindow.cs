@@ -7,6 +7,7 @@ using HudHud360.Core.Common;
 using HudHud360.Data.Schema;
 using HudHud360.Domain.Platform;
 using HudHud360.Domain.Security;
+using HudHud360.Engines.Design;
 using Microsoft.Extensions.Logging;
 
 namespace HudHud360.App.Studio;
@@ -31,14 +32,20 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
     public string SystemId => S.SystemId;
     /// <summary>Studio panel layouts are stored per system ({Root}/Layouts/studio-{id}.layout.json).</summary>
     public string LayoutScope => "studio-" + SystemId;
-    private readonly Stack<string> _undo = new(), _redo = new();
+    /// <summary>Named, bounded undo/redo history (Phase 3): whole-design snapshot actions with Arabic
+    /// descriptions, 400ms drag-merge, 50 steps per designer scope. Replaces the raw JSON stacks.</summary>
+    public UndoRedoService UndoRedo { get; } = new();
+    private string _activeScope = "الاستوديو";
+    private readonly StudioWorkspaceService _workspace = new();
+    private readonly WrapPanel _tabStrip = new();
     private string _savedJson;
-    private const int MaxUndo = 100;
+    private DateTime? _lastPublishTime;
     private readonly ListBox _nav = new();
     private readonly TextBox _filter = new();
     private readonly ContentControl _host = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
     private readonly TextBlock _status = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 10, 0) };
-    private readonly Button _undoBtn, _redoBtn, _saveBtn;
+    private readonly Button _undoBtn, _redoBtn, _saveBtn, _undoMenuBtn, _unpublishedBtn, _schemaHealthBtn;
+    private readonly TextBlock _lastPublishText;
     // Descriptors are cheap: create a designer only when it is first selected, then keep its editing state.
     private sealed record Section(string Title, string Icon, Type Designer, Func<IStudioSection> Create)
     {
@@ -62,6 +69,7 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
 
         _saveBtn = Ui.Btn("💾 حفظ وتطبيق", Save, "Hh.PrimaryButton", "حفظ التصميم وتطبيق التغييرات على قاعدة البيانات (Ctrl+S)");
         _undoBtn = Ui.Btn("↶ تراجع", Undo, tooltip: "Ctrl+Z");
+        _undoMenuBtn = Ui.Btn("▾", ShowUndoHistory, tooltip: "سجل خطوات التراجع — آخر 10 خطوات للقفز المباشر إلى أي نقطة");
         _redoBtn = Ui.Btn("↷ إعادة", Redo, tooltip: "Ctrl+Y");
         var run = Ui.Btn("▶ تشغيل", OpenRuntime, tooltip: "فتح بيئة التشغيل (التصميم المحفوظ)");
         Grid? body = null;
@@ -79,25 +87,8 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
             try{_filter.Clear();cursor=next;_nav.SelectedItem=history[next];_nav.ScrollIntoView(history[next]);}
             finally{traveling=false;}
         }
-        CancellationTokenSource? inspection=null;
-        Closed+=(_,_)=>inspection?.Cancel();
-        var diagnose=Ui.Btn("فحص المحركات",()=>
-        {
-            if(inspection!=null){inspection.Cancel();return;}
-            _=Ui.RunAsync(async ()=>
-            {
-                using var token=new CancellationTokenSource();inspection=token;
-                _status.Text="يجري فحص النظام محلياً. اضغط فحص المحركات للإلغاء.";
-                try
-                {
-                    var result=await S.Sys.Diagnostics.InspectAsync(S.User,token.Token);
-                    if(IsVisible&&!token.IsCancellationRequested)Ui.Info(result.Summary(),"تشخيص المحركات والنظام المحفوظ");
-                }
-                catch(OperationCanceledException){_status.Text="ألغي الفحص.";}
-                finally{inspection=null;if(!token.IsCancellationRequested)_status.Text="";UpdateState();}
-            },"فحص المحركات");
-        },tooltip:"فحص القاعدة والعلاقات والمخطط والتدقيق والعمليات المحفوظة دون تعديلها");
-        var bar = Kit.Tools(navToggle,back,forward, _saveBtn, _undoBtn, _redoBtn, run, layouts, diagnose, _status);
+        var diagnose = Ui.Btn("🛡 مركز الثقة", () => new SystemHealthWindow(this).ShowDialog(), "Hh.SecondaryButton", "مركز الثقة والسلامة: فحوص محلية بقيم حقيقية — قاعدة البيانات والعلاقات والتخزين والخطوط، دون أي اتصال خارجي");
+        var bar = Kit.Tools(navToggle,back,forward, _saveBtn, _undoBtn, _undoMenuBtn, _redoBtn, run, layouts, diagnose, _status);
         bar.Margin = new Thickness(10, 8, 10, 8);
         var barBorder = new Border { Child = bar, BorderThickness = new Thickness(0, 0, 0, 1) };
         barBorder.SetResourceReference(Border.BackgroundProperty, "Hh.Surface");
@@ -146,6 +137,8 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
             current.Text = $"{sec.Icon}  {sec.Title}   /   {S.Sys.Context.Info.Name}";
             _host.Content = Ui.Text("تعذر عرض القسم. اختر قسماً آخر ثم أعد المحاولة.", muted: true, wrap: true);
             Ui.Run(() => { S.Sys.LoadStudio(S.User,sec.Value.Reload); _host.Content = sec.Value.View; }, "تحميل القسم");
+            _activeScope = sec.Title;
+            Ui.Run(() => OpenOrActivateSectionTab(sec), "فتح تبويب القسم");
         };
         var sidebar = new DockPanel { FlowDirection = FlowDirection.RightToLeft };
         _filter.SetResourceReference(StyleProperty, "Hh.StudioSearch");
@@ -185,14 +178,35 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
         var navBorder = new Border { Child = sidebar, BorderThickness = new Thickness(1, 0, 1, 0) };
         navBorder.SetResourceReference(Border.BackgroundProperty, "Hh.Surface");
         navBorder.SetResourceReference(Border.BorderBrushProperty, "Hh.Border");
+        // Phase 3: persistent Design Mode status bar (gold badge, unpublished count -> Diff preview,
+        // last successful publish time, schema error/warning counts -> Relationship Studio).
+        var designBadge = new Border { CornerRadius = new CornerRadius(4), Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(10, 4, 2, 4), Child = new TextBlock { Text = "وضع التصميم", FontSize = 12, FontWeight = FontWeights.Bold } };
+        designBadge.SetResourceReference(Border.BackgroundProperty, "Hh.Primary");
+        ((TextBlock)designBadge.Child).SetResourceReference(TextBlock.ForegroundProperty, "Hh.OnPrimary");
+        AutomationProperties.SetName(designBadge, "وضع التصميم");
+        _unpublishedBtn = Ui.Btn("", ShowDiffPreview, tooltip: "معاينة فروق التصميم الحالي عن آخر نسخة منشورة");
+        _lastPublishText = new TextBlock { FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 4, 0) };
+        Kit.LiveStatus(_lastPublishText);
+        _schemaHealthBtn = Ui.Btn("", () => ShowSection("استوديو العلاقات"), tooltip: "فتح استوديو العلاقات لعرض تفاصيل صحة المخطط");
+        var statusBar = Kit.Tools(designBadge, _unpublishedBtn, _lastPublishText, _schemaHealthBtn);
+        var statusBarBorder = new Border { Child = statusBar, BorderThickness = new Thickness(0, 1, 0, 0) };
+        statusBarBorder.SetResourceReference(Border.BackgroundProperty, "Hh.Surface");
+        statusBarBorder.SetResourceReference(Border.BorderBrushProperty, "Hh.Border");
+        _tabStrip.SetResourceReference(Panel.BackgroundProperty, "Hh.Surface");
+        _tabStrip.Margin = new Thickness(8, 4, 8, 4);
+
         var root = new DockPanel();
         DockPanel.SetDock(barBorder, Dock.Top);
+        DockPanel.SetDock(statusBarBorder, Dock.Bottom);
         var work = new DockPanel();
         DockPanel.SetDock(current, Dock.Top);
-        work.Children.Add(current); work.Children.Add(_host);
+        DockPanel.SetDock(_tabStrip, Dock.Top);
+        work.Children.Add(current); work.Children.Add(_tabStrip); work.Children.Add(_host);
         body = Infrastructure.Layout.LayoutKit.ResizableSide(navBorder, work, "studio/nav", 228, 160, 420);
-        root.Children.Add(barBorder); root.Children.Add(body);
+        root.Children.Add(barBorder); root.Children.Add(statusBarBorder); root.Children.Add(body);
         Content = root;
+        _workspace.CloseRequested += OnStudioDocumentCloseRequested;
+        _workspace.TabsChanged += RefreshTabStrip;
         _nav.SelectedIndex = 0;
         UpdateState();
 
@@ -200,6 +214,10 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
         {
             if(Keyboard.Modifiers==ModifierKeys.Alt && e.SystemKey is Key.Left or Key.Right && e.OriginalSource is not (TextBox or RichTextBox or PasswordBox))
             {Travel(e.SystemKey==Key.Left?-1:1);e.Handled=true;return;}
+            if (Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.Tab) { CycleTab(-1); e.Handled = true; return; }
+            if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.Tab) { CycleTab(1); e.Handled = true; return; }
+            if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.W) { CloseActiveTab(); e.Handled = true; return; }
+            if (Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.Z) { Ui.Run(Redo); e.Handled = true; return; }
             if (Keyboard.Modifiers != ModifierKeys.Control) return;
             if (e.Key == Key.K)
             {
@@ -240,9 +258,7 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
             throw;
         }
         if (Json.Serialize(Design, false) == before) return;
-        _undo.Push(before);
-        Trim();
-        _redo.Clear();
+        PushSnapshot(before, Json.Serialize(Design, false), description);
         _status.Text = "آخر تعديل: " + description;
         UpdateState();
     }
@@ -261,17 +277,27 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
     public void Commit(string snapshot, string description)
     {
         if (Json.Serialize(Design, false) == snapshot) return;
-        _undo.Push(snapshot); Trim(); _redo.Clear();
+        PushSnapshot(snapshot, Json.Serialize(Design, false), description);
         _status.Text = "آخر تعديل: " + description;
         UpdateState();
     }
 
-    private void Trim()
+    /// <summary>Records a named, mergeable undo step (Phase 3 UndoRedoService, scope = active designer).</summary>
+    private void PushSnapshot(string beforeJson, string afterJson, string description) =>
+        UndoRedo.Push(new SnapshotAction(description, beforeJson, afterJson, _activeScope, DateTime.Now, Replace));
+
+    /// <summary>One named whole-design snapshot step: Execute re-applies the after-state, Undo restores the
+    /// before-state. Consecutive same-description steps in one scope within 400ms coalesce (drag moves).</summary>
+    private sealed class SnapshotAction(string description, string before, string after, string scope, DateTime timestamp, Action<string> apply) : IUndoableAction
     {
-        if (_undo.Count <= MaxUndo) return;
-        var keep = _undo.Take(MaxUndo).Reverse().ToList();
-        _undo.Clear();
-        foreach (var k in keep) _undo.Push(k);
+        public string DescriptionAr => description;
+        public DateTime Timestamp => timestamp;
+        public string Scope => scope;
+        public void Execute() => apply(after);
+        public void Undo() => apply(before);
+        public bool CanMergeWith(IUndoableAction other) => other is SnapshotAction o && o.Scope == Scope && o.DescriptionAr == DescriptionAr;
+        public IUndoableAction? TryMergeWith(IUndoableAction next) =>
+            next is SnapshotAction o && CanMergeWith(o) ? new SnapshotAction(description, before, o.after, scope, o.timestamp, apply) : null;
     }
 
     private void Replace(string json)
@@ -284,26 +310,47 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
 
     public void Undo()
     {
-        if (_undo.Count == 0) return;
-        _redo.Push(Json.Serialize(Design, false));
-        Replace(_undo.Pop());
-        _status.Text = "تم التراجع";
+        var next = UndoRedo.PeekUndoLatest();
+        if (next is null) return;
+        if (UndoRedo.UndoLatest()) _status.Text = "تم التراجع عن: " + next.DescriptionAr;
+        UpdateState();
     }
 
     public void Redo()
     {
-        if (_redo.Count == 0) return;
-        _undo.Push(Json.Serialize(Design, false));
-        Replace(_redo.Pop());
-        _status.Text = "تمت الإعادة";
+        var next = UndoRedo.PeekRedoLatest();
+        if (next is null) return;
+        if (UndoRedo.RedoLatest()) _status.Text = "تمت الإعادة: " + next.DescriptionAr;
+        UpdateState();
     }
 
     public void UpdateState()
     {
-        _undoBtn.IsEnabled = _undo.Count > 0;
-        _redoBtn.IsEnabled = _redo.Count > 0;
+        var canUndo = UndoRedo.CanUndoAny;
+        var canRedo = UndoRedo.CanRedoAny;
+        _undoBtn.IsEnabled = canUndo;
+        _redoBtn.IsEnabled = canRedo;
+        _undoMenuBtn.IsEnabled = canUndo;
+        _undoBtn.ToolTip = canUndo ? $"تراجع عن: {UndoRedo.PeekUndoLatest()?.DescriptionAr} (Ctrl+Z)" : "لا يوجد ما يمكن التراجع عنه (Ctrl+Z)";
+        _redoBtn.ToolTip = canRedo ? $"إعادة: {UndoRedo.PeekRedoLatest()?.DescriptionAr} (Ctrl+Y)" : "لا يوجد ما يمكن إعادته (Ctrl+Y)";
         var dirty = IsDirty;
         _saveBtn.Content = dirty ? "💾 حفظ وتطبيق •" : "💾 حفظ وتطبيق";
+        {
+            try
+            {
+                var diff = SchemaDiffService.Compare(Json.Deserialize<SystemDesign>(_savedJson), Design);
+                _unpublishedBtn.Content = diff.HasChanges ? $"● تغييرات غير منشورة: {diff.Changes.Count}" : "لا تغييرات غير منشورة";
+                var issues = RelationValidator.Validate(Design);
+                var errs = issues.Count(i => i.Level == RelationValidator.IssueLevel.Error);
+                var warns = issues.Count(i => i.Level == RelationValidator.IssueLevel.Warning);
+                _schemaHealthBtn.Content = $"المخطط والعلاقات: {errs} خطأ • {warns} تحذير";
+            }
+            catch { /* the status bar must never break editing */ }
+            _lastPublishText.Text = _lastPublishTime is { } t
+                ? $"آخر نشر ناجح: {t:yyyy/MM/dd HH:mm}"
+                : "آخر نشر ناجح: لم يُنشر شيء في هذه الجلسة بعد";
+        }
+        RefreshTabStrip();
         if (!dirty && _status.Text.Length == 0) _status.Text = "كل التغييرات محفوظة";
     }
 
@@ -314,6 +361,8 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
         var ctx = S.Sys.Context;
         var plan = ctx.Schema.Plan(Design);
         if (!plan.CanApply) { Ui.Error("لا يمكن تطبيق التصميم:\n\n" + string.Join("\n", plan.Errors), "أخطاء في التصميم"); return; }
+        var publishDiff = SchemaDiffService.Compare(Json.Deserialize<SystemDesign>(_savedJson), Design);
+        if (publishDiff.HasChanges && !publishDiff.AllCosmetic && !PublishDiffDialog.Show(this, publishDiff)) return;
         if (plan.HasChanges && !ConfirmPlan(plan)) return;
         if (plan.RequiresBackup)
         {
@@ -325,6 +374,7 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
         S.Sys.Audit.Write(S.User, "حفظ التصميم", newValues: new { Changes = plan.Steps.Count, plan.Summary }, source: "الاستوديو");
         Design = ctx.CloneDesign();
         _savedJson = Json.Serialize(Design, false);
+        _lastPublishTime = DateTime.Now;
         _status.Text = $"تم الحفظ والتطبيق ({DateTime.Now:HH:mm})";
         DesignReplaced?.Invoke();
         if (_nav.SelectedItem is ListBoxItem { Tag: Section sec }) sec.Value.Reload();
@@ -337,7 +387,7 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
     {
         Design = S.Sys.Context.CloneDesign();
         _savedJson = Json.Serialize(Design, false);
-        _undo.Clear(); _redo.Clear();
+        UndoRedo.Clear();
         _status.Text = status;
         DesignReplaced?.Invoke();
         if (_nav.SelectedItem is ListBoxItem { Tag: Section sec }) sec.Value.Reload();
@@ -365,6 +415,194 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
         w.Content = new ScrollViewer { Content = body };
         w.ShowDialog();
         return ok;
+    }
+
+    private CopilotService? _copilot;
+
+    /// <summary>Local Copilot over the live design (schema metadata only — never record data, fully on-device).</summary>
+    public CopilotService Copilot => _copilot ??= CopilotService.ForDesigner(() => Design);
+
+    /// <summary>Shows a Copilot proposal card (Preview &amp; Confirm). On confirm the applied changes become
+    /// ONE named undo step in this studio, so Ctrl+Z reverts the whole proposal batch.</summary>
+    public bool ApplyCopilotProposal(CopilotProposal proposal)
+    {
+        var snapshot = BeginEdit();
+        if (!CopilotProposalCard.Show(this, proposal)) return false;
+        Commit(snapshot, "اقتراح المساعد: " + proposal.Title);
+        return true;
+    }
+
+    /// <summary>Status-bar entry point: preview of unpublished changes vs the last published snapshot.</summary>
+    private void ShowDiffPreview()
+    {
+        var diff = SchemaDiffService.Compare(Json.Deserialize<SystemDesign>(_savedJson), Design);
+        if (!diff.HasChanges)
+        {
+            Ui.Info("لا توجد تغييرات غير منشورة — التصميم الحالي مطابق لآخر نسخة منشورة.", "معاينة الفروق");
+            return;
+        }
+        PublishDiffDialog.Show(this, diff, previewOnly: true);
+    }
+
+    /// <summary>▾ history menu: the last 10 named undo steps; clicking jumps straight to that point.</summary>
+    private void ShowUndoHistory()
+    {
+        var menu = new ContextMenu { PlacementTarget = _undoMenuBtn };
+        var items = UndoRedo.RecentHistory(10);
+        if (items.Count == 0) menu.Items.Add(new MenuItem { Header = "لا خطوات تراجع بعد", IsEnabled = false });
+        foreach (var step in items)
+        {
+            var captured = step;
+            var item = new MenuItem { Header = $"{step.DescriptionAr} — {step.Timestamp:HH:mm:ss}" };
+            item.Click += (_, _) =>
+            {
+                UndoRedo.UndoTo(captured.Scope, captured);
+                _status.Text = "تم التراجع إلى: " + captured.DescriptionAr;
+                UpdateState();
+            };
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
+    }
+
+    /// <summary>Adapter presenting one studio section as a workspace tab (Phase 3 multi-tab workspace).
+    /// Dirty state is design-wide because sections share one design document — the close prompt says so.</summary>
+    private sealed class SectionDocument(StudioWindow owner, Section section) : IStudioDocument
+    {
+        public Section SectionRef => section;
+        public string TabId => "studio:" + section.Designer.Name;
+        public string Title => section.Title;
+        public string IconKey => section.Icon;
+        public string DocumentType => "studio-section";
+        public string EntityKey => TabId;
+        public bool IsDirty => owner.IsDirty;
+        public bool CanClose => true;
+        public Task<bool> SaveAsync() { owner.Save(); return Task.FromResult(!owner.IsDirty); }
+        public void Discard() => owner.ReloadFromDisk("تم تجاهل التغييرات غير المحفوظة (إغلاق تبويب)");
+        public void Focus()
+        {
+            if (!ReferenceEquals(owner._host.Content, section.Value.View)) owner._host.Content = section.Value.View;
+            owner._activeScope = section.Title;
+            owner.RefreshTabStrip();
+        }
+    }
+
+    private IStudioDocument OpenOrActivateSectionTab(Section sec) =>
+        _workspace.OpenOrActivate(() => new SectionDocument(this, sec), "studio:" + sec.Designer.Name);
+
+    private void SyncNavToSection(Section sec)
+    {
+        foreach (ListBoxItem item in _nav.Items)
+            if (ReferenceEquals(item.Tag, sec)) { _nav.SelectedItem = item; _nav.ScrollIntoView(item); return; }
+    }
+
+    private void CycleTab(int delta)
+    {
+        var doc = delta > 0 ? _workspace.MoveNext() : _workspace.MovePrevious();
+        if (doc is SectionDocument sd) SyncNavToSection(sd.SectionRef);
+    }
+
+    private void CloseActiveTab()
+    {
+        if (_workspace.ActiveTab is { } doc) TryCloseStudioDocument(doc);
+    }
+
+    private void TryCloseStudioDocument(IStudioDocument doc)
+    {
+        if (_workspace.TryClose(doc)) AfterStudioTabsClosed();
+    }
+
+    private void AfterStudioTabsClosed()
+    {
+        if (_workspace.ActiveTab is SectionDocument sd) SyncNavToSection(sd.SectionRef);
+        else
+        {
+            _host.Content = Ui.Text("لا توجد تبويبات مفتوحة — اختر قسماً من القائمة الجانبية.", muted: true, wrap: true);
+            RefreshTabStrip();
+        }
+    }
+
+    /// <summary>Dirty-close contract: حفظ | تجاهل | إلغاء. «تجاهل» discards ALL unpublished design changes
+    /// (honest because sections share one design), never silently.</summary>
+    private void OnStudioDocumentCloseRequested(IStudioDocument doc)
+    {
+        var choice = Ui.Choose("تغييرات غير محفوظة",
+            $"التصميم به تغييرات غير محفوظة (تبويب «{doc.Title}»).\nملاحظة: تغييرات الاستوديو مشتركة بين التبويبات لأنها تصميم واحد — «تجاهل» سيلغي كل التغييرات غير المحفوظة وليس هذا التبويب فقط.",
+            ["حفظ وتطبيق ثم إغلاق التبويب", "تجاهل كل التغييرات غير المحفوظة وإغلاق التبويب", "إلغاء — إبقاء التبويب مفتوحاً"], x => x);
+        if (choice is null) return;
+        if (choice.StartsWith("حفظ"))
+        {
+            Save();
+            if (!IsDirty) TryCloseStudioDocument(doc);
+        }
+        else if (choice.StartsWith("تجاهل"))
+        {
+            if (_workspace.CloseConfirmed(doc)) AfterStudioTabsClosed();
+        }
+    }
+
+    private ContextMenu BuildStudioTabMenu(IStudioDocument doc)
+    {
+        var menu = new ContextMenu();
+        var closeItem = new MenuItem { Header = "إغلاق التبويب (Ctrl+W)" };
+        closeItem.Click += (_, _) => TryCloseStudioDocument(doc);
+        var othersItem = new MenuItem { Header = "إغلاق التبويبات الأخرى" };
+        othersItem.Click += (_, _) => { _workspace.CloseOthers(doc); AfterStudioTabsClosed(); };
+        var allItem = new MenuItem { Header = "إغلاق كل التبويبات غير المثبتة" };
+        allItem.Click += (_, _) => { _workspace.CloseAll(); AfterStudioTabsClosed(); };
+        var pinItem = new MenuItem { Header = _workspace.IsPinned(doc) ? "إلغاء تثبيت التبويب" : "تثبيت التبويب 📌" };
+        pinItem.Click += (_, _) => { _workspace.SetPinned(doc, !_workspace.IsPinned(doc)); RefreshTabStrip(); };
+        menu.Items.Add(closeItem);
+        menu.Items.Add(othersItem);
+        menu.Items.Add(allItem);
+        menu.Items.Add(new Separator());
+        menu.Items.Add(pinItem);
+        return menu;
+    }
+
+    /// <summary>Rebuilds the tab chips from the workspace (active highlight, gold ● dirty dot, pin, close ✕).
+    /// Section views are singletons, so each designer's own scroll/selection state survives tab switches.</summary>
+    private void RefreshTabStrip()
+    {
+        _tabStrip.Children.Clear();
+        if (_workspace.OpenTabs.Count == 0)
+        {
+            _tabStrip.Children.Add(Ui.Text("لا توجد تبويبات مفتوحة — اختر قسماً من القائمة الجانبية.", 12, muted: true, wrap: true));
+            return;
+        }
+        foreach (var doc in _workspace.OpenTabs)
+        {
+            if (doc is not SectionDocument sd) continue;
+            var sec = sd.SectionRef;
+            var active = ReferenceEquals(_workspace.ActiveTab, doc);
+            var panel = new StackPanel { Orientation = Orientation.Horizontal };
+            panel.Children.Add(new TextBlock { Text = $"{sec.Icon} {sec.Title}", FontSize = 12, Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center });
+            if (doc.IsDirty)
+            {
+                var dot = new TextBlock { Text = "●", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) };
+                dot.SetResourceReference(TextBlock.ForegroundProperty, "Hh.Primary"); // gold dirty dot
+                AutomationProperties.SetName(dot, "تغييرات غير محفوظة");
+                panel.Children.Add(dot);
+            }
+            if (_workspace.IsPinned(doc))
+                panel.Children.Add(new TextBlock { Text = "📌", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 2, 0) });
+            var close = Ui.Btn("✕", () => TryCloseStudioDocument(doc), tooltip: "إغلاق التبويب (Ctrl+W)");
+            close.Padding = new Thickness(4, 0, 4, 0);
+            panel.Children.Add(close);
+            var chip = new Border
+            {
+                Child = panel, CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1),
+                Padding = new Thickness(8, 3, 6, 3), Margin = new Thickness(0, 0, 6, 4),
+                Tag = doc, VerticalAlignment = VerticalAlignment.Center
+            };
+            chip.SetResourceReference(Border.BorderBrushProperty, active ? "Hh.Primary" : "Hh.Border");
+            if (active) chip.SetResourceReference(Border.BackgroundProperty, "Hh.Surface2");
+            AutomationProperties.SetName(chip, sec.Title);
+            chip.MouseLeftButtonDown += (_, e) => { if (e.ChangedButton == MouseButton.Left) SyncNavToSection(sec); };
+            chip.MouseDown += (_, e) => { if (e.ChangedButton == MouseButton.Middle) { e.Handled = true; TryCloseStudioDocument(doc); } };
+            chip.ContextMenu = BuildStudioTabMenu(doc);
+            _tabStrip.Children.Add(chip);
+        }
     }
 
     private void ReloadRuntimeWindows()

@@ -275,7 +275,18 @@
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top"><Button Style="{StaticResource SectionRefresh}"/><TextBlock Text="النسخ الاحتياطية" Style="{StaticResource Hh.Title}"/></DockPanel>
                     <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hh.MutedText}" Text="حدّد نسخة للتحقق منها أو استعادتها. لاستعادة ملف خارجي كنظام جديد، لا تحدّد نسخة."/>
+                    <Border DockPanel.Dock="Top" Style="{StaticResource Hh.Card}" Margin="2,0,2,8" Padding="12,8">
+                        <StackPanel>
+                            <TextBlock Text="🛡 ثقة النسخ الاحتياطي" FontWeight="SemiBold" Foreground="{DynamicResource Hh.PrimaryText}"/>
+                            <TextBlock Text="{Binding BackupTrustText}" Style="{StaticResource Hh.MutedText}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding BackupTrustWarning}" Foreground="{DynamicResource Hh.Warning}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding ExternalBackupFolderText}" Style="{StaticResource Hh.MutedText}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
                     <WrapPanel DockPanel.Dock="Top">
+                        <Button Content="💾 نسخ احتياطي الآن" Command="{Binding BackupNowForTrustCommand}"/>
+                        <Button Content="↺ استعادة من نسخة..." Command="{Binding RestoreFromBackupFileCommand}"/>
+                        <Button Content="📂 اختيار مجلد نسخ خارجي (USB / قرص آخر)" Command="{Binding BackupToExternalFolderCommand}"/>
                         <Button Content="✔ تحقق من النسخة" Command="{Binding VerifyBackupCommand}" IsEnabled="{Binding SelectedBackup, Converter={x:Static local:Converters.HasSelection}}"/>
                         <Button Content="↺ استعادة" Command="{Binding RestoreBackupCommand}" IsEnabled="{Binding SelectedBackup, Converter={x:Static local:Converters.HasSelection}}"/>
                         <Button Content="♻ استعادة كنظام جديد" Command="{Binding RestoreAsNewCommand}"/>

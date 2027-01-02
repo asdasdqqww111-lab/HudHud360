@@ -309,6 +309,9 @@ public sealed partial class SpreadsheetWindow : HhWindow
         }) menus.Children.Add(el);
 
         var fx = Ui.Text("ƒx", 14, true); fx.Margin = new Thickness(8, 0, 8, 0);
+        fx.ToolTip = "مساعد الصيغ المحلي: يشرح الصيغة الحالية بالعربية ويقترح صيغاً شائعة — يعمل على جهازك فقط";
+        fx.Cursor = System.Windows.Input.Cursors.Hand;
+        fx.MouseLeftButtonUp += (_, _) => ShowFormulaHelper();
         var formulaRow = new DockPanel { Margin = new Thickness(8, 0, 8, 6) };
         DockPanel.SetDock(_nameBox, Dock.Left); DockPanel.SetDock(fx, Dock.Left);
         formulaRow.Children.Add(_nameBox); formulaRow.Children.Add(fx); formulaRow.Children.Add(_formula);

@@ -101,6 +101,7 @@ public sealed partial class ScreenDesigner : IStudioSection
         T("الأشكال",()=>{leftTabs.SelectedIndex=0;_showGroup("الأشكال");},"معرض الأشكال المتجهية");
         T("مكتبة البطاقات",InsertCard,"إنشاء بطاقة بعناصر قابلة للتحرير ومصدر بيانات فعلي");
         T("نسخ النمط",CopyStyle,"نسخ التنسيق دون القيم والارتباطات"); T("لصق النمط",PasteStyle,"تطبيق النمط على التحديد غير المقفل");
+        T("✨ تصميم سريع من وصف", QuickDesignFromDescription, "المساعد المحلي يولّد مسودة شاشة من وصف نصي — معاينة وتأكيد قبل الإنشاء، والتراجع متاح");
         T("▶ معاينة", Preview, "معاينة الشاشة كما ستظهر في التشغيل");
         T("⌨ اختصارات", ShowShortcuts, "عرض اختصارات لوحة المفاتيح");
         _row2.Children.Add(_info);
@@ -148,6 +149,30 @@ public sealed partial class ScreenDesigner : IStudioSection
     public void Open(string screenId) { _screenId = screenId; _sel.Clear(); Reload(); }
 
     // ================================================================== screens
+    /// <summary>Phase 3 local Copilot: «تصميم سريع من وصف» — heuristic draft screen from a short Arabic
+    /// description, applied only after Preview &amp; Confirm and recorded as one undo step.</summary>
+    private void QuickDesignFromDescription()
+    {
+        var desc = Ui.Prompt("تصميم سريع من وصف", "صف الشاشة المطلوبة (مثال: بحث مع جدول سجلات ورسم إحصائي وزر حفظ):", "بحث مع جدول سجلات");
+        if (string.IsNullOrWhiteSpace(desc)) return;
+        var name = Ui.Prompt("تصميم سريع من وصف", "الاسم البرمجي للشاشة (English identifier):", "NewScreen");
+        if (string.IsNullOrWhiteSpace(name)) return;
+        if (_w.Design.Screens.Any(s => string.Equals(s.Name, name.Trim(), StringComparison.OrdinalIgnoreCase)))
+        {
+            Ui.Error($"يوجد شاشة باسم «{name.Trim()}» بالفعل. اختر اسماً آخر.", "تصميم سريع من وصف");
+            return;
+        }
+        var proposal = _w.Copilot.SuggestScreenFromDescription(desc, name.Trim());
+        if (!_w.ApplyCopilotProposal(proposal)) return;
+        var created = _w.Design.Screens.LastOrDefault(s => s.Name == name.Trim());
+        if (created is not null)
+        {
+            _screenId = created.Id;
+            _sel.Clear();
+            Reload();
+        }
+    }
+
     private void AddScreen()
     {
         var kinds = new List<string> { "شاشة فارغة", "شاشة قائمة لجدول (بحث + جدول + أزرار)", "لوحة معلومات من الجداول", "نافذة منبثقة فارغة" };

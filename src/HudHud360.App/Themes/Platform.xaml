@@ -4,6 +4,7 @@
                     xmlns:infra="clr-namespace:HudHud360.App.Infrastructure">
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="Icons.xaml"/>
+        <ResourceDictionary Source="IconResources.xaml"/>
     </ResourceDictionary.MergedDictionaries>
     <!--
       HudHud 360 central theme. EVERY colour used by the styles below is a DynamicResource "Hh.*" brush published by
@@ -1293,6 +1294,7 @@
 
     <!-- ===================================================================== lists / trees / tabs -->
     <Style TargetType="ListBox">
+        <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
         <Setter Property="VirtualizingPanel.IsVirtualizingWhenGrouping" Value="True"/>
         <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
         <Setter Property="Background" Value="{DynamicResource Hh.Surface}"/>
@@ -1332,6 +1334,7 @@
         </Setter>
     </Style>
     <Style TargetType="ListView">
+        <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
         <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
         <Setter Property="Background" Value="{DynamicResource Hh.Surface}"/>
         <Setter Property="Foreground" Value="{DynamicResource Hh.Text}"/>
@@ -1366,6 +1369,8 @@
         </Setter>
     </Style>
     <Style TargetType="TreeView">
+        <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
+        <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
         <Setter Property="Background" Value="{DynamicResource Hh.Surface}"/>
         <Setter Property="Foreground" Value="{DynamicResource Hh.Text}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Hh.Border}"/>

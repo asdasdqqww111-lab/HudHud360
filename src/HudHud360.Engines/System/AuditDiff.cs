@@ -61,7 +61,7 @@ public static class AuditDiff
     /// JSON flattening, then emitted as compact JSON text per cell.</summary>
     public static string ToCsv(IEnumerable<AuditEntry> entries)
     {
-        var sb = new StringBuilder();
+        var sb = new global::System.Text.StringBuilder();
         sb.AppendLine("المعرف,الوقت,المستخدم,الجدول,رقم السجل,العملية,النتيجة,المصدر,القيمة القديمة,القيمة الجديدة,السبب");
         foreach (var e in entries)
         {

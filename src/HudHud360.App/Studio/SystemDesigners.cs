@@ -517,7 +517,7 @@ public sealed class SettingsDesigner(StudioWindow w) : IStudioSection
         var idRow = new WrapPanel();
         var idBox = new TextBox { Text = info.SystemId, IsReadOnly = true, FlowDirection = FlowDirection.LeftToRight, FontFamily = new System.Windows.Media.FontFamily("Consolas, Segoe UI"), MinWidth = 300, ToolTip = "معرّف النظام (GUID)" };
         AutomationProperties.SetName(idBox, "معرّف النظام");
-        var copyId = Ui.Btn("نسخ", () => { Clipboard.SetText(info.SystemId); Ui.Info("نُسخ المعرّف إلى الحافظة.", "نسخ"); }, tooltip: "نسخ المعرّف");
+        var copyId = Ui.Btn("نسخ", () => { Clipboard.SetText(info.SystemId); Toasts.Success("نُسخ المعرّف إلى الحافظة.", "نسخ"); }, tooltip: "نسخ المعرّف");
         idRow.Children.Add(Ui.Text($"النظام: {info.Name} | المعرّف: ", 12, muted: true, wrap: true));
         idRow.Children.Add(idBox);
         idRow.Children.Add(copyId);

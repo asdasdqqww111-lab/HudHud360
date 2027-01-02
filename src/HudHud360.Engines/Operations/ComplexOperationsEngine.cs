@@ -17,7 +17,7 @@ public sealed record OperationResult(Dictionary<string, object?> Outputs, IReadO
 /// <summary>System-local interpreter. The public runtime entry point never accepts an executable definition.</summary>
 public sealed partial class ComplexOperationsEngine(SystemServices sys)
 {
-    private const string Source = "استديو العمليات المعقدة";
+    private const string Source = "استوديو العمليات المعقدة";
     private readonly ConcurrentDictionary<string, byte> _runningWrites = new();
     private sealed class PreviewRollback : Exception;
 

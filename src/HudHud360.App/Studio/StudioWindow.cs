@@ -70,8 +70,8 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
         AutomationProperties.SetName(navToggle, "إظهار أو إخفاء الأقسام");
         Kit.LiveStatus(_status);
         var history=new List<ListBoxItem>(); int cursor=-1; bool traveling=false;
-        var back=Ui.Btn("رجوع",()=>Travel(-1),tooltip:"الاستديو السابق · Alt + Left");
-        var forward=Ui.Btn("تقدم",()=>Travel(1),tooltip:"الاستديو التالي · Alt + Right");
+        var back=Ui.Btn("رجوع",()=>Travel(-1),tooltip:"الاستوديو السابق · Alt + Left");
+        var forward=Ui.Btn("تقدم",()=>Travel(1),tooltip:"الاستوديو التالي · Alt + Right");
         void Travel(int delta)
         {
             var next=cursor+delta;if(next<0 || next>=history.Count)return;
@@ -203,8 +203,7 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
             if (Keyboard.Modifiers != ModifierKeys.Control) return;
             if (e.Key == Key.K)
             {
-                if (navBorder.Visibility == Visibility.Collapsed) Infrastructure.Layout.LayoutKit.ToggleSide(body);
-                _filter.Focus(); _filter.SelectAll(); e.Handled = true; return;
+                OpenCommandPalette(); e.Handled = true; return;
             }
             if (e.OriginalSource is TextBox or RichTextBox or PasswordBox) return;
             if (e.Key == Key.Z) { Ui.Run(Undo); e.Handled = true; }
@@ -391,6 +390,45 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
         var existing = Application.Current.Windows.OfType<Runtime.RuntimeWindow>().FirstOrDefault(w => w.SystemId == SystemId);
         if (existing is not null) { existing.Activate(); return; }
         new Runtime.RuntimeWindow(S).Show();
+    }
+
+    /// <summary>Ctrl+K Command Palette (studio flavour): every section + quick actions, keyboard-first.</summary>
+    private void OpenCommandPalette()
+    {
+        var items = new List<CommandPalette.CommandPaletteItem>();
+        foreach (var sec in _sections)
+        {
+            var section = sec;
+            items.Add(new CommandPalette.CommandPaletteItem(
+                $"studio:{section.Designer.Name}", section.Title, "قسم الاستوديو",
+                CommandPalette.PaletteCategories.Studio, null, null, 50,
+                _ =>
+                {
+                    var target = _nav.Items.OfType<ListBoxItem>().FirstOrDefault(i => ReferenceEquals(i.Tag, section));
+                    if (target is not null) { _nav.SelectedItem = target; _nav.ScrollIntoView(target); }
+                    return Task.CompletedTask;
+                }));
+        }
+        items.Add(new CommandPalette.CommandPaletteItem("studio:appearance", "فتح تخصيص المظهر والواجهة", "الألوان والخطوط والكثافة والمعاينة الحية",
+            CommandPalette.PaletteCategories.Actions, null, "palette", 50,
+            _ => { Ui.Run(() => new Manager.AppearanceWindow(AppHost.Paths.Root) { Owner = this }.Show()); return Task.CompletedTask; }));
+        items.Add(new CommandPalette.CommandPaletteItem("studio:ai", "فتح المساعد الذكي", "بناء الأنظمة بالوصف النصي",
+            CommandPalette.PaletteCategories.Actions, null, "wand", 50,
+            _ =>
+            {
+                var target = _nav.Items.OfType<ListBoxItem>().FirstOrDefault(i => i.Tag is Section sec && sec.Designer == typeof(SmartBuilder));
+                if (target is not null) { _nav.SelectedItem = target; _nav.ScrollIntoView(target); }
+                return Task.CompletedTask;
+            }));
+        var palette = new CommandPalette.CommandPaletteWindow(
+        [
+            new CommandPalette.StaticPaletteProvider(CommandPalette.PaletteCategories.Studio, 0, items)
+        ]) { Owner = this };
+        if (palette.ShowDialog() == true && palette.Chosen is { } chosen)
+        {
+            CommandPalette.CommandPaletteRecent.Record(chosen.Id, chosen.Title, chosen.Category);
+            Ui.Run(() => _ = chosen.ExecuteAsync(default), "لوحة الأوامر");
+        }
     }
 
     /// <summary>Navigates to a section by type (e.g. "edit this form" from the data designer).</summary>

@@ -65,7 +65,7 @@ public sealed class UnifiedDesignEnvironment : IStudioSection
             "العلاقات"=>()=>_w.Show<RelationshipStudio>(),"القواعد"=>()=>_w.Show<RulesDesigner>(),
             "سير العمل"=>()=>_w.Show<WorkflowsDesigner>(),"مخططات الكتل"=>()=>_w.Show<BlockStudio>(),
             "عناصر التنقل"=>()=>_w.Show<NavigationDesigner>(),"الأدوار"=>()=>_w.Show<SecurityDesigner>(),_=>null};
-        if(open!=null) _detail.Children.Add(Ui.Btn("فتح استديو "+label,open));
+        if(open!=null) _detail.Children.Add(Ui.Btn("فتح استوديو "+label,open));
         if(label=="القواعد")
         {
             foreach(var r in d.Rules) _detail.Children.Add(Ui.Text($"{r.Name} · {d.Table(r.TableId)} · {r.Branches.Count} فرع · {(r.Enabled?"مفعلة":"متوقفة")}",12,wrap:true));
@@ -106,7 +106,7 @@ public sealed class UnifiedDesignEnvironment : IStudioSection
         }
         else if (label == "العمليات المعقدة")
         {
-            _detail.Children.Add(Ui.Btn("فتح استديو العمليات المعقدة", () => _w.Show<ComplexOperationsStudio>()));
+            _detail.Children.Add(Ui.Btn("فتح استوديو العمليات المعقدة", () => _w.Show<ComplexOperationsStudio>()));
             foreach (var op in d.ComplexOperations)
             {
                 string health;

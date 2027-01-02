@@ -260,3 +260,55 @@ public sealed class ThemePalette
         ["Hud.Txt.ScrollTrack"] = ScrollTrack, ["Hud.Txt.ScrollThumb"] = ScrollThumb, ["Hud.Txt.ScrollHover"] = ScrollHover,
     };
 }
+
+/// <summary>
+/// The five factory appearance presets (Phase 2 simple mode). Colours are the authored spec values; the
+/// palette engine still contrast-corrects every derived pair, so a preset can never ship unreadable text.
+/// </summary>
+public sealed record ThemePreset(string Id, string Name, string Description, ThemeDef Def, AppearanceMode Mode);
+
+/// <summary>Factory presets shown as preview cards in AppearanceWindow's simple mode.</summary>
+public static class ThemePresets
+{
+    public static IReadOnlyList<ThemePreset> All { get; } =
+    [
+        new("charcoal-gold", "فحمي ذهبي", "هوية المنصة الافتراضية: فحمي عميق ولمسة ذهبية.",
+            new ThemeDef(), AppearanceMode.Dark),
+        new("pure-day", "نهاري نقي", "فاتح وهادئ للمكاتب المضيئة والعمل النهاري الطويل.",
+            new ThemeDef
+            {
+                Name = "نهاري نقي", IsDark = false,
+                Background = "#F4F6F9", Surface = "#FFFFFF",
+                Primary = "#E09112", Accent = "#B97E0D",
+                Text = "#1B1D21", MutedText = "#5A616B", Border = "#D5D8DD"
+            }, AppearanceMode.Light),
+        new("warm-eye", "دافئ مريح للعين", "دافئ منخفض الإضاءة للعمل الليلي الطويل دون إجهاد البصر.",
+            new ThemeDef
+            {
+                Name = "دافئ مريح للعين", IsDark = true,
+                Background = "#181614", Surface = "#221F1B",
+                Primary = "#E5A93C", Accent = "#C99535",
+                Text = "#F2EDE4", MutedText = "#CFC6B8", Border = "#4A443B"
+            }, AppearanceMode.Calm),
+        new("institutional-blue", "أزرق مؤسسي", "أزرق هادئ برسمية المؤسسات والتقارير الرسمية.",
+            new ThemeDef
+            {
+                Name = "أزرق مؤسسي", IsDark = true,
+                Background = "#0D1522", Surface = "#152033",
+                Primary = "#3B82F6", Accent = "#60A5FA",
+                Text = "#E8EEF7", MutedText = "#A9BCD4", Border = "#2C3E55"
+            }, AppearanceMode.Dark),
+        new("high-contrast", "تباين عالٍ", "أقصى وضح ممكن: أسود نقي ونص أبيض وتمييز أصفر ساطع.",
+            new ThemeDef
+            {
+                Name = "تباين عالٍ", IsDark = true,
+                Background = "#000000", Surface = "#000000",
+                Primary = "#FFD84D", Accent = "#FFD84D",
+                Text = "#FFFFFF", MutedText = "#FFFFFF", Border = "#FFFFFF",
+                InputBackground = "#000000", InputBorder = "#FFFFFF"
+            }, AppearanceMode.HighContrast)
+    ];
+
+    /// <summary>Finds a preset by id (null when unknown).</summary>
+    public static ThemePreset? ById(string? id) => All.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.Ordinal));
+}

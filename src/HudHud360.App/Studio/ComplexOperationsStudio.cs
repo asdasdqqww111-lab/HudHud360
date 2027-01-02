@@ -58,9 +58,9 @@ public sealed partial class ComplexOperationsStudio : IStudioSection
         _state = Ui.Btn("نشر", ChangeStatus);
         _archive = Ui.Btn("أرشفة", Archive);
         _favorite = Ui.Btn("☆", Favorite, tooltip: "تبديل المفضلة");
-        var actions = Kit.Tools(Ui.Btn("＋ جديدة", New), Ui.Btn("حفظ", _w.Save, tooltip: "حفظ وتطبيق تصميم النظام بالكامل"), _copyAs,
+        var actions = Kit.Tools(Ui.Btn("＋ جديدة", New), Ui.Btn("حفظ وتطبيق", _w.Save, tooltip: "حفظ تصميم النظام بالكامل وتطبيقه على قاعدة البيانات"), _copyAs,
             _validate, _state, _run, _test, _debug, Ui.Btn("↶", _w.Undo, tooltip: "تراجع عن تعديل التصميم"),
-            Ui.Btn("↷", _w.Redo, tooltip: "إعادة تعديل التصميم"), _versions, Ui.Btn("؟", Help, tooltip: "مساعدة استديو العمليات"));
+            Ui.Btn("↷", _w.Redo, tooltip: "إعادة تعديل التصميم"), _versions, Ui.Btn("؟", Help, tooltip: "مساعدة استوديو العمليات"));
         var panels = Kit.ThreePane(Id, "مكتبة العمليات", "الخصائص", Kit.Panel(Library()), Graph(), Kit.Panel(_properties), 220, 295);
         var root = new DockPanel { FlowDirection = FlowDirection.RightToLeft, Margin = new Thickness(5) };
         var top = Ui.Col(_heading, actions);

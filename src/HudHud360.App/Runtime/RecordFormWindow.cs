@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using HudHud360.Core.Validation;
 using System.Text.Json;
 using System.Windows;
@@ -14,13 +15,16 @@ using HudHud360.Engines.System;
 using HudHud360.Engines.Design;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
+using HudHud360.App.Controls;
+using HudHud360.Engines.Drafts;
 
 namespace HudHud360.App.Runtime;
 
 /// <summary>Dynamic data-entry form generated from a FormDef (or the table when no form exists).
 /// Applies field permissions and live rules; the service layer re-validates everything on save.
 /// Used inside <see cref="RecordFormWindow"/> and embedded in screens (Form component).</summary>
-public sealed class RecordFormPanel : DockPanel
+public sealed class RecordFormPanel : DockPanel, IDraftableForm
 {
     private readonly SystemSession _s;
     private readonly TableDef _t;
@@ -41,6 +45,18 @@ public sealed class RecordFormPanel : DockPanel
     private readonly Dictionary<string, FormFieldDef> _formFields = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, FrameworkElement> _sectionBoxes = new(StringComparer.OrdinalIgnoreCase);
     private TextBlock? _financeSummary;
+    // Phase 2: crash-protection drafts + document status stepper
+    private readonly DraftAutoSaveService _draftAutoSave = DraftAutoSaveService.Default();
+    private readonly DispatcherTimer _draftTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private DocumentStatusStepper? _stepper;
+    private FieldEditor? _statusEditor;
+    private Border? _restoreBar;
+    private TextBlock? _restoreText;
+    private TextBlock? _draftNote;
+    private DraftSnapshot? _pendingDraft;
+    private IReadOnlySet<string> _excludedDraftFields = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private bool _draftEnabled;
+    private int _tabIndexCounter;
     public long? RecordId => _id;
     public TableDef Table => _t;
     public bool IsDirty => _dirty;
@@ -54,6 +70,13 @@ public sealed class RecordFormPanel : DockPanel
     {
         _s = s; _t = t; _form = form; _id = id; _defaults = defaults; _host = host; _embedded = embedded; _preview = preview;
         _messages.SetResourceReference(TextBlock.ForegroundProperty, "Hh.PrimaryText");
+        _draftTimer.Tick += (_, _) =>
+        {
+            _draftTimer.Stop();
+            if (!_dirty || _loading || !_draftEnabled) return;
+            try { if (SaveDraftSnapshot()) UpdateDraftNote(); }
+            catch (Exception ex) { AppHost.Log("Drafts").LogWarning(ex, "تعذر حفظ المسودة التلقائية"); }
+        };
         Build();
         LoadValues();
     }
@@ -145,6 +168,9 @@ public sealed class RecordFormPanel : DockPanel
     private void Build()
     {
         _financeSummary = null;
+        _tabIndexCounter = 0;
+        _stepper = null;
+        _statusEditor = null;
         var canEdit = _id is null ? _s.User.Can(_t.Id, TablePermission.Add) : _s.User.Can(_t.Id, TablePermission.Edit);
         var template = EffectiveTemplate();
         var compact = template == FormLayoutTemplate.CompactEntry || _form?.Density == FormDensity.Compact;
@@ -198,6 +224,7 @@ public sealed class RecordFormPanel : DockPanel
                 if (template == FormLayoutTemplate.Finance) ed.Changed += RefreshFinanceSummary;
                 var capturedField = f; var capturedDef = ff;
                 ed.Element.PreviewKeyDown += (_, e) => OnEditorKeyDown(e, capturedField, capturedDef);
+                ed.Element.TabIndex = ++_tabIndexCounter; // logical top-right -> bottom-left tab order (RTL creation order)
                 _editors[f.Name] = ed;
                 var required = ff?.Required ?? f.Required;
                 var label = new TextBlock { Text = (ff?.Label ?? f.DisplayName) + (required && !ed.Computed ? " *" : ""), Margin = new Thickness(0, compact ? 3 : 6, 0, compact ? 1 : 2), TextWrapping = TextWrapping.Wrap };
@@ -299,6 +326,16 @@ public sealed class RecordFormPanel : DockPanel
 
         if (_id is not null) body.Children.Add(BuildRelatedTabs());
 
+        // Phase 2: crash-protection drafts for editable forms; secret/signature fields never leave the form.
+        _draftEnabled = !_preview && canEdit;
+        _excludedDraftFields = new HashSet<string>(_editors.Values
+            .Where(e => e.Field.Type is FieldType.Secret or FieldType.Signature
+                        || e.Field.Name.Contains("password", StringComparison.OrdinalIgnoreCase)
+                        || e.Field.Name.Contains("secret", StringComparison.OrdinalIgnoreCase)
+                        || e.Field.Name.Contains("token", StringComparison.OrdinalIgnoreCase))
+            .Select(e => e.Field.Name), StringComparer.OrdinalIgnoreCase);
+        if (_draftEnabled) { try { _draftAutoSave.Cleanup(); } catch (Exception) { } }
+
         var save = Ui.Btn("حفظ", () => Ui.Run(() => Save(false), "حفظ السجل"), "Hud.Btn.Primary");
         var saveNew = Ui.Btn("حفظ وجديد", () => Ui.Run(() => Save(true), "حفظ السجل"), "Hud.Btn.Secondary");
         var draft = Ui.Btn("حفظ كمسودة", SaveDraft, tooltip: "حفظ مؤقت دون تحقق، يمكن استكماله لاحقاً من نفس النموذج");
@@ -321,7 +358,10 @@ public sealed class RecordFormPanel : DockPanel
         draftsRow.HorizontalAlignment = HorizontalAlignment.Left;
         var footSep = new Border { Height = 1, Margin = new Thickness(0, 4, 0, 4) };
         footSep.SetResourceReference(Border.BackgroundProperty, "Hh.Border");
+        _draftNote = new TextBlock { FontSize = 12, Visibility = Visibility.Collapsed, Margin = new Thickness(2, 0, 0, 4) };
+        _draftNote.SetResourceReference(TextBlock.ForegroundProperty, "Hud.Txt.TextSecondary");
         var barStack = new StackPanel { Margin = new Thickness(12, 6, 12, 10) };
+        barStack.Children.Add(_draftNote);
         barStack.Children.Add(bar);
         if (draftsRow.Visibility == Visibility.Visible || draft.Visibility == Visibility.Visible)
         {
@@ -331,6 +371,21 @@ public sealed class RecordFormPanel : DockPanel
         DockPanel.SetDock(barStack, Dock.Bottom);
         var sep = new Border { Height = 1 }; sep.SetResourceReference(Border.BackgroundProperty, "Hh.Border"); DockPanel.SetDock(sep, Dock.Bottom);
         Children.Add(barStack); Children.Add(sep);
+        // Phase 2: document status stepper over the form's real status choices (docked above fields).
+        _stepper = DocumentStatusStepper.ForTable(_t);
+        if (_stepper is not null)
+        {
+            if (_stepper.Tag is string statusName && _editors.TryGetValue(statusName, out var statusEd))
+                _statusEditor = statusEd;
+            var stepHost = new Border { Child = _stepper, Padding = new Thickness(16, 8, 16, 2) };
+            DockPanel.SetDock(stepHost, Dock.Top);
+            Children.Add(stepHost);
+        }
+        // Phase 2: crash-draft restore bar (collapsed until a differing draft is found at load).
+        _restoreBar = BuildRestoreBar();
+        DockPanel.SetDock(_restoreBar, Dock.Top);
+        Children.Add(_restoreBar);
+        SyncStepper();
         Children.Add(new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
         if (template == FormLayoutTemplate.QuickEntry && !_preview)
         {
@@ -419,12 +474,16 @@ public sealed class RecordFormPanel : DockPanel
         finally { _loading = false; }
         RefreshFinanceSummary();
         _dirty = false;
+        SyncStepper();
+        CheckDraftRestore();
     }
 
     private void OnFieldChanged(FieldDef f)
     {
         if (_loading) return;
         _dirty = true;
+        SyncStepper();
+        if (_draftEnabled) { _draftTimer.Stop(); _draftTimer.Start(); } // 5s debounce after last edit
         Ui.Run(() => ApplyRules(RuleTrigger.FieldChange), "تطبيق القواعد");
     }
 
@@ -581,6 +640,9 @@ public sealed class RecordFormPanel : DockPanel
         if (pending.Count > 0) _s.Sys.Attachments.LinkToRecord(_s.User, pending, _t.Id, r.Id);
         foreach (var e in _editors.Values) e.PendingAttachments.Clear();
         _dirty = false;
+        _draftTimer.Stop();
+        try { _draftAutoSave.Delete(_s.SystemId, DraftFormKey, DraftKey); } catch (Exception) { } // successful save clears the crash draft
+        if (_draftNote is not null) _draftNote.Visibility = Visibility.Collapsed;
         if (r.Messages.Count > 0) Ui.Info(string.Join("\n", r.Messages), "تم الحفظ");
         if (_form?.AfterSave.Count > 0)
         {
@@ -605,6 +667,98 @@ public sealed class RecordFormPanel : DockPanel
     {
         var res = await _s.Sys.Actions.ExecuteAsync(steps, ctx);
         if (!res.Success && !res.Cancelled) Ui.Error(res.Error ?? "فشل تنفيذ إجراءات ما بعد الحفظ.", "إجراءات ما بعد الحفظ");
+    }
+
+    // ---- Phase 2: crash-protection drafts (IDraftableForm) ----
+    public string DraftFormKey => _form?.Id ?? _t.Id;
+    public string DraftKey => _id?.ToString() ?? "new";
+    public bool DraftIsDirty => _dirty;
+    public IReadOnlyDictionary<string, object?> DraftValues => CurrentValues();
+    public IReadOnlySet<string> DraftExcludedFields => _excludedDraftFields;
+
+    public bool SaveDraftSnapshot()
+    {
+        if (!_dirty) return false;
+        return _draftAutoSave.Save(_s.SystemId, DraftFormKey, DraftKey, CurrentValues(), _excludedDraftFields);
+    }
+
+    public void ApplyDraftValues(IReadOnlyDictionary<string, object?> values)
+    {
+        _loading = true;
+        try
+        {
+            foreach (var (k, v) in values)
+                if (_editors.TryGetValue(k, out var ed)) ed.Value = v;
+        }
+        finally { _loading = false; }
+        _dirty = true;
+        ApplyRules(RuleTrigger.FieldChange);
+        SyncStepper();
+    }
+
+    private Border BuildRestoreBar()
+    {
+        _restoreText = Ui.Text("توجد مسودة غير محفوظة — هل تريد استعادتها؟", 13);
+        var restore = Ui.Btn("استعادة المسودة", RestoreDraft, "Hud.Btn.Primary");
+        var ignore = Ui.Btn("تجاهل", IgnoreDraft, "Hud.Btn.Ghost");
+        var row = Ui.Row(_restoreText, restore, ignore);
+        row.Margin = new Thickness(12, 8, 12, 8);
+        var bar = new Border { Child = row, Visibility = Visibility.Collapsed, Margin = new Thickness(12, 8, 12, 0) };
+        bar.SetResourceReference(FrameworkElement.StyleProperty, "Hh.CardAccent");
+        return bar;
+    }
+
+    private void SyncStepper()
+    {
+        if (_stepper is null) return;
+        try
+        {
+            var v = _statusEditor?.Value?.ToString();
+            _stepper.CurrentStatus = string.IsNullOrWhiteSpace(v) ? _stepper.Steps.FirstOrDefault() : v;
+        }
+        catch (Exception) { /* the stepper is a visual aid; never block editing */ }
+    }
+
+    private void CheckDraftRestore()
+    {
+        if (!_draftEnabled || _restoreBar is null || _restoreText is null) return;
+        try
+        {
+            var snap = _draftAutoSave.Load(_s.SystemId, DraftFormKey, DraftKey);
+            if (snap is null || snap.Values.Count == 0) return;
+            var differs = snap.Values.Any(kv => _editors.TryGetValue(kv.Key, out var ed)
+                && !Values.IsEmpty(kv.Value)
+                && !Values.Equals(ed.Value, kv.Value)
+                && !string.Equals(Values.Text(ed.Value), Values.Text(kv.Value), StringComparison.Ordinal));
+            if (!differs) return;
+            _pendingDraft = snap;
+            _restoreText.Text = $"توجد مسودة غير محفوظة من الساعة {snap.SavedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} — هل تريد استعادتها؟";
+            _restoreBar.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex) { AppHost.Log("Drafts").LogWarning(ex, "تعذر فحص مسودة الاسترداد"); }
+    }
+
+    private void RestoreDraft()
+    {
+        if (_pendingDraft is null) return;
+        ApplyDraftValues(_pendingDraft.Values);
+        _pendingDraft = null;
+        if (_restoreBar is not null) _restoreBar.Visibility = Visibility.Collapsed;
+        Toasts.Info("تمت استعادة المسودة المحلية.", "المسودات");
+    }
+
+    private void IgnoreDraft()
+    {
+        try { _draftAutoSave.Delete(_s.SystemId, DraftFormKey, DraftKey); } catch (Exception) { }
+        _pendingDraft = null;
+        if (_restoreBar is not null) _restoreBar.Visibility = Visibility.Collapsed;
+    }
+
+    private void UpdateDraftNote()
+    {
+        if (_draftNote is null) return;
+        _draftNote.Text = $"تم حفظ مسودة محلية {DateTime.Now.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}";
+        _draftNote.Visibility = Visibility.Visible;
     }
 
     private void SaveDraft()
@@ -715,6 +869,25 @@ public sealed class RecordFormWindow : HhWindow, ISystemWindow
         Closing += (_, e) =>
         {
             if (_panel.IsDirty && DialogResult is null && !Ui.Confirm("توجد تغييرات غير محفوظة. هل تريد الإغلاق دون حفظ؟", "تغييرات غير محفوظة", yes: "إغلاق دون حفظ", no: "متابعة التحرير")) e.Cancel = true;
+        };
+        // Phase 2 fast-entry shortcuts: Ctrl+S save, Ctrl+Shift+N save+new, Esc close (confirm when dirty).
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                Ui.Run(() => _panel.Save(false), "حفظ السجل");
+                e.Handled = true;
+            }
+            else if (e.Key == Key.N && (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) == (ModifierKeys.Control | ModifierKeys.Shift))
+            {
+                Ui.Run(() => _panel.Save(true), "حفظ السجل");
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape && !(e.OriginalSource is ComboBox { IsDropDownOpen: true }))
+            {
+                Close(); // Closing handler confirms when dirty
+                e.Handled = true;
+            }
         };
     }
 

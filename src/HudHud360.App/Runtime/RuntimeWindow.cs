@@ -4,7 +4,9 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using HudHud360.App.Infrastructure;
+using HudHud360.App.CommandPalette;
 using HudHud360.App.Ai;
+using HudHud360.Core.Localization;
 using HudHud360.Domain.Data;
 using HudHud360.Domain.Logic;
 using HudHud360.Domain.Security;
@@ -12,6 +14,7 @@ using HudHud360.Domain.Ui;
 using HudHud360.Engines.Actions;
 using HudHud360.Engines.Records;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.DependencyInjection;
 using HudHud360.Core.Common;
 
 namespace HudHud360.App.Runtime;
@@ -30,7 +33,7 @@ public sealed class RuntimeWindow : HhWindow, ISystemWindow, IActionHost, Infras
     private bool _navigatingBack;
     private readonly TextBlock _breadcrumb = new() { Margin = new Thickness(12, 6, 12, 2), FontSize = 12 };
     private readonly Button _bell = new() { ToolTip = "الإشعارات", Padding = new Thickness(10, 2, 10, 2) };
-    private readonly TextBox _globalSearch = new() { Width = 260, ToolTip = "بحث شامل في كل الجداول والمرفقات والمهام (Ctrl+F)", VerticalContentAlignment = VerticalAlignment.Center };
+    private readonly TextBox _globalSearch = new() { Width = 260, ToolTip = "بحث شامل (Ctrl+K) — انقر للوحة الأوامر، أو اكتب ثم Enter للبحث في السجلات (Ctrl+F للتركيز)", VerticalContentAlignment = VerticalAlignment.Center };
     private readonly DispatcherTimer _changeDebounce = new() { Interval = TimeSpan.FromMilliseconds(600) };
     private bool _closing;
     private readonly HashSet<string> _changedTables = [];
@@ -72,7 +75,7 @@ public sealed class RuntimeWindow : HhWindow, ISystemWindow, IActionHost, Infras
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { _globalSearch.Focus(); _globalSearch.SelectAll(); e.Handled = true; }
-            else if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control) { Ui.Run(QuickOpen); e.Handled = true; }
+            else if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control) { OpenCommandPalette(); e.Handled = true; }
             else if (e.Key == Key.F5 && CurrentPage is not ReportStudio.ReportStudioPage) { _ = RefreshAsync(null); e.Handled = true; }
             else if (e.Key == Key.W && Keyboard.Modifiers == ModifierKeys.Control && UseTabs && _tabs.SelectedItem is TabItem ti) { CloseTab(ti); e.Handled = true; }
         };
@@ -102,13 +105,14 @@ public sealed class RuntimeWindow : HhWindow, ISystemWindow, IActionHost, Infras
         var name = Ui.Text(info.Name, 17, bold: true); name.MaxWidth = 240; name.TextWrapping = TextWrapping.Wrap; name.ToolTip = info.Name; name.VerticalAlignment = VerticalAlignment.Center;
         var brand = Ui.Row(logo, name);
         var searchBox = new Grid { Children = { _globalSearch } };
-        Hint.SetText(_globalSearch, "🔍 بحث شامل…");
+        Hint.SetText(_globalSearch, "🔍 بحث شامل…"); // click opens the Command Palette; Enter runs the records search below
         _globalSearch.KeyDown += (_, e) => { if (e.Key == Key.Enter && _globalSearch.Text.Trim().Length > 0) { OpenPage("search:" + _globalSearch.Text.Trim(), $"بحث: {_globalSearch.Text.Trim()}", new GlobalSearchView(_s, _globalSearch.Text.Trim(), this)); } };
+        _globalSearch.PreviewMouseDown += (_, e) => { OpenCommandPalette(); e.Handled = true; };
         _bell.Click += (_, _) => OpenPage("notifications", "الإشعارات", NewNotificationsView());
         var tasks = Ui.Btn("☑ المهام", () => OpenPage("tasks", "المهام والموافقات", new TasksView(_s)));
         var user = new Button { Content = $"👤 {_s.User.User.DisplayName} ▾", Padding = new Thickness(10, 2, 10, 2) };
         user.Click += (_, _) => { user.ContextMenu = UserMenu(); user.ContextMenu.PlacementTarget = user; user.ContextMenu.IsOpen = true; };
-        var tools = Ui.Row(Ui.Btn("🧭 انتقال سريع", QuickOpen, "Hh.GhostButton", "البحث في الصفحات (Ctrl+K)"), tasks);
+        var tools = Ui.Row(Ui.Btn("بحث شامل", OpenCommandPalette, "Hh.GhostButton", "لوحة الأوامر: بحث في الشاشات والأوامر والسجلات (Ctrl+K)"), tasks);
         if (_s.User.CanRunAction(global::HudHud360.Security.UserSession.ActionKeys.OfficeView))
             tools.Children.Add(Ui.Btn("🗂 المستندات", () => OpenPage("office", "الجداول والمستندات", new Office.OfficeFilesView(_s)), tooltip: "جداول البيانات والمستندات النصية لهذا النظام"));
         if (_s.User.CanRunAction(global::HudHud360.Security.UserSession.ActionKeys.QueryRun) && _s.Sys.Context.Design.Queries.Count > 0)
@@ -263,50 +267,205 @@ public sealed class RuntimeWindow : HhWindow, ISystemWindow, IActionHost, Infras
         }
     }
 
-    private void QuickOpen()
+    // ================================================================== command palette (Ctrl+K)
+    private void OpenCommandPalette()
     {
-        var design = _s.Sys.Context.Design;
-        var entries = new List<(NavItem Item, string Caption, string Key)>();
-        void Collect(IEnumerable<NavItem> nodes, string prefix)
+        var palette = new CommandPaletteWindow(
+        [
+            new NavPaletteProvider(this),
+            new ActionsPaletteProvider(this),
+            new RecordsPaletteProvider(this)
+        ]) { Owner = this };
+        if (palette.ShowDialog() == true && palette.Chosen is { } item)
         {
-            foreach (var n in nodes.Where(Allowed))
+            CommandPaletteRecent.Record(item.Id, item.Title, item.Category);
+            _ = ExecutePaletteAsync(item);
+        }
+    }
+
+    private async Task ExecutePaletteAsync(CommandPaletteItem item)
+    {
+        try { await item.ExecuteAsync(default); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            AppHost.Log("Palette").LogError(ex, "فشل تنفيذ أمر لوحة الأوامر");
+            Ui.Error($"تعذر تنفيذ «{item.Title}»:\n{ex.Message}", "لوحة الأوامر");
+        }
+    }
+
+    /// <summary>Navigation provider: every runtime page from the design's navigation tree (permission-filtered).</summary>
+    private sealed class NavPaletteProvider(RuntimeWindow host) : ICommandPaletteProvider
+    {
+        public string Category => PaletteCategories.Screens;
+        public int Priority => 0;
+
+        public Task<IReadOnlyList<CommandPaletteItem>> SearchAsync(string normalizedQuery, CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            var design = host._s.Sys.Context.Design;
+            var items = new List<CommandPaletteItem>();
+            void Collect(IEnumerable<NavItem> nodes, string prefix)
             {
-                if (n.TargetType == NavTargetType.Group) { Collect(n.Children, prefix + n.Title + " / "); continue; }
-                var caption = $"{n.Icon}  {prefix}{n.Title}";
-                entries.Add((n, caption, Core.Localization.CaptionSearch.Key(caption)));
+                foreach (var n in nodes.Where(host.Allowed))
+                {
+                    if (n.TargetType == NavTargetType.Group) { Collect(n.Children, prefix + n.Title + " / "); continue; }
+                    var nav = n;
+                    items.Add(new CommandPaletteItem(
+                        $"nav:{nav.TargetType}:{nav.TargetId}:{prefix}{nav.Title}",
+                        $"{prefix}{nav.Title}",
+                        nav.TargetType.ToString(),
+                        PaletteCategories.Screens,
+                        null, null, 50,
+                        _ => { Ui.Run(() => host.Navigate(nav)); return Task.CompletedTask; }));
+                }
+            }
+            Collect(design.Navigation.Count == 0 ? host.AutoNavigation() : design.Navigation, "");
+            if (string.IsNullOrWhiteSpace(normalizedQuery))
+                return Task.FromResult<IReadOnlyList<CommandPaletteItem>>(items.Take(200).ToList());
+            var scored = ArabicSearchNormalizer.TopMatches(items, i => i.Title, normalizedQuery, 8)
+                .Select(t => t.Item with { Score = t.Score }).ToList();
+            return Task.FromResult<IReadOnlyList<CommandPaletteItem>>(scored);
+        }
+    }
+
+    /// <summary>Quick actions: new records, backup, appearance, theme toggle, AI, settings, help.</summary>
+    private sealed class ActionsPaletteProvider(RuntimeWindow host) : ICommandPaletteProvider
+    {
+        public string Category => PaletteCategories.Actions;
+        public int Priority => 1;
+
+        public Task<IReadOnlyList<CommandPaletteItem>> SearchAsync(string normalizedQuery, CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            var items = BuildItems();
+            if (string.IsNullOrWhiteSpace(normalizedQuery))
+                return Task.FromResult<IReadOnlyList<CommandPaletteItem>>(items);
+            var scored = ArabicSearchNormalizer.TopMatches(items, i => i.Title, normalizedQuery, 8)
+                .Select(t => t.Item with { Score = t.Score }).ToList();
+            return Task.FromResult<IReadOnlyList<CommandPaletteItem>>(scored);
+        }
+
+        private List<CommandPaletteItem> BuildItems()
+        {
+            var items = new List<CommandPaletteItem>();
+            var design = host._s.Sys.Context.Design;
+            foreach (var t in design.Tables.Where(t => !t.IsJunction))
+            {
+                if (!host._s.User.Can(t.Id, TablePermission.Add)) continue;
+                var table = t;
+                items.Add(new CommandPaletteItem($"new:{table.Id}", $"سجل جديد — {table.DisplayName}", "إنشاء سجل جديد",
+                    PaletteCategories.Actions, null, "plus", 50,
+                    _ => { Ui.Run(() => RecordFormWindow.Open(host._s, table, null, null)); return Task.CompletedTask; }));
+                // Warehoused documents: surface the "سند وارد جديد" shortcut when the template defines it.
+                var docType = table.OrderedFields.FirstOrDefault(f => f.Type == FieldType.Choice
+                    && f.Settings.Choices.Any(c => c.Contains("وارد")));
+                if (docType is not null)
+                    items.Add(new CommandPaletteItem($"new-ward:{table.Id}", $"سند وارد جديد — {table.DisplayName}", "إنشاء سند وارد جديد",
+                        PaletteCategories.Actions, null, "plus", 55,
+                        _ => { Ui.Run(() => RecordFormWindow.Open(host._s, table, null, null)); return Task.CompletedTask; }));
+            }
+            items.Add(new CommandPaletteItem("action:backup", "نسخ احتياطي الآن", "نسخة احتياطية يدوية مع تحقق",
+                PaletteCategories.Actions, null, "database", 50,
+                _ => { host.BackupNowFromPalette(); return Task.CompletedTask; }));
+            items.Add(new CommandPaletteItem("action:appearance", "فتح تخصيص المظهر والواجهة", "الألوان والخطوط والكثافة والمعاينة الحية",
+                PaletteCategories.Actions, null, "palette", 50,
+                _ => { Ui.Run(() => new Manager.AppearanceWindow(AppHost.Paths.Root) { Owner = host }.Show()); return Task.CompletedTask; }));
+            items.Add(new CommandPaletteItem("action:toggle-theme", "تبديل الوضع الداكن/الفاتح", "يُحفظ اختيارك الحالي ويُبدَّل الوضع",
+                PaletteCategories.Actions, null, "eye", 50,
+                _ => { host.ToggleThemeFromPalette(); return Task.CompletedTask; }));
+            items.Add(new CommandPaletteItem("action:ai", "فتح ذكاء هدهد ٣٦٠", "المحرك المحلي: تصميم وتحليل وإجابات من معرفة المنصة",
+                PaletteCategories.Actions, null, "wand", 50,
+                _ => { host.OpenAi(); return Task.CompletedTask; }));
+            if (host._s.User.Has(SystemPermission.Design))
+            {
+                items.Add(new CommandPaletteItem("action:settings", "فتح إعدادات النظام", "الاستوديو ← إعدادات النظام",
+                    PaletteCategories.Actions, null, "settings", 50,
+                    _ => { host.OpenDesigner(); host.ShowStudioSection<Studio.SettingsDesigner>(); return Task.CompletedTask; }));
+                items.Add(new CommandPaletteItem("action:help", "فتح مركز المساعدة", "استوديو العمليات المعقدة ← مركز المساعدة",
+                    PaletteCategories.Actions, null, "info-circle", 50,
+                    _ => { host.OpenDesigner(); host.ShowStudioSection<Studio.ComplexOperationsStudio>(); return Task.CompletedTask; }));
+            }
+            return items;
+        }
+    }
+
+    /// <summary>Recent records provider: async global search hits (max 8), cancelled per keystroke by the window.</summary>
+    private sealed class RecordsPaletteProvider(RuntimeWindow host) : ICommandPaletteProvider
+    {
+        public string Category => PaletteCategories.RecentRecords;
+        public int Priority => 2;
+
+        public async Task<IReadOnlyList<CommandPaletteItem>> SearchAsync(string normalizedQuery, CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(normalizedQuery)) return [];
+            try
+            {
+                var hits = await host._s.Sys.Search.GlobalAsync(host._s.User, normalizedQuery, ct);
+                ct.ThrowIfCancellationRequested();
+                return hits.Take(8).Select(hit => new CommandPaletteItem(
+                    $"rec:{hit.Kind}:{hit.TableId}:{hit.RecordId}",
+                    hit.Title,
+                    hit.Snippet ?? hit.Source,
+                    PaletteCategories.RecentRecords,
+                    null, "search", 45,
+                    _ =>
+                    {
+                        Ui.Run(() =>
+                        {
+                            if (hit.TableId is { } tid && hit.RecordId is { } rid
+                                && host._s.Sys.Context.Design.Table(tid) is { } table)
+                                RecordFormWindow.Open(host._s, table, rid, null);
+                            else
+                                host.OpenPage("search:" + normalizedQuery, $"بحث: {normalizedQuery}", new GlobalSearchView(host._s, normalizedQuery, host));
+                        });
+                        return Task.CompletedTask;
+                    })).ToList();
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex)
+            {
+                AppHost.Log("Palette").LogWarning(ex, "تعذر بحث السجلات في لوحة الأوامر");
+                return [];
             }
         }
-        Collect(design.Navigation.Count == 0 ? AutoNavigation() : design.Navigation, "");
-        var dialog = new HhWindow("انتقال سريع", 560, 440, dialog: true) { Owner = this, FlowDirection = FlowDirection };
-        var input = new TextBox { Margin = new Thickness(0, 0, 0, 8), MinHeight = 38 };
-        Hint.SetText(input, "ابحث عن شاشة أو نموذج أو تقرير…");
-        var list = new ListBox(); var info = Ui.Text("", 12, muted: true, wrap: true);
-        var panel = new DockPanel { Margin = new Thickness(16) };
-        DockPanel.SetDock(input, Dock.Top); DockPanel.SetDock(info, Dock.Bottom);
-        panel.Children.Add(input); panel.Children.Add(info); panel.Children.Add(list); dialog.Content = panel;
-        void Update()
+    }
+
+    private void BackupNowFromPalette()
+    {
+        Ui.Run(() =>
         {
-            var term = Core.Localization.CaptionSearch.Key(input.Text);
-            list.Items.Clear();
-            foreach (var entry in entries.Where(x => x.Key.Contains(term, StringComparison.OrdinalIgnoreCase)))
-                list.Items.Add(new ListBoxItem { Content = entry.Caption, Tag = entry.Item, ToolTip = entry.Caption });
-            if (list.Items.Count > 0) list.SelectedIndex = 0;
-            info.Text = list.Items.Count == 0 ? "لا توجد نتائج مطابقة" : "Enter للفتح • Esc للإغلاق";
+            var encrypt = Ui.Confirm("هل تريد تشفير النسخة الاحتياطية بكلمة مرور؟", "نسخ احتياطي", yes: "تشفير", no: "بدون تشفير");
+            var pw = encrypt ? Ui.PromptPassword("كلمة مرور النسخة", "كلمة المرور:", true, 6) : null;
+            if (encrypt && pw is null) return;
+            var note = Ui.Prompt("ملاحظة", "ملاحظة اختيارية على النسخة:", "");
+            var backup = AppHost.Platform.Backup(AppHost.S, SystemId, "manual", pw, note: note);
+            Toasts.Success($"تم إنشاء النسخة الاحتياطية والتحقق منها ({backup.VerifiedStatus}).", "نسخ احتياطي");
+        }, "نسخ احتياطي الآن");
+    }
+
+    private void ToggleThemeFromPalette()
+    {
+        Ui.Run(() =>
+        {
+            var prefs = AppearanceStore.LoadOrDefault(AppHost.Paths.Root);
+            var toDark = !prefs.IsDarkEffective;
+            prefs.SwitchMode(toDark ? AppearanceMode.Dark : AppearanceMode.Light);
+            prefs.AddHistory($"تبديل الوضع من لوحة الأوامر: {(toDark ? "داكن" : "فاتح")}");
+            AppearanceStore.Save(AppHost.Paths.Root, prefs);
+            AppHost.Services.GetRequiredService<ThemeService>().ApplyAppearance(prefs);
+            Toasts.Info(toDark ? "تم التبديل إلى الوضع الداكن." : "تم التبديل إلى الوضع الفاتح.", "المظهر");
+        }, "تبديل الوضع");
+    }
+
+    private void ShowStudioSection<T>() where T : class, Studio.IStudioSection
+    {
+        try
+        {
+            Application.Current?.Windows.OfType<Studio.StudioWindow>()
+                .FirstOrDefault(w => w.SystemId == SystemId)?.Show<T>();
         }
-        void Accept() { if (list.SelectedItem != null) dialog.DialogResult = true; }
-        dialog.PreviewKeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Enter) { e.Handled = true; Accept(); }
-            if (e.Key is Key.Up or Key.Down && list.Items.Count > 0)
-            {
-                list.SelectedIndex = Math.Clamp(list.SelectedIndex + (e.Key == Key.Up ? -1 : 1), 0, list.Items.Count-1);
-                list.ScrollIntoView(list.SelectedItem); e.Handled = true;
-            }
-        };
-        input.TextChanged += (_, _) => Update();
-        list.MouseDoubleClick += (_, e) => { if (ItemsControl.ContainerFromElement(list, e.OriginalSource as DependencyObject) is ListBoxItem) Accept(); };
-        dialog.Loaded += (_, _) => input.Focus(); Update();
-        if (dialog.ShowDialog() == true && list.SelectedItem is ListBoxItem { Tag: NavItem chosen } && Allowed(chosen)) Navigate(chosen);
+        catch (Exception) { /* section unavailable in this design: studio still opened */ }
     }
 
     private FrameworkElement BuildNavigation(List<NavItem> items)

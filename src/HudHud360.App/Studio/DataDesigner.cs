@@ -264,7 +264,7 @@ public sealed partial class DataDesigner : IStudioSection
         }, ltr: true);
         _inspector.Children.Add(Kit.Row("الاسم الداخلي (عمود قاعدة البيانات)", internalName, "تغييره يُعيد تسمية العمود مع الاحتفاظ بالبيانات."));
         FieldUsage(f);
-        _inspector.Children.Add(Kit.Row("النوع", Kit.Combo(_w, "نوع الحقل", Kit.EnumItems<FieldType>(x => FieldTypeInfo.ArabicNames[x]), () => f.Type, v => { if (s.RelationId!=null) throw new HudHudException(ErrorCategory.Validation,"عدّل العلاقة من استديو العلاقات أولاً."); f.Type = v; s.PresetNumber=null; s.DisplayUnit=null; DesignOps.ApplyTypeDefaults(f); }, after: () => { Refresh(); BuildInspector(); }),
+        _inspector.Children.Add(Kit.Row("النوع", Kit.Combo(_w, "نوع الحقل", Kit.EnumItems<FieldType>(x => FieldTypeInfo.ArabicNames[x]), () => f.Type, v => { if (s.RelationId!=null) throw new HudHudException(ErrorCategory.Validation,"عدّل العلاقة من استوديو العلاقات أولاً."); f.Type = v; s.PresetNumber=null; s.DisplayUnit=null; DesignOps.ApplyTypeDefaults(f); }, after: () => { Refresh(); BuildInspector(); }),
             "تغيير النوع لحقل يحتوي بيانات يُنشئ عموداً جديداً ويحوّل القيم الممكنة، ويُحتفظ بالعمود القديم."));
         _inspector.Children.Add(Kit.Row("الوصف / التلميح", Kit.Text(_w, "وصف الحقل", () => s.HelpText, v => s.HelpText = v)));
         _inspector.Children.Add(Kit.Check(_w, "مطلوب", () => f.Required, v => f.Required = v, Refresh));

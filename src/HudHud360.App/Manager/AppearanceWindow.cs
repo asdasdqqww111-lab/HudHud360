@@ -54,6 +54,14 @@ public sealed class AppearanceWindow : HhWindow
     private Button? _previewShowButton;
     private TextBlock? _zoomValue;
     private string _baseTitle = "";
+    // Phase 2: simple mode (presets + density/font/shadows) vs advanced sections
+    private Border? _sidebarBorder;
+    private UIElement? _advancedView;
+    private UIElement? _simplePanel;
+    private bool _simpleMode = true;
+    private Button? _simpleModeBtn;
+    private Button? _advancedModeBtn;
+    private readonly List<(ThemePreset Preset, Border Card)> _presetCards = [];
 
     private sealed record SectionDef(string Id, string Icon, string Title, Func<UIElement> Build);
 
@@ -84,6 +92,7 @@ public sealed class AppearanceWindow : HhWindow
         body.ColumnDefinitions.Add(_previewColumn);
         _sidebarColumn.MinWidth = 0;
         var sidebarBorder = new Border { Child = BuildSidebar() };
+        _sidebarBorder = sidebarBorder;
         sidebarBorder.SetResourceReference(Border.BackgroundProperty, "Hh.Surface");
         sidebarBorder.SetResourceReference(Border.BorderBrushProperty, "Hh.Border");
         sidebarBorder.BorderThickness = new Thickness(0, 0, 1, 0);
@@ -129,6 +138,7 @@ public sealed class AppearanceWindow : HhWindow
         MinWidth = 900; MinHeight = 560;
         RefreshAllControls();
         RefreshPreview();
+        SetSimpleMode(true); // Phase 2: simple mode is the default landing
         Closing += OnClosing;
         PreviewKeyDown += OnWindowKeyDown;
     }
@@ -197,11 +207,21 @@ public sealed class AppearanceWindow : HhWindow
         bar.Children.Add(moreBtn);
         Add("✖ إلغاء التغييرات", CancelAndClose, "Hud.Btn.Danger", "إلغاء التغييرات غير المحفوظة وإغلاق الشاشة");
 
+        // Phase 2 segmented switch: وضع مبسط (default) | تخصيص متقدم
+        _simpleModeBtn = Ui.Btn("وضع مبسط", () => SetSimpleMode(true), "Hud.Btn.Primary", "مظاهر جاهزة وكثافة وحجم خط — دون غوص في الأقسام");
+        _advancedModeBtn = Ui.Btn("تخصيص متقدم", () => SetSimpleMode(false), "Hud.Btn.Secondary", "كل أقسام التخصيص التفصيلية (١٤ قسمًا)");
+        var modeRow = Ui.Row(Ui.Text("وضع التخصيص:", 13, true), _simpleModeBtn, _advancedModeBtn);
+        modeRow.Margin = new Thickness(14, 2, 14, 0);
+        AutomationProperties.SetName(_simpleModeBtn, "وضع التخصيص المبسط");
+        AutomationProperties.SetName(_advancedModeBtn, "وضع التخصيص المتقدم");
+
         var dock = new DockPanel();
         DockPanel.SetDock(headRow, Dock.Top);
         DockPanel.SetDock(desc, Dock.Top);
+        DockPanel.SetDock(modeRow, Dock.Top);
         dock.Children.Add(headRow);
         dock.Children.Add(desc);
+        dock.Children.Add(modeRow);
         dock.Children.Add(bar);
         var border = new Border { Child = dock };
         border.SetResourceReference(Border.BackgroundProperty, "Hh.Surface");
@@ -244,7 +264,8 @@ public sealed class AppearanceWindow : HhWindow
                     SetStatus($"تعذر تحميل قسم «{sec.Title}»: {ex.Message}");
                 }
             }
-            _host.Content = view;
+            _advancedView = view;
+            if (!_simpleMode) _host.Content = view;
             RefreshAllControls();
         };
         dock.Children.Add(toggle);
@@ -320,6 +341,169 @@ public sealed class AppearanceWindow : HhWindow
         _previewGrid.Children.Add(border);
         _previewGrid.Tag = border;
         return _previewGrid;
+    }
+
+    // ------------------------------------------------------------------ simple mode (Phase 2)
+
+    private void SetSimpleMode(bool simple)
+    {
+        _simpleMode = simple;
+        if (_sidebarBorder is not null) _sidebarBorder.Visibility = simple ? Visibility.Collapsed : Visibility.Visible;
+        _sidebarColumn.Width = simple ? new GridLength(0) : new GridLength(244);
+        if (simple) _host.Content = _simplePanel ??= BuildSimplePanel();
+        else if (_advancedView is not null) _host.Content = _advancedView;
+        UpdateModeSwitch();
+        RefreshAllControls();
+    }
+
+    private void UpdateModeSwitch()
+    {
+        void Style(Button? b, bool active)
+        {
+            if (b is null) return;
+            var key = active ? "Hud.Btn.Primary" : "Hud.Btn.Secondary";
+            if (Application.Current?.TryFindResource(key) is Style st) b.Style = st;
+        }
+        Style(_simpleModeBtn, _simpleMode);
+        Style(_advancedModeBtn, !_simpleMode);
+    }
+
+    private void ApplyPreset(ThemePreset preset)
+    {
+        Changed(() =>
+        {
+            var density = _draft.Density; var scale = _draft.TextScale; var shadows = _draft.Shadows;
+            var fresh = AppearancePrefs.ForMode(preset.Mode);
+            fresh.Primary = preset.Def.Primary; fresh.Accent = preset.Def.Accent;
+            fresh.Background = preset.Def.Background; fresh.Surface = preset.Def.Surface;
+            fresh.Text = preset.Def.Text; fresh.MutedText = preset.Def.MutedText; fresh.Border = preset.Def.Border;
+            fresh.Name = preset.Name;
+            fresh.Density = density; fresh.TextScale = scale; fresh.Shadows = shadows;
+            _draft = fresh;
+        });
+        RefreshAllControls();
+        SetStatus($"طُبّق مظهر «{preset.Name}» على المعاينة. احفظ لاعتماده بعد إعادة التشغيل.");
+    }
+
+    private static bool ColEq(string? a, string? b) => string.Equals(a?.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private static bool MatchesPreset(AppearancePrefs d, ThemePreset p) =>
+        ColEq(d.Primary, p.Def.Primary) && ColEq(d.Background, p.Def.Background) && ColEq(d.Surface, p.Def.Surface)
+        && ColEq(d.Text, p.Def.Text) && ColEq(d.MutedText, p.Def.MutedText);
+
+    private void UpdatePresetCards()
+    {
+        foreach (var (preset, card) in _presetCards)
+        {
+            var active = MatchesPreset(_draft, preset);
+            card.BorderThickness = new Thickness(active ? 2.5 : 1);
+            card.SetResourceReference(Border.BorderBrushProperty, active ? "Hh.Primary" : "Hh.Border");
+            card.Tag = active ? "active" : null;
+            AutomationProperties.SetName(card, preset.Name + (active ? " (مُطبَّق حاليًا)" : ""));
+        }
+    }
+
+    private static Brush HexBrush(string hex)
+    {
+        try { return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)); }
+        catch (Exception) { return Brushes.Gray; }
+    }
+
+    private UIElement BuildSimplePanel()
+    {
+        var panel = new StackPanel { Margin = new Thickness(18, 14, 18, 14) };
+        panel.Children.Add(Ui.Text("اختر مظهرًا جاهزًا", 17, true));
+        var sub = Ui.Text("خمسة مظاهر مصنعية مضبوطة التباين — يصلح كل منها للنص الأساسي والثانوي في كل الخلفيات. انقر أي بطاقة لتطبيقها فورًا على المعاينة.", 13, muted: true);
+        sub.Margin = new Thickness(0, 2, 0, 10);
+        panel.Children.Add(sub);
+
+        var cards = new WrapPanel { Margin = new Thickness(0, 0, 0, 16) };
+        foreach (var preset in ThemePresets.All)
+        {
+            var sample = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 8) };
+            sample.Background = HexBrush(preset.Def.Surface);
+            sample.BorderBrush = HexBrush(preset.Def.Border);
+            sample.BorderThickness = new Thickness(1);
+            var sampleText = new TextBlock { TextWrapping = TextWrapping.Wrap };
+            sampleText.Foreground = HexBrush(preset.Def.Text);
+            sampleText.Inlines.Add(new System.Windows.Documents.Run("معاينة نصية ١٢٣ ") { FontWeight = FontWeights.SemiBold });
+            var mutedRun = new System.Windows.Documents.Run("نص ثانوي هادئ");
+            mutedRun.Foreground = HexBrush(preset.Def.MutedText);
+            sampleText.Inlines.Add(mutedRun);
+            sample.Child = sampleText;
+
+            var swatches = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+            foreach (var hex in new[] { preset.Def.Background, preset.Def.Surface, preset.Def.Primary })
+            {
+                var sw = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 6, 0), Background = HexBrush(hex) };
+                sw.BorderBrush = HexBrush(preset.Def.Border);
+                sw.BorderThickness = new Thickness(1);
+                swatches.Children.Add(sw);
+            }
+
+            var body = new StackPanel();
+            body.Children.Add(Ui.Text(preset.Name, 15, true));
+            var d = Ui.Text(preset.Description, 12, muted: true);
+            d.Margin = new Thickness(0, 2, 0, 0);
+            body.Children.Add(d);
+            body.Children.Add(swatches);
+            body.Children.Add(sample);
+
+            var card = new Border { Child = body, Width = 248, Margin = new Thickness(0, 0, 12, 12), Padding = new Thickness(12) };
+            card.SetResourceReference(FrameworkElement.StyleProperty, "Hh.Card");
+            card.Cursor = System.Windows.Input.Cursors.Hand;
+            var captured = preset;
+            card.MouseLeftButtonDown += (_, _) => ApplyPreset(captured);
+            AutomationProperties.SetName(card, "مظهر " + preset.Name);
+            _presetCards.Add((preset, card));
+            cards.Children.Add(card);
+        }
+        panel.Children.Add(cards);
+        _refreshers.Add(_ => UpdatePresetCards());
+
+        panel.Children.Add(Ui.Text("كثافة الواجهة", 15, true));
+        var densityRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 12) };
+        var densityButtons = new Dictionary<UiDensity, RadioButton>();
+        foreach (var (value, label) in new[] { (UiDensity.Comfortable, "مريح"), (UiDensity.Standard, "قياسي"), (UiDensity.Compact, "مضغوط") })
+        {
+            var rb = new RadioButton { Content = label, GroupName = "simple-density", Margin = new Thickness(0, 0, 18, 0), Padding = new Thickness(4, 2, 4, 2) };
+            var capturedValue = value;
+            rb.Checked += (_, _) => { if (!_refreshing) Changed(() => _draft.Density = capturedValue); };
+            densityButtons[capturedValue] = rb;
+            densityRow.Children.Add(rb);
+        }
+        _refreshers.Add(draft => { if (densityButtons.TryGetValue(draft.Density, out var rb)) rb.IsChecked = true; });
+        panel.Children.Add(densityRow);
+
+        panel.Children.Add(Ui.Text("حجم خط الواجهة", 15, true));
+        var scaleBox = new ComboBox { MinWidth = 150, Margin = new Thickness(0, 6, 0, 12), HorizontalAlignment = HorizontalAlignment.Left, ToolTip = "مقياس خط الواجهة بالنسبة للحجم الافتراضي" };
+        var scales = new[] { (0.9, "90%"), (1.0, "100%"), (1.1, "110%"), (1.25, "125%") };
+        foreach (var (v, label) in scales) scaleBox.Items.Add(new ComboBoxItem { Content = label, Tag = v });
+        scaleBox.SelectionChanged += (_, _) =>
+        {
+            if (_refreshing || scaleBox.SelectedItem is not ComboBoxItem { Tag: double v }) return;
+            Changed(() => _draft.TextScale = v);
+        };
+        _refreshers.Add(draft =>
+        {
+            foreach (ComboBoxItem item in scaleBox.Items)
+                if (item.Tag is double v && Math.Abs(v - draft.TextScale) < 0.01) { scaleBox.SelectedItem = item; return; }
+        });
+        AutomationProperties.SetName(scaleBox, "حجم خط الواجهة");
+        panel.Children.Add(scaleBox);
+
+        var shadowsBox = new CheckBox { Content = "إظهار ظلال البطاقات والنوافذ", Margin = new Thickness(0, 0, 0, 12) };
+        shadowsBox.Checked += (_, _) => { if (!_refreshing) Changed(() => _draft.Shadows = true); };
+        shadowsBox.Unchecked += (_, _) => { if (!_refreshing) Changed(() => _draft.Shadows = false); };
+        _refreshers.Add(draft => shadowsBox.IsChecked = draft.Shadows);
+        panel.Children.Add(shadowsBox);
+
+        var reset = Ui.Btn("استعادة الافتراضي", () => { ResetDraft(); RefreshAllControls(); }, "Hud.Btn.Secondary", "العودة إلى هوية المنصة الافتراضية (فحمي ذهبي) دون حفظ");
+        panel.Children.Add(reset);
+        var hint = Ui.Text("للتعديلات الدقيقة (ألوان كل عنصر، الخطوط، الجداول، الخلفيات...) استخدم «تخصيص متقدم» من الأعلى.", 12, muted: true);
+        hint.Margin = new Thickness(0, 10, 0, 0);
+        panel.Children.Add(hint);
+        return panel;
     }
 
     // ------------------------------------------------------------------ state helpers
@@ -988,7 +1172,7 @@ public sealed class AppearanceWindow : HhWindow
         try
         {
             File.WriteAllText(file, AppearanceStore.ExportJson(_draft));
-            Ui.Info($"تم تصدير إعدادات المظهر إلى:\n{file}", "تصدير");
+            Toasts.Success($"تم تصدير إعدادات المظهر إلى:\n{file}", "تصدير");
         }
         catch (Exception ex) { Ui.Error("تعذر التصدير:\n" + ex.Message, "تصدير"); }
     }
@@ -1084,7 +1268,7 @@ public sealed class AppearanceWindow : HhWindow
             }
             else { RefreshAllControls(); SetStatus($"صيغة RGB لـ«{label}» غير صحيحة — استخدم الشكل 245,166,35."); }
         };
-        var copy = Ui.Btn("نسخ", () => { Clipboard.SetText(get(_draft)); SetStatus($"نُسخ لون «{label}»: {get(_draft)}"); }, null, "نسخ قيمة اللون الحالية");
+        var copy = Ui.Btn("نسخ", () => { Clipboard.SetText(get(_draft)); Toasts.Success($"نُسخ لون «{label}»: {get(_draft)}"); SetStatus($"نُسخ لون «{label}»: {get(_draft)}"); }, null, "نسخ قيمة اللون الحالية");
         copy.Padding = new Thickness(6, 2, 6, 2);
         var reset = Ui.Btn("افتراضي", () =>
         {

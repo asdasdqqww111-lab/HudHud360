@@ -302,51 +302,83 @@ public sealed class FieldEditor
     private void BuildRelation()
     {
         var target = Field.Settings.RelationTableId is { } tid ? _s.Sys.Context.Design.Table(tid) : null;
-        var combo = new ComboBox { IsEditable = false, MinWidth = 160 };
-        // LookupComboBox component (Phase 4): combo + fixed 32x32 search/open icon buttons.
-        var pick = new Button { ToolTip = "بحث واختيار", Width = 32, Height = 32, MinWidth = 32, MinHeight = 32, Padding = new Thickness(6), Content = UiKit.Icon("search", 16) };
-        var open = new Button { ToolTip = "فتح السجل المرتبط", Width = 32, Height = 32, MinWidth = 32, MinHeight = 32, Padding = new Thickness(6), Content = UiKit.Icon("external-link", 16) };
+        // LookupComboBox (Phase 2): instant Arabic-aware filtering, pinned "+ إضافة جديد", F2/F3/Alt+↓.
+        var lookup = new LookupComboBox
+        {
+            IsRequired = IsRequired,
+            EntityName = target?.DisplayName ?? "سجل",
+            CanAddNew = target is not null && _s.User.Can(target.Id, Domain.Security.TablePermission.Add),
+            ToolTip = "اختيار سريع — اكتب للفلترة الفورية، F2 لفتح البطاقة، F3 للبحث المتقدم، Alt+↓ للقائمة"
+        };
+        var pick = new Button { ToolTip = "بحث واختيار متقدم (F3)", Width = 32, Height = 32, MinWidth = 32, MinHeight = 32, Padding = new Thickness(6), Content = UiKit.Icon("search", 16) };
+        var open = new Button { ToolTip = "فتح السجل المرتبط (F2)", Width = 32, Height = 32, MinWidth = 32, MinHeight = 32, Padding = new Thickness(6), Content = UiKit.Icon("external-link", 16) };
         long? current = null;
+        var entries = new List<LookupEntry>();
+        var loadedIds = new HashSet<long>();
         void Load()
         {
-            combo.Items.Clear();
-            if (!IsRequired) combo.Items.Add(new ComboBoxItem { Content = "— بدون —", Tag = null });
-            if (target is null || !_s.User.Can(target.Id, Domain.Security.TablePermission.View)) return;
-            var display = DisplayFieldOf(target);
-            var rows = _s.Sys.Records.List(_s.User, new RecordQuery { Table = target, Limit = 500, IncludeLookups = false, Sort = display is null ? [] : [new Domain.Logic.SortSpec { Path = display.Name }] }).Rows;
-            foreach (var r in rows) combo.Items.Add(new ComboBoxItem { Content = RowTitle(target, r), Tag = Convert.ToInt64(r[SystemColumns.Id]) });
+            entries.Clear();
+            loadedIds.Clear();
+            if (target is not null && _s.User.Can(target.Id, Domain.Security.TablePermission.View))
+            {
+                var display = DisplayFieldOf(target);
+                var rows = _s.Sys.Records.List(_s.User, new RecordQuery { Table = target, Limit = 500, IncludeLookups = false, Sort = display is null ? [] : [new Domain.Logic.SortSpec { Path = display.Name }] }).Rows;
+                foreach (var r in rows)
+                {
+                    var id = Convert.ToInt64(r[SystemColumns.Id]);
+                    entries.Add(new LookupEntry(id, RowTitle(target, r)));
+                    loadedIds.Add(id);
+                }
+            }
+            lookup.SetEntries(entries);
+            current = lookup.SelectedId;
         }
         void Select(long? id)
         {
-            current = id;
-            var item = combo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (i.Tag as long?) == id);
-            if (item is null && id is not null && target is not null)
+            if (id is not null && target is not null && !loadedIds.Contains(id.Value))
             {
+                // Id outside the loaded window (e.g. just created): fetch and append, matching prior behaviour.
                 var row = _s.Sys.Records.Get(_s.User, target, id.Value);
-                item = new ComboBoxItem { Content = row is null ? $"#{id}" : RowTitle(target, row), Tag = id };
-                combo.Items.Add(item);
+                if (row is not null)
+                {
+                    var entry = new LookupEntry(id.Value, RowTitle(target, row));
+                    entries.Add(entry);
+                    loadedIds.Add(id.Value);
+                    lookup.SetEntries(entries, id.Value);
+                    current = id;
+                    return;
+                }
             }
-            if (item is null && id is null && IsRequired)
-                item = combo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => i.Tag is long);
-            combo.SelectedItem = item ?? (combo.Items.Count > 0 ? combo.Items[0] : null);
-            if (item is not null) current = item.Tag as long?;
+            if (id is null && IsRequired && entries.Count > 0) id = entries[0].Id;
+            lookup.SelectedId = id;
+            current = lookup.SelectedId;
         }
-        Load();
-        combo.SelectionChanged += (_, _) => { current = (combo.SelectedItem as ComboBoxItem)?.Tag as long?; Raise(); };
-        pick.Click += (_, _) => Ui.Run(() =>
+        void OpenCard() => Ui.Run(() => { if (target is not null && current is { } id) RecordFormWindow.Open(_s, target, id, null); });
+        void AdvancedSearch() => Ui.Run(() =>
         {
             if (target is null) return;
             var id = RecordPicker.Pick(_s, target);
             if (id is not null) Select(id);
         });
-        open.Click += (_, _) => Ui.Run(() => { if (target is not null && current is { } id) RecordFormWindow.Open(_s, target, id, null); });
+        Load();
+        lookup.ValueChanged += id => { current = id; Raise(); };
+        lookup.AddNewRequested += () => Ui.Run(() =>
+        {
+            if (target is null) return;
+            var newId = RecordFormWindow.Open(_s, target, null, null);
+            if (newId is not null) { Load(); Select(newId); }
+        }, "إضافة سجل جديد");
+        lookup.OpenRequested += OpenCard;
+        lookup.AdvancedSearchRequested += AdvancedSearch;
+        pick.Click += (_, _) => AdvancedSearch();
+        open.Click += (_, _) => OpenCard();
         var dp = new DockPanel();
         DockPanel.SetDock(open, Dock.Left); DockPanel.SetDock(pick, Dock.Left);
-        dp.Children.Add(open); dp.Children.Add(pick); dp.Children.Add(combo);
+        dp.Children.Add(open); dp.Children.Add(pick); dp.Children.Add(lookup);
         Element = dp;
         _get = () => current;
         _set = v => Select(Values.TryNumber(v, out var d) ? (long)d : null);
-        _readOnly = r => { combo.IsEnabled = !r; pick.IsEnabled = !r; };
+        _readOnly = r => { lookup.IsEnabled = !r; pick.IsEnabled = !r; };
     }
 
     public static FieldDef? DisplayFieldOf(TableDef t) => t.DisplayField ?? t.OrderedFields.FirstOrDefault(f => f.Type == FieldType.ShortText);

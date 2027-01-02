@@ -595,16 +595,51 @@ public static class AppearanceStore
         return true;
     }
 
-    public static string ExportJson(AppearancePrefs prefs) => prefs.ToJson();
+    /// <summary>Export envelope version: { SchemaVersion, Kind, Prefs }. Bare prefs documents (v1) still import.</summary>
+    public const int ExportSchemaVersion = 2;
 
-    /// <summary>Parses an imported theme document as data only: size-capped, unknown fields ignored, values sanitized.</summary>
+    /// <summary>Exports a theme as a documented, versioned envelope (pretty JSON).</summary>
+    public static string ExportJson(AppearancePrefs prefs)
+    {
+        var inner = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(prefs.ToJson());
+        var envelope = new Dictionary<string, object?>
+        {
+            ["SchemaVersion"] = ExportSchemaVersion,
+            ["Kind"] = "hudhud-appearance",
+            ["ExportedAt"] = DateTimeOffset.Now.ToString("O"),
+            ["Prefs"] = inner
+        };
+        return System.Text.Json.JsonSerializer.Serialize(envelope, AppearanceJson.Options);
+    }
+
+    /// <summary>Parses an imported theme document as data only: size-capped, version-checked, unknown fields ignored, values sanitized. Corrupt input is rejected with an Arabic message — never partially applied.</summary>
     public static AppearancePrefs ImportJson(string json)
     {
         if (string.IsNullOrWhiteSpace(json)) throw new FormatException("ملف السمة فارغ.");
         if (json.Length > MaxImportBytes) throw new FormatException("ملف السمة يتجاوز الحجم الأقصى المسموح (512KB).");
         AppearancePrefs prefs;
-        try { prefs = AppearanceJson.Deserialize(json); }
+        try
+        {
+            var innerJson = UnwrapEnvelope(json);
+            prefs = AppearanceJson.Deserialize(innerJson);
+        }
+        catch (FormatException) { throw; }
         catch (Exception ex) { throw new FormatException($"تعذر قراءة ملف السمة: {ex.Message}", ex); }
         return AppearanceValidator.Sanitize(prefs, new List<string>());
+    }
+
+    private static string UnwrapEnvelope(string json)
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        if (root.ValueKind != System.Text.Json.JsonValueKind.Object || !root.TryGetProperty("SchemaVersion", out var versionEl))
+            return json; // legacy bare-prefs document
+        if (versionEl.ValueKind != System.Text.Json.JsonValueKind.Number || !versionEl.TryGetInt32(out var version))
+            throw new FormatException("إصدار ملف السمة غير صالح (SchemaVersion).");
+        if (version > ExportSchemaVersion)
+            throw new FormatException($"إصدار ملف السمة ({version}) أحدث من المدعوم ({ExportSchemaVersion}). حدّث البرنامج ثم حاول الاستيراد مجددًا.");
+        if (!root.TryGetProperty("Prefs", out var prefsEl) || prefsEl.ValueKind != System.Text.Json.JsonValueKind.Object)
+            throw new FormatException("ملف السمة لا يحتوي على إعدادات صالحة (Prefs مفقود).");
+        return prefsEl.GetRawText();
     }
 }

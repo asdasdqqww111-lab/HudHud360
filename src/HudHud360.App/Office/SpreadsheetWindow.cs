@@ -352,7 +352,7 @@ public sealed partial class SpreadsheetWindow : HhWindow
         foreach (var f in new[] { "Tajawal", "Cairo", "Noto Naskh Arabic", "Segoe UI", "Traditional Arabic", "Arial", "Times New Roman", "Courier New" })
             cb.Items.Add(new ComboBoxItem { Content = f, Tag = f });
         cb.SelectedIndex = 0;
-        cb.DropDownClosed += (_, _) => { if (cb.SelectedItem is ComboBoxItem { Tag: string f }) StyleSel(st => st.Font = f == "Tajawal" ? null : f); };
+        cb.DropDownClosed += (_, _) => { if (cb.SelectedItem is ComboBoxItem { Tag: string f }) StyleSel(st => st.FontName = f == "Tajawal" ? null : f); };
         return cb;
     }
 

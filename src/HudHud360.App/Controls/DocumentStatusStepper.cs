@@ -48,7 +48,7 @@ public sealed class DocumentStatusStepper : StackPanel
     /// </summary>
     public static DocumentStatusStepper? ForTable(HudHud360.Domain.Data.TableDef table)
     {
-        var field = table.OrderedFields.FirstOrDefault(f => f.Type == HudHud360.Domain.Data.FieldType.Choice
+        var field = table.OrderedFields.FirstOrDefault(f => f.Type == HudHud360.Domain.Data.FieldType.SingleChoice
             && f.Settings.Choices.Count >= 2
             && f.Settings.Choices.Any(c => NormalizeStatus(c) == "مسودة")
             && f.Settings.Choices.Any(c => NormalizeStatus(c) is "معتمد" or "مرحّل"));

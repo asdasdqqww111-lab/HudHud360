@@ -358,7 +358,7 @@ public sealed class RuntimeWindow : HhWindow, ISystemWindow, IActionHost, Infras
                     PaletteCategories.Actions, null, "plus", 50,
                     _ => { Ui.Run(() => RecordFormWindow.Open(host._s, table, null, null)); return Task.CompletedTask; }));
                 // Warehoused documents: surface the "سند وارد جديد" shortcut when the template defines it.
-                var docType = table.OrderedFields.FirstOrDefault(f => f.Type == FieldType.Choice
+                var docType = table.OrderedFields.FirstOrDefault(f => f.Type == FieldType.SingleChoice
                     && f.Settings.Choices.Any(c => c.Contains("وارد")));
                 if (docType is not null)
                     items.Add(new CommandPaletteItem($"new-ward:{table.Id}", $"سند وارد جديد — {table.DisplayName}", "إنشاء سند وارد جديد",

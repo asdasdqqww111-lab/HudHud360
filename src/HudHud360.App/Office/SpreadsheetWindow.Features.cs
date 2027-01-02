@@ -130,7 +130,7 @@ public sealed partial class SpreadsheetWindow
                 if (v.Length > widest) widest = v.Length;
             }
             var px = Math.Clamp(widest * 7 + 14, 28, 400);
-            _sheet.ColumnWidths[c] = Math.Round(px / 7, 2);
+            _sheet.ColumnWidths[c] = Math.Round(px / 7.0, 2);
             if (c < _grid.Columns.Count) _grid.Columns[c].Width = px;
         }
         MarkDirty();

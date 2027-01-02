@@ -224,7 +224,7 @@ public sealed class RecordFormPanel : DockPanel, IDraftableForm
                 if (template == FormLayoutTemplate.Finance) ed.Changed += RefreshFinanceSummary;
                 var capturedField = f; var capturedDef = ff;
                 ed.Element.PreviewKeyDown += (_, e) => OnEditorKeyDown(e, capturedField, capturedDef);
-                ed.Element.TabIndex = ++_tabIndexCounter; // logical top-right -> bottom-left tab order (RTL creation order)
+                if (ed.Element is Control tabControl) tabControl.TabIndex = ++_tabIndexCounter; // logical top-right -> bottom-left tab order (RTL creation order)
                 _editors[f.Name] = ed;
                 var required = ff?.Required ?? f.Required;
                 var label = new TextBlock { Text = (ff?.Label ?? f.DisplayName) + (required && !ed.Computed ? " *" : ""), Margin = new Thickness(0, compact ? 3 : 6, 0, compact ? 1 : 2), TextWrapping = TextWrapping.Wrap };

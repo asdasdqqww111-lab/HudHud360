@@ -62,5 +62,8 @@ public static class DesignTokens
 
     /// <summary>Binds an element's Brush property to a design token (live theme switching).</summary>
     public static void SetBrush(DependencyObject element, DependencyProperty property, string tokenKey)
-        => element.SetResourceReference(property, tokenKey);
+    {
+        if (element is FrameworkElement fe) fe.SetResourceReference(property, tokenKey);
+        else if (element is FrameworkContentElement fce) fce.SetResourceReference(property, tokenKey);
+    }
 }

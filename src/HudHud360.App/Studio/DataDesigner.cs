@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Automation;
 using HudHud360.App.Infrastructure;
 using HudHud360.Core.Common;
 using HudHud360.Domain.Data;

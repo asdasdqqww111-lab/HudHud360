@@ -22,7 +22,9 @@ internal static class ArchiveTools
 
     public static string FileHash(string path)
     {
-        using var fs = File.OpenRead(path);
+        // Shared access: callers legitimately hash files the app itself holds open
+        // (e.g. the live SQLite database when proving a sandbox copy left production untouched).
+        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         return Convert.ToHexString(SHA256.HashData(fs));
     }
 

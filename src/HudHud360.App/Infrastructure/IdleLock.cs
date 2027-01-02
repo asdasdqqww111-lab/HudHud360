@@ -27,7 +27,7 @@ public sealed class IdleLockService
         _timer.Start();
     }
 
-    private void OnTick()
+    private void OnTick(object? sender, EventArgs e)
     {
         if (_overlayOpen) return;
         try

@@ -513,6 +513,7 @@ public sealed partial class ManagerViewModel : ObservableObject
     /// <summary>Phase 4 §4.1: encrypt backups with a user password (AES-256-GCM v2). The password is never stored.</summary>
     [ObservableProperty] private bool _encryptBackups;
 
+    [RelayCommand]
     private void BackupNow(SystemCardViewModel? s)
     {
         if (s is null) return;

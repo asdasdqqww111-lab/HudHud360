@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Automation;
 using HudHud360.App.Infrastructure;
 using HudHud360.Engines.System;
 
@@ -22,7 +23,7 @@ public sealed class AuditViewerSection : IStudioSection
     private readonly DatePicker _from = new() { SelectedDate = DateTime.Today.AddDays(-30) };
     private readonly CheckBox _toOn = new() { Content = "إلى", VerticalAlignment = VerticalAlignment.Center };
     private readonly DatePicker _to = new();
-    private readonly ListBox _results = new() { VirtualizingPanel.IsVirtualizing = true, VirtualizingPanel.VirtualizationMode = VirtualizationMode.Recycling };
+    private readonly ListBox _results = new();
     private readonly StackPanel _detail = new();
     private readonly TextBlock _count = new() { VerticalAlignment = VerticalAlignment.Center };
     private List<AuditEntry> _entries = [];
@@ -34,6 +35,8 @@ public sealed class AuditViewerSection : IStudioSection
     public AuditViewerSection(StudioWindow w)
     {
         _w = w;
+        VirtualizingPanel.SetIsVirtualizing(_results, true);
+        VirtualizingPanel.SetVirtualizationMode(_results, VirtualizationMode.Recycling);
         AutomationProperties.SetName(_results, "نتائج سجل التدقيق");
         _op.Items.Add("كل العمليات");
         foreach (var op in new[] { "إنشاء", "تعديل", "حذف", "تسجيل دخول", "عرض", "تصدير", "استيراد", "إعدادات" }) _op.Items.Add(op);
@@ -48,7 +51,6 @@ public sealed class AuditViewerSection : IStudioSection
             var cell = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 10, 6) };
             cell.Children.Add(Ui.Text(label, 12.5, muted: true));
             ((FrameworkElement)cell.Children[0]).Margin = new Thickness(0, 0, 4, 0);
-            el.Margin = new Thickness(0, 0, 0, 0);
             cell.Children.Add(el);
             filters.Children.Add(cell);
         }

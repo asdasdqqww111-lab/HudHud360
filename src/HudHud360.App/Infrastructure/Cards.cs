@@ -72,7 +72,7 @@ public class SettingsCard : Border
         SetResourceReference(BackgroundProperty, "Hh.Surface");
         SetResourceReference(BorderBrushProperty, "Hh.Border");
         _title.SetResourceReference(TextBlock.ForegroundProperty, "Hh.Text");
-        _icon.SetResourceReference(ForegroundProperty, "Hh.Primary");
+        _icon.SetResourceReference(Control.ForegroundProperty, "Hh.Primary");
 
         var badge = new Border
         {
@@ -142,7 +142,7 @@ public class KpiCard : Border
         _title.SetResourceReference(TextBlock.ForegroundProperty, "Hh.Muted");
         _value.SetResourceReference(TextBlock.ForegroundProperty, "Hh.Text");
         Typography.SetNumeralAlignment(_value, FontNumeralAlignment.Tabular);
-        _icon.SetResourceReference(ForegroundProperty, "Hh.Primary");
+        _icon.SetResourceReference(Control.ForegroundProperty, "Hh.Primary");
         _badge.Child = new Border { Child = _icon, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 
         var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { _title, _value, _delta } };
@@ -181,7 +181,7 @@ public class KpiCard : Border
         _source.Visibility = string.IsNullOrWhiteSpace(SourceText) ? Visibility.Collapsed : Visibility.Visible;
         _source.SetResourceReference(TextBlock.ForegroundProperty, "Hh.Muted");
         _icon.IconKey = IconKey;
-        _icon.SetResourceReference(ForegroundProperty, AccentToken);
+        _icon.SetResourceReference(Control.ForegroundProperty, AccentToken);
         _badge.Background = CardPaint.Blend(AccentToken);
     }
 }

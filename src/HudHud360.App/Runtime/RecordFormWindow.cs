@@ -87,7 +87,7 @@ public sealed class RecordFormPanel : DockPanel, IDraftableForm
         BarcodeWedgeInput.Attach(this, code =>
         {
             var target = _editors.Values.FirstOrDefault(ed => !ed.Computed && IsCodeField(ed.Field))
-                ?? _editors.Values.FirstOrDefault(ed => !ed.Computed && !ed.ReadOnly);
+                ?? _editors.Values.FirstOrDefault(ed => !ed.Computed);
             if (target is null) return false;
             target.Value = code;
             try { target.Element.Focus(); } catch (Exception) { }

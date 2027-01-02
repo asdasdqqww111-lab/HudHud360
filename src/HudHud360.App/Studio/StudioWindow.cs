@@ -676,9 +676,11 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
                 panel.Children.Add(dot);
             }
             if (_workspace.IsPinned(doc))
+            {
                 var pinIcon = new HudIcon { IconKey = "star", IconSize = 12, Margin = new Thickness(0, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center };
                 pinIcon.SetResourceReference(Control.ForegroundProperty, "Hh.Primary");
                 panel.Children.Add(pinIcon);
+            }
             var close = Ui.Btn("", () => TryCloseStudioDocument(doc), tooltip: "إغلاق التبويب (Ctrl+W)");
             close.Content = new HudIcon { IconKey = "x", IconSize = 13 };
             close.Padding = new Thickness(4, 0, 4, 0);

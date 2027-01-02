@@ -462,7 +462,7 @@ public sealed class VersionsDesigner : IStudioSection
         {
             var svc = new Engines.Platform.SandboxService();
             var draftJson = Json.Serialize(_w.Design, false);
-            var run = svc.Create(_w.SystemId, _w.S.Sys.Context.Info.Name, draftJson, _w.S.Sys.Context.Database, 0);
+            var run = svc.Create(_w.SystemId, _w.S.Sys.Context.Info.Name, draftJson, _w.S.Sys.Context.Paths.Database, 0);
             _sandboxRun = run;
             _sandboxBanner.Visibility = Visibility.Visible;
             Ui.Info($"تم إنشاء بيئة تجربة معزولة في:\n{run.Folder}\n\nالتصميم الحالي وقاعدة بيانات للقراءة فقط جاهزان للتجربة. لا يُكتب أي شيء في النظام الحقيقي.", "تجربة في بيئة معزولة");

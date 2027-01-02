@@ -43,6 +43,7 @@ public class HhWindow : Window
         else ResizeMode = ResizeMode.CanResize; // uniform window policy: every platform window may resize
         // UI Kit motion: gentle fade-in on show, instantly skipped when the saved appearance disables motion.
         Loaded += (_, _) => { try { HudMotion.WindowShown(this); } catch (Exception) { /* motion must never block a window */ } };
+        try { WindowChromeHelper.Track(this); } catch (Exception) { /* chrome tracking must never block a window */ }
     }
 }
 

@@ -30,28 +30,33 @@ public static class WindowChromeHelper
     private static readonly List<WeakReference<Window>> OpenWindows = [];
     private static bool _registered;
 
-    /// <summary>Starts tracking windows opened from now on and syncs each one when its handle exists.</summary>
+    /// <summary>Starts tracking: syncs windows that already exist; future windows are tracked by
+    /// <see cref="Track"/> (called from every HhWindow constructor) and synced on SourceInitialized.</summary>
     public static void Register()
     {
         if (_registered) return;
         _registered = true;
-        RoutedEventHandler handler = (s, _) =>
-        {
-            if (s is Window w)
-            {
-                Track(w);
-                Sync(w);
-            }
-        };
-        EventManager.RegisterClassHandler(typeof(Window), Window.SourceInitializedEvent, handler);
+        // NOTE: Window.SourceInitializedEvent (the static routed-event field) is not available on all
+        // WPF builds, so tracking hooks the instance SourceInitialized event inside Track() instead.
+        if (Application.Current is not null)
+            foreach (Window w in Application.Current.Windows) Track(w);
     }
 
-    /// <summary>Tracks a window manually (windows created before <see cref="Register"/>).</summary>
+    /// <summary>Tracks a window and syncs its chrome as soon as its handle exists (now or on SourceInitialized).</summary>
     public static void Track(Window window)
     {
         OpenWindows.RemoveAll(w => !w.TryGetTarget(out _));
         if (OpenWindows.All(w => !w.TryGetTarget(out var t) || t != window))
+        {
             OpenWindows.Add(new WeakReference<Window>(window));
+            window.SourceInitialized += OnWindowSourceInitialized;
+        }
+        Sync(window); // no-op while the handle does not exist yet; the event above syncs it later
+    }
+
+    private static void OnWindowSourceInitialized(object? sender, EventArgs e)
+    {
+        if (sender is Window w) Sync(w);
     }
 
     /// <summary>Re-applies the current theme to the frame of every tracked window (call after each theme switch).</summary>

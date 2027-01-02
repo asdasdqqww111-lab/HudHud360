@@ -131,7 +131,8 @@ public sealed partial class DataDesigner : IStudioSection
         var head = new Grid();
         head.ColumnDefinitions.Add(new ColumnDefinition()); head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) }); head.ColumnDefinitions.Add(new ColumnDefinition());
         var dn = Kit.Row("اسم الجدول", Kit.Text(_w, "اسم الجدول", () => t.DisplayName, v => t.DisplayName = string.IsNullOrWhiteSpace(v) ? t.DisplayName : v!.Trim(), after: Reload));
-        var iconButton = new Button { Width = 40, Height = 40, MinWidth = 40, MinHeight = 40, ToolTip = "أيقونة الجدول — نقرة للاختيار التالي، نقرة مزدوجة للحقل النصي", AutomationProperties.Name = "أيقونة الجدول" };
+        var iconButton = new Button { Width = 40, Height = 40, MinWidth = 40, MinHeight = 40, ToolTip = "أيقونة الجدول — نقرة للاختيار التالي، نقرة مزدوجة للحقل النصي" };
+        AutomationProperties.SetName(iconButton, "أيقونة الجدول");
         void SetIconButton()
         {
             iconButton.Content = new TextBlock { Text = string.IsNullOrWhiteSpace(t.Icon) ? "▦" : t.Icon, FontSize = 18, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };

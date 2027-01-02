@@ -883,9 +883,9 @@ public sealed class RecordFormWindow : HhWindow, ISystemWindow
                 Ui.Run(() => _panel.Save(true), "حفظ السجل");
                 e.Handled = true;
             }
-            else if (e.Key == Key.Escape && !(e.OriginalSource is ComboBox { IsDropDownOpen: true }))
+            else if (e.Key == Key.Escape && DialogResult is null && !(e.OriginalSource is ComboBox { IsDropDownOpen: true }))
             {
-                Close(); // Closing handler confirms when dirty
+                Close(); // Closing handler confirms when dirty (HhWindow's own Esc already ran for dialogs)
                 e.Handled = true;
             }
         };

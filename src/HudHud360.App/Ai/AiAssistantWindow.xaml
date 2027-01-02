@@ -51,7 +51,7 @@
                        RenderOptions.BitmapScalingMode="HighQuality" SnapsToDevicePixels="True"/>
                 <Button DockPanel.Dock="Right" Click="Clear_Click" Style="{StaticResource Hud.Btn.DangerGhost}"
                         MinWidth="32" MinHeight="32" Padding="6" VerticalAlignment="Center" AutomationProperties.Name="مسح المحادثة" ToolTip="مسح المحادثة">
-                    <Path Data="{DynamicResource Hh.Icon.trash}" Width="18" Height="18" Stretch="Uniform" Fill="Transparent" Stroke="{DynamicResource Hud.Txt.Danger}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeLineJoin="Round"/>
+                    <Path Data="{DynamicResource Hh.Icon.trash}" Width="18" Height="18" Stretch="Uniform" Fill="Transparent" Stroke="{DynamicResource Hud.Txt.Danger}" StrokeThickness="1.8"/>
                 </Button>
                 <StackPanel>
                     <TextBlock Text="ذكاء هدهد ٣٦٠" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Hh.PrimaryText}"/>
@@ -102,7 +102,7 @@
                             AutomationProperties.Name="إرسال الرسالة"
                             IsEnabled="{Binding Busy, Converter={x:Static local:AiConverters.InverseBool}}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Path Data="{DynamicResource Hh.Icon.send-alt}" Width="16" Height="16" Stretch="Uniform" Fill="Transparent" Stroke="{DynamicResource Hud.Txt.OnBrandText}" StrokeThickness="2" StrokeLineCap="Round" StrokeLineJoin="Round"/>
+                            <Path Data="{DynamicResource Hh.Icon.send-alt}" Width="16" Height="16" Stretch="Uniform" Fill="Transparent" Stroke="{DynamicResource Hud.Txt.OnBrandText}" StrokeThickness="2"/>
                             <TextBlock Text="إرسال" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>

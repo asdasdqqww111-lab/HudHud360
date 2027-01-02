@@ -115,7 +115,7 @@ public sealed class SystemHealthWindow : HhWindow
         {
             // Real measurement against the embedded full-coverage font file actually shipped with the app.
             var glyph = new GlyphTypeface(new Uri("pack://application:,,,/Themes/Fonts/NotoNaskhArabic-Regular.ttf"));
-            return SystemHealthService.ArabicGlyphProbe(cp => glyph.CharacterMap.ContainsKey((ushort)cp), "Noto Naskh Arabic")();
+            return SystemHealthService.ArabicGlyphProbe(cp => glyph.CharacterToGlyphMap.ContainsKey(cp), "Noto Naskh Arabic")();
         }
         catch (Exception ex)
         {

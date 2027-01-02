@@ -350,7 +350,7 @@ public sealed class AppearanceWindow : HhWindow
     {
         _simpleMode = simple;
         if (_sidebarBorder is not null) _sidebarBorder.Visibility = simple ? Visibility.Collapsed : Visibility.Visible;
-        _sidebarColumn.Width = simple ? new GridLength(0) : new GridLength(244);
+        _sidebarColumn.Width = simple ? GridLength.Auto : new GridLength(244); // collapsed sidebar sizes to zero
         if (simple) _host.Content = _simplePanel ??= BuildSimplePanel();
         else if (_advancedView is not null) _host.Content = _advancedView;
         UpdateModeSwitch();

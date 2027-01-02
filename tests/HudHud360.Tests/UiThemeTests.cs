@@ -221,10 +221,15 @@ public class UiThemeTests
     {
         var doc = PlatformXaml();
         var defined = new HashSet<string>(doc.Root!.Elements().Select(e => (string?)e.Attribute(X + "Key")).OfType<string>(), StringComparer.Ordinal);
+        // Icon geometries live in Icons.xaml (merged into the same application resources at runtime)
+        var iconsDoc = XDocument.Load(Path.Combine(AppDir, "Themes", "Icons.xaml"));
+        foreach (var e in iconsDoc.Root!.Elements())
+            if ((string?)e.Attribute(X + "Key") is { } ik) defined.Add(ik);
         foreach (var k in ThemePalette.From(ThemePalette.Identity()).Named().Keys) defined.Add(k);
         var rx = new Regex(@"""((?:Hh|Hud)\.[A-Za-z0-9.]+)""|Resource ((?:Hh|Hud)\.[A-Za-z0-9.]+)\}");
         var used = UiSources().SelectMany(s => rx.Matches(s.Text).Select(m => (s.File, Key: m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value)));
-        var missing = used.Where(u => !defined.Contains(u.Key)).Select(u => $"{u.File}: {u.Key}").Distinct().ToList();
+        // trailing-dot captures are concatenation prefixes (UiKit.Icon builds "Hh.Icon." + name), not key usages
+        var missing = used.Where(u => !u.Key.EndsWith(".", StringComparison.Ordinal) && !defined.Contains(u.Key)).Select(u => $"{u.File}: {u.Key}").Distinct().ToList();
         Assert.True(missing.Count == 0, "مفاتيح سمة غير معرفة (تظهر كعنصر بلا لون): " + string.Join(" | ", missing));
     }
 }

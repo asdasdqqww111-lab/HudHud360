@@ -107,12 +107,18 @@ public sealed class DraftAutoSaveService
         catch (Exception) { return null; } // a corrupt draft must never block opening the form
     }
 
+    private static object? MaterializeNumber(JsonElement el)
+    {
+        if (el.TryGetInt64(out var l)) return l;
+        return el.GetDouble();
+    }
+
     private static object? Materialize(JsonElement el) => el.ValueKind switch
     {
         JsonValueKind.Null or JsonValueKind.Undefined => null,
         JsonValueKind.True => true,
         JsonValueKind.False => false,
-        JsonValueKind.Number => el.TryGetInt64(out var l) ? l : el.GetDouble(),
+        JsonValueKind.Number => MaterializeNumber(el),
         JsonValueKind.String => el.GetString(),
         JsonValueKind.Array => el.EnumerateArray().Select(Materialize).Where(x => x is not null).Select(x => x!.ToString()!).ToList(),
         _ => el.ToString()

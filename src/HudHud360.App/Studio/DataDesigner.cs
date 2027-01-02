@@ -130,12 +130,35 @@ public sealed partial class DataDesigner : IStudioSection
         var head = new Grid();
         head.ColumnDefinitions.Add(new ColumnDefinition()); head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) }); head.ColumnDefinitions.Add(new ColumnDefinition());
         var dn = Kit.Row("اسم الجدول", Kit.Text(_w, "اسم الجدول", () => t.DisplayName, v => t.DisplayName = string.IsNullOrWhiteSpace(v) ? t.DisplayName : v!.Trim(), after: Reload));
-        var icon = Kit.Row("أيقونة", Kit.Text(_w, "أيقونة الجدول", () => t.Icon, v => t.Icon = v, after: Reload));
+        var iconButton = new Button { Width = 40, Height = 40, MinWidth = 40, MinHeight = 40, ToolTip = "أيقونة الجدول — نقرة للاختيار التالي، نقرة مزدوجة للحقل النصي", AutomationProperties.Name = "أيقونة الجدول" };
+        void SetIconButton()
+        {
+            iconButton.Content = new TextBlock { Text = string.IsNullOrWhiteSpace(t.Icon) ? "▦" : t.Icon, FontSize = 18, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        }
+        SetIconButton();
+        iconButton.Click += (_, _) =>
+        {
+            string[] glyphs = ["▦", "🗄", "📦", "📄", "🔗", "🔢", "📑", "🔔", "⚖", "🛠", "📥", "🧾", "🌐"];
+            var idx = Array.IndexOf(glyphs, t.Icon);
+            var next = glyphs[(idx + 1) % glyphs.Length];
+            _w.Change("أيقونة الجدول", () => t.Icon = next);
+            SetIconButton();
+        };
+        iconButton.MouseDoubleClick += (_, _) =>
+        {
+            var text = Kit.Text(_w, "أيقونة الجدول", () => t.Icon, v => t.Icon = v, after: Reload);
+            var dlg = new HhWindow("أيقونة الجدول", 360, 170, true) { SizeToContent = SizeToContent.Height };
+            var ok = Ui.Btn("موافق", () => dlg.Close(), "Hud.Btn.Primary");
+            dlg.Content = Ui.Col(new StackPanel { Margin = new Thickness(16), Children = { text } }, Ui.Row(ok));
+            dlg.ShowDialog();
+            SetIconButton();
+        };
+        var icon = Kit.Row("أيقونة", iconButton);
         var disp = Kit.Row("حقل العرض", Kit.Combo(_w, "حقل العرض", Kit.Fields(t), () => t.DisplayFieldId, v => t.DisplayFieldId = v), "يُستخدم لعرض السجل في الحقول المرتبطة");
         Grid.SetColumn(icon, 1); Grid.SetColumn(disp, 2);
         head.Children.Add(dn); head.Children.Add(icon); head.Children.Add(disp);
         _tableProps.Children.Add(head);
-        var physical = Ui.Text($"الاسم الداخلي في قاعدة البيانات: {t.Name}" + (t.IsJunction ? "  • جدول وسيط لعلاقة متعدد-متعدد" : ""), 11, muted: true);
+        var physical = Ui.Text($"الاسم الداخلي في قاعدة البيانات: {HudHudFormatService.Isolate(t.Name)}" + (t.IsJunction ? "  | جدول وسيط لعلاقة متعدد-متعدد" : ""), 11, muted: true);
         physical.FlowDirection = FlowDirection.RightToLeft;
         _tableProps.Children.Add(physical);
         _tableProps.Children.Add(Kit.Row("وصف", Kit.Text(_w, "وصف الجدول", () => t.Description, v => t.Description = v)));

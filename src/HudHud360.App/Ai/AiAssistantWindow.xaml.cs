@@ -56,6 +56,16 @@ public partial class AiAssistantWindow : Window
 
     // XAML Click handlers must return void; the async work runs in a Task whose exceptions are handled
     // centrally here instead of escaping a fire-and-forget handler (HH-009).
+    private void Suggest_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button b && b.Content is string text)
+        {
+            InputBox.Text = text;
+            InputBox.Focus();
+            InputBox.CaretIndex = InputBox.Text.Length;
+        }
+    }
+
     private void Send_Click(object sender, RoutedEventArgs e) => _ = SendAsync();
 
     private async Task SendAsync()

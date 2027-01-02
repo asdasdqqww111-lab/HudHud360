@@ -73,7 +73,7 @@ public static class Kit
 
     public static TextBox Number(StudioWindow w, string what, Func<double?> get, Action<double?> set, Action? after = null)
     {
-        var tb = new TextBox { Text = Fmt(get()), FlowDirection = FlowDirection.LeftToRight, Width = 110, HorizontalAlignment = HorizontalAlignment.Right };
+        var tb = new TextBox { Text = Fmt(get()), FlowDirection = FlowDirection.LeftToRight, FontFamily = new System.Windows.Media.FontFamily("Consolas, Segoe UI"), Width = 160, HorizontalAlignment = HorizontalAlignment.Right };
         void Commit()
         {
             double? v = null;

@@ -503,7 +503,7 @@ public sealed class VersionsDesigner : IStudioSection
 /// <summary>System settings that are actually enforced by the engines (attachments, backup schedule, password and lockout policy, deletion reason).</summary>
 public sealed class SettingsDesigner(StudioWindow w) : IStudioSection
 {
-    private readonly StackPanel _body = new() { MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Right };
+    private readonly StackPanel _body = new() { MaxWidth = 820, HorizontalAlignment = HorizontalAlignment.Right };
     public string Title => "إعدادات النظام"; public string Icon => "⚙";
     public FrameworkElement View => _view ??= Kit.Panel(Kit.Scroll(_body));
     private FrameworkElement? _view;
@@ -514,7 +514,15 @@ public sealed class SettingsDesigner(StudioWindow w) : IStudioSection
         var s = w.Design.Settings;
         var info = w.S.Sys.Context.Info;
         _body.Children.Add(Ui.Title("إعدادات النظام"));
-        _body.Children.Add(Ui.Text($"النظام: {info.Name} • المعرّف: {info.SystemId}\nالاسم والوصف والشعار واللون تُعدَّل من مدير الأنظمة. لغة الاستوديو ومدير الأنظمة: العربية.", 12, muted: true, wrap: true));
+        var idRow = new WrapPanel();
+        var idBox = new TextBox { Text = info.SystemId, IsReadOnly = true, FlowDirection = FlowDirection.LeftToRight, FontFamily = new System.Windows.Media.FontFamily("Consolas, Segoe UI"), MinWidth = 300, ToolTip = "معرّف النظام (GUID)" };
+        AutomationProperties.SetName(idBox, "معرّف النظام");
+        var copyId = Ui.Btn("نسخ", () => { Clipboard.SetText(info.SystemId); Ui.Info("نُسخ المعرّف إلى الحافظة.", "نسخ"); }, tooltip: "نسخ المعرّف");
+        idRow.Children.Add(Ui.Text($"النظام: {info.Name} | المعرّف: ", 12, muted: true, wrap: true));
+        idRow.Children.Add(idBox);
+        idRow.Children.Add(copyId);
+        _body.Children.Add(idRow);
+        _body.Children.Add(Ui.Text("الاسم والوصف والشعار واللون تُعدَّل من مدير الأنظمة. لغة الاستوديو ومدير الأنظمة: العربية.", 12, muted: true, wrap: true));
         _body.Children.Add(Ui.Text("تُطبَّق هذه الإعدادات بعد «حفظ وتطبيق».", 12, muted: true));
 
         _body.Children.Add(Ui.Text("🌐 اللغة والتنسيق (بيئة التشغيل والتقارير)", 15, bold: true));
@@ -530,7 +538,7 @@ public sealed class SettingsDesigner(StudioWindow w) : IStudioSection
         _body.Children.Add(Ui.Text("📎 المرفقات", 15, bold: true));
         _body.Children.Add(Kit.Row("الامتدادات المسموحة", Kit.Text(w, "الامتدادات المسموحة", () => string.Join(" ", s.AllowedExtensions), v =>
             s.AllowedExtensions = (v ?? "").Split([',', '،', ' ', ';'], StringSplitOptions.RemoveEmptyEntries).Select(x => (x.StartsWith('.') ? x : "." + x).ToLowerInvariant()).Distinct().ToList(), ltr: true),
-            "مفصولة بمسافات. يمكن تخصيصها لكل حقل من مصمم البيانات. الملفات التنفيذية (exe, bat...) مرفوضة دائماً."));
+            "مثال: .pdf .png .docx .zip .mp3 .mp4 — مفصولة بمسافات أو فواصل. يمكن تخصيصها لكل حقل من مصمم البيانات. الملفات التنفيذية (exe, bat...) مرفوضة دائماً."));
         _body.Children.Add(Kit.Row("الحجم الأقصى للملف (MB)", Kit.Number(w, "الحجم الأقصى", () => s.MaxAttachmentMb, v => s.MaxAttachmentMb = Math.Clamp(v ?? 100, 1, 4096))));
 
         _body.Children.Add(Ui.Text("💾 النسخ الاحتياطي التلقائي", 15, bold: true));

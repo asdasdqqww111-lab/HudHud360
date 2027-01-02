@@ -59,17 +59,22 @@ public sealed class DocumentWindow : HhWindow
     private FrameworkElement BuildLayout()
     {
         Button B(string t, Action a, string tip, bool edit = true) { var b = Ui.Btn(t, a, tooltip: tip); b.IsEnabled = !edit || _canEdit; b.Padding = new Thickness(8, 3, 8, 3); b.Focusable = false; return b; }
+        var strikeBtn = B("S", ToggleStrike, "يتوسطه خط");
+        strikeBtn.Content = new TextBlock { Text = "S", TextDecorations = System.Windows.TextDecorations.Strikethrough, VerticalAlignment = VerticalAlignment.Center };
         Button Cmd(string t, RoutedUICommand cmd, string tip) { var b = B(t, () => cmd.Execute(null, _rtb), tip); return b; }
         var style = new ComboBox { Width = 130, ToolTip = "نمط الفقرة", IsEnabled = _canEdit, Focusable = false };
         foreach (var (st, l) in new[] { (ParaStyle.Normal, "نص عادي"), (ParaStyle.Title, "عنوان المستند"), (ParaStyle.Heading1, "عنوان 1"), (ParaStyle.Heading2, "عنوان 2"), (ParaStyle.Heading3, "عنوان 3"), (ParaStyle.Quote, "اقتباس") })
             style.Items.Add(new ComboBoxItem { Content = l, Tag = st });
+        style.SelectedIndex = 0;
         style.DropDownClosed += (_, _) => { if (style.SelectedItem is ComboBoxItem { Tag: ParaStyle st }) Ui.Run(() => ApplyStyle(st), "نمط الفقرة"); _rtb.Focus(); };
         var size = new ComboBox { Width = 64, ToolTip = "حجم الخط", IsEnabled = _canEdit, Focusable = false };
         foreach (var sz in new[] { 10, 11, 12, 14, 16, 18, 20, 24, 28, 36 }) size.Items.Add(new ComboBoxItem { Content = sz.ToString(), Tag = (double)sz });
+        size.SelectedIndex = 3; // 12pt default
         size.DropDownClosed += (_, _) => { if (size.SelectedItem is ComboBoxItem { Tag: double d }) _rtb.Selection.ApplyPropertyValue(TextElement.FontSizeProperty, d * 96 / 72); _rtb.Focus(); };
         var color = new ComboBox { Width = 90, ToolTip = "لون النص", IsEnabled = _canEdit, Focusable = false };
         foreach (var (hex, l) in new[] { ("#000000", "أسود"), ("#C00000", "أحمر"), ("#1F6F43", "أخضر"), ("#1F4E79", "أزرق"), ("#7F6000", "بني"), ("#7030A0", "بنفسجي") })
             color.Items.Add(new ComboBoxItem { Content = l, Tag = hex });
+        color.SelectedIndex = 0; // black ink default
         color.DropDownClosed += (_, _) => { if (color.SelectedItem is ComboBoxItem { Tag: string hex }) _rtb.Selection.ApplyPropertyValue(TextElement.ForegroundProperty, new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex))); _rtb.Focus(); };
 
         var toolbar = new WrapPanel { Margin = new Thickness(8, 6, 8, 6) };
@@ -85,7 +90,7 @@ public sealed class DocumentWindow : HhWindow
             Cmd("B", EditingCommands.ToggleBold, "عريض (Ctrl+B)"),
             Cmd("I", EditingCommands.ToggleItalic, "مائل (Ctrl+I)"),
             Cmd("U", EditingCommands.ToggleUnderline, "تسطير (Ctrl+U)"),
-            B("S̶", ToggleStrike, "يتوسطه خط"),
+            strikeBtn,
             Sep(),
             Cmd("• قائمة", EditingCommands.ToggleBullets, "قائمة نقطية"),
             Cmd("1. ترقيم", EditingCommands.ToggleNumbering, "قائمة مرقمة"),

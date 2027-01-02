@@ -28,7 +28,8 @@ public sealed class RelationshipStudio : IStudioSection
     private readonly ComboBox _toCombo = new();
     private readonly ComboBox _typeCombo = new();
     private readonly ComboBox _onDeleteCombo = new();
-    private readonly TextBlock _status = new();
+    private readonly WrapPanel _status = new();
+    private readonly Dictionary<System.Windows.Shapes.Polyline, (string From, string To)> _edgeEnds = [];
     private Dictionary<string, ErdLayout.TablePosition> _pos = new(StringComparer.Ordinal);
 
     public string Title => "استوديو العلاقات"; public string Icon => "⇄";
@@ -62,8 +63,7 @@ public sealed class RelationshipStudio : IStudioSection
             _w.Change("توزيع جداول المخطط", () => { foreach (var t in _w.Design.Tables) t.DiagramX = t.DiagramY = null; });
             Redraw();
         }, tooltip: "الرجوع إلى الشبكة التلقائية؛ يمكن التراجع");
-        var topBar = Kit.Tools(addRel, refresh, Ui.Btn("−", () => Scale(zoom.ScaleX - .1), tooltip:"تصغير"), Ui.Btn("100%", () => Scale(1)), Ui.Btn("＋", () => Scale(zoom.ScaleX + .1), tooltip:"تكبير"), _status);
-        _status.TextWrapping = TextWrapping.Wrap;
+        var topBar = Kit.Tools(addRel, refresh, Ui.Btn("−", () => Scale(zoom.ScaleX - .1), tooltip:"تصغير"), Ui.Btn(HudHudFormatService.Zoom(1), () => Scale(1)), Ui.Btn("＋", () => Scale(zoom.ScaleX + .1), tooltip:"تكبير"), _status);
         topBar.Margin = new Thickness(0, 0, 0, 6);
 
         var form = new StackPanel { Margin = new Thickness(6) };
@@ -85,8 +85,22 @@ public sealed class RelationshipStudio : IStudioSection
         _health.Children.Clear();
         _inspector.Children.Clear();
         var (errs, warns, _) = RelationValidator.Summary(_w.Design);
-        _status.Text = $"{_w.Design.Tables.Count} جدول · {_w.Design.Relations.Count} علاقة · {errs} خطأ · {warns} تحذير";
-        _health.Children.Add(Ui.Text($"صحة مخطط العلاقات", 15, bold: true));
+        // Logical " | " separators (never "·" beside a count phrase), with errors/warnings as coloured
+        // pills grouped at the end of the line so counts are readable at a glance in every direction setting.
+        _status.Children.Clear();
+        void Pill(string tokenKey, int count, string label)
+        {
+            if (count == 0) return;
+            var pill = new Border { CornerRadius = new CornerRadius(9), Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(4, 0, 0, 0) };
+            pill.SetResourceReference(Border.BackgroundProperty, tokenKey);
+            pill.Child = new TextBlock { Text = $"{HudHudFormatService.Count(count)} {label}", FontSize = 12 };
+            _status.Children.Add(pill);
+        }
+        _status.Children.Add(new TextBlock { Text = HudHudFormatService.JoinCounts(
+            $"{HudHudFormatService.Count(_w.Design.Tables.Count)} جدول",
+            $"{HudHudFormatService.Count(_w.Design.Relations.Count)} علاقة"), FontSize = 13 });
+        Pill(DesignTokens.Danger, errs, "خطأ");
+        Pill(DesignTokens.Warning, warns, "تحذير");
         foreach (var issue in RelationValidator.Validate(_w.Design))
         {
             var icon = issue.Level == RelationValidator.IssueLevel.Error ? "✖" : issue.Level == RelationValidator.IssueLevel.Warning ? "⚠" : "ℹ";
@@ -94,7 +108,7 @@ public sealed class RelationshipStudio : IStudioSection
             tb.Margin = new Thickness(2, 2, 2, 2);
             _health.Children.Add(tb);
         }
-        if (_health.Children.Count == 1) _health.Children.Add(Ui.Text("لا توجد مشكلات — المخطط سليم.", 11, muted: true));
+        if (_health.Children.Count == 0) _health.Children.Add(Ui.Text("لا توجد مشكلات — المخطط سليم.", 12, muted: true));
 
         _fromCombo.Items.Clear(); _toCombo.Items.Clear();
         foreach (var (id, label) in Kit.Tables(_w)) { _fromCombo.Items.Add(new ComboBoxItem { Content = label, Tag = id }); _toCombo.Items.Add(new ComboBoxItem { Content = label, Tag = id }); }
@@ -104,24 +118,28 @@ public sealed class RelationshipStudio : IStudioSection
     private void Redraw()
     {
         _canvas.Children.Clear();
+        _edgeEnds.Clear();
         _pos = ErdLayout.Layout(_w.Design).ToDictionary(p => p.Table.Id, StringComparer.Ordinal);
         _canvas.Width = _pos.Values.Select(p => p.X + p.Width + 120).DefaultIfEmpty(360).Max();
         _canvas.Height = _pos.Values.Select(p => p.Y + p.Height + 120).DefaultIfEmpty(240).Max();
-        // edges first (under cards)
+        // edges first (under cards): orthogonal elbow routes (Phase 4) with cardinality glyphs at both ends.
         foreach (var rel in _w.Design.Relations)
         {
-            var edge = ErdLayout.Edge(rel, _pos);
-            if (edge is null) continue;
-            var line = new System.Windows.Shapes.Line
+            var route = ErdLayout.Route(rel, _pos);
+            if (route.Count < 2) continue;
+            var poly = new System.Windows.Shapes.Polyline
             {
-                X1 = edge.Value.From.X, Y1 = edge.Value.From.Y,
-                X2 = edge.Value.To.X, Y2 = edge.Value.To.Y,
-                ToolTip = $"{rel.DisplayName} · {rel.Type} · {rel.OnDelete}",
-                StrokeThickness = 2.4, Tag = rel.Id
+                Points = new PointCollection(route.Select(pt => new Point(pt.X, pt.Y))),
+                ToolTip = $"{rel.DisplayName} | {rel.Type} | {rel.OnDelete}",
+                StrokeThickness = 2.4, Tag = rel.Id,
+                StrokeLineJoin = PenLineJoin.Round
             };
-            line.SetResourceReference(Shape.StrokeProperty,"Hh.Accent");
-            line.MouseLeftButtonDown += (_, _) => SelectTable(rel.FromTableId);
-            _canvas.Children.Add(line);
+            poly.SetResourceReference(Shape.StrokeProperty, "Hh.Accent");
+            poly.MouseLeftButtonDown += (_, _) => SelectTable(rel.FromTableId);
+            // Related endpoints let selection dim every unrelated edge (Phase 4 dimming).
+            _edgeEnds[poly] = (rel.FromTableId, rel.ToTableId);
+            _canvas.Children.Add(poly);
+            Cardinality(rel, route[0], route[^1]);
         }
         foreach (var p in _pos.Values)
         {
@@ -132,7 +150,7 @@ public sealed class RelationshipStudio : IStudioSection
                 ClipToBounds = true,
                 BorderThickness = new Thickness(1.2),
                 Tag = p.Table.Id, Cursor = Cursors.Hand,
-                ToolTip = $"{p.Table.DisplayName} ({p.Table.Name}) · {p.Table.Fields.Count} حقل"
+                ToolTip = $"{p.Table.DisplayName} ({p.Table.Name}) | {p.Table.Fields.Count} حقل"
             };
             card.SetResourceReference(Border.BackgroundProperty,"Hh.Surface");
             card.SetResourceReference(Border.BorderBrushProperty,"Hh.InputBorder");
@@ -152,14 +170,47 @@ public sealed class RelationshipStudio : IStudioSection
             };
             card.LostMouseCapture += (_,_) => { Canvas.SetLeft(card,p.X); Canvas.SetTop(card,p.Y); };
             var tb = Ui.Text($"{p.Table.Icon ?? "▦"}  {p.Table}", 14, bold:true); tb.TextWrapping=TextWrapping.Wrap; tb.Margin=new Thickness(8,8,8,2);
-            var sub = Ui.Text($"{p.Table.Fields.Count} حقل · {p.Table.Name}",12,muted:true); sub.TextWrapping=TextWrapping.Wrap; sub.Margin=new Thickness(8,0,8,4);
+            var sub = Ui.Text($"{p.Table.Fields.Count} حقل | {HudHudFormatService.Isolate(p.Table.Name)}",12,muted:true); sub.TextWrapping=TextWrapping.Wrap; sub.Margin=new Thickness(8,0,8,4);
             card.Child = Kit.Scroll(Ui.Col(tb, sub));
             _canvas.Children.Add(card);
         }
     }
 
+    /// <summary>Crow's-foot cardinality chips at both ends of a relation route (1 / N by type; M:N marked).</summary>
+    private void Cardinality(RelationDef rel, (double X, double Y) from, (double X, double Y) to)
+    {
+        (string FromMark, string ToMark) marks = rel.Type switch
+        {
+            RelationType.OneToOne => ("1", "1"),
+            RelationType.ManyToMany => ("∞", "∞"),
+            _ => ("1", "N")
+        };
+        void Chip(string mark, double x, double y)
+        {
+            var border = new Border
+            {
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(5, 1, 5, 1),
+                BorderThickness = new Thickness(1),
+                IsHitTestVisible = false,
+                ToolTip = rel.Type == RelationType.OneToOne ? "واحد إلى واحد" : rel.Type == RelationType.ManyToMany ? "متعدد إلى متعدد" : "واحد إلى متعدد"
+            };
+            border.SetResourceReference(Border.BackgroundProperty, "Hh.Surface2");
+            border.SetResourceReference(Border.BorderBrushProperty, "Hh.InputBorder");
+            border.Child = new TextBlock { Text = mark, FontSize = 12, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+            Canvas.SetLeft(border, x - 11);
+            Canvas.SetTop(border, y - 10);
+            _canvas.Children.Add(border);
+        }
+        Chip(marks.FromMark, from.X, from.Y);
+        Chip(marks.ToMark, to.X, to.Y);
+    }
+
     private void SelectTable(string tableId)
     {
+        // Dim unrelated edges so the selected table's relations stand out (Phase 4).
+        foreach (var (edge, ends) in _edgeEnds)
+            edge.Opacity = ends.From == tableId || ends.To == tableId ? 1 : 0.18;
         var t = _w.Design.Table(tableId);
         if (t is null) return;
         _inspector.Children.Clear();
@@ -174,7 +225,7 @@ public sealed class RelationshipStudio : IStudioSection
         }
         if (_inspector.Children.Count == 1) _inspector.Children.Add(Ui.Text("لا توجد علاقات لهذا الجدول.", 12, muted: true));
         _inspector.Children.Add(Ui.Btn("فتح في البيانات", () => _w.Show<DataDesigner>().Open(t.Id)));
-        foreach (var f in t.OrderedFields) _inspector.Children.Add(Ui.Text($"{f} · {FieldTypeInfo.ArabicNames[f.Type]} · {f.Name}", 12, wrap:true));
+        foreach (var f in t.OrderedFields) _inspector.Children.Add(Ui.Text($"{f} | {FieldTypeInfo.ArabicNames[f.Type]} | {HudHudFormatService.Isolate(f.Name)}", 12, wrap:true));
     }
 
     private void AddRelation()

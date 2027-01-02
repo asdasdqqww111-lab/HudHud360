@@ -81,9 +81,7 @@
                     <Button Style="{StaticResource Hh.GhostButton}" Content="⎋  تسجيل الخروج" Click="SignOut_Click" Margin="0,4,0,10" HorizontalAlignment="Stretch"/>
                     <Button Style="{StaticResource Hh.PrimaryButton}" Content="🧠  ذكاء هدهد ٣٦٠" Click="Ai_Click" Margin="0,0,0,8" HorizontalAlignment="Stretch"
                             ToolTip="المحرك المحلي للذكاء الاصطناعي: تصميم الأنظمة، تحليل البيانات، الإجابة من معرفة المنصة."/>
-                    <CheckBox Style="{StaticResource Hh.Toggle}" Content="الوضع الداكن" IsChecked="{Binding DarkTheme}"/>
-                    <CheckBox Style="{StaticResource Hh.Toggle}" Content="تباين عالٍ" IsChecked="{Binding HighContrast}"/>
-                    <TextBlock Text="{Binding Version}" Foreground="{DynamicResource Hh.Muted}" FontSize="{DynamicResource Hh.CaptionSize}" Margin="0,6,0,0"/>
+                    <TextBlock Foreground="{DynamicResource Hh.Muted}" FontSize="{DynamicResource Hh.CaptionSize}" Margin="0,6,0,0" AutomationProperties.Name="إصدار المنصة"><Run Text="الإصدار "/><Run Text="{Binding Version}" FontFamily="Consolas, Courier New"/></TextBlock>
                 </StackPanel>
                 <StackPanel x:Name="Navigation" DockPanel.Dock="Top" KeyboardNavigation.TabIndex="0">
                     <RadioButton Style="{StaticResource Hh.NavButton}" GroupName="nav" IsChecked="True" Tag="0" Checked="Nav_Checked" Content="🗂  الأنظمة"/>
@@ -375,13 +373,17 @@
             <!-- 7: Settings -->
             <TabItem>
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                    <StackPanel MaxWidth="860">
+                    <StackPanel MaxWidth="960">
                         <DockPanel><Button Style="{StaticResource SectionRefresh}"/><TextBlock Text="الإعدادات" Style="{StaticResource Hh.Title}"/></DockPanel>
                         <Border Style="{StaticResource SettingCard}">
                             <StackPanel>
                                 <TextBlock Text="المظهر" FontWeight="SemiBold" Foreground="{DynamicResource Hh.PrimaryText}"/>
-                                <CheckBox Style="{StaticResource Hh.Toggle}" Content="الوضع الداكن (هوية المنصة: فحمي / ذهبي)" IsChecked="{Binding DarkTheme}"/>
-                                <CheckBox Style="{StaticResource Hh.Toggle}" Content="تباين عالٍ" IsChecked="{Binding HighContrast}"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                    <RadioButton Content="داكن" GroupName="displayMode" IsChecked="{Binding DarkTheme}" ToolTip="وضع داكن بهوية المنصة (فحمي / ذهبي)"/>
+                                    <RadioButton Content="فاتح" GroupName="displayMode" IsChecked="{Binding LightTheme}" Margin="14,0,0,0" ToolTip="وضع فاتح بهوية المنصة"/>
+                                </StackPanel>
+                                <CheckBox Style="{StaticResource Hh.Toggle}" Content="تباين عالٍ" IsChecked="{Binding HighContrast}" ToolTip="عند التفعيل يتجاوز الوضع الداكن/الفاتح ويحافظ على أقصى وضوح للنصوص"/>
+                                <TextBlock Style="{StaticResource Hh.MutedText}" Text="{Binding DisplayModeNote}" Visibility="{Binding DisplayModeNote, Converter={StaticResource BoolVis}}"/>
                                 <TextBlock Style="{StaticResource Hh.MutedText}" Text="لكل نظام سمته الخاصة التي تُعدل من الاستوديو ← الإعدادات والسمة."/>
                                 <Button Content="🎨 تخصيص المظهر والواجهة" Command="{Binding OpenAppearanceCommand}" HorizontalAlignment="Right" Margin="0,6,0,0" AutomationProperties.Name="فتح شاشة تخصيص المظهر والواجهة"/>
                             </StackPanel>
@@ -389,7 +391,7 @@
                         <Border Style="{StaticResource SettingCard}">
                             <StackPanel>
                                 <TextBlock Text="التخزين" FontWeight="SemiBold" Foreground="{DynamicResource Hh.PrimaryText}"/>
-                                <TextBlock Text="{Binding Mode}" Margin="0,4"/>
+                                <TextBlock Text="{Binding Mode}" Margin="0,4" Foreground="{DynamicResource Hh.Text}"/>
                                 <TextBox Text="{Binding DataRoot, Mode=OneWay}" IsReadOnly="True" FlowDirection="LeftToRight" TextWrapping="Wrap" AutomationProperties.Name="مجلد البيانات"/>
                                 <WrapPanel>
                                     <Button Content="📂 فتح مجلد البيانات" Command="{Binding OpenDataFolderCommand}"/>
@@ -424,7 +426,7 @@
                         <Border Style="{StaticResource SettingCard}">
                             <StackPanel>
                                 <TextBlock Text="حول" FontWeight="SemiBold" Foreground="{DynamicResource Hh.PrimaryText}"/>
-                                <TextBlock Text="{Binding Version}" Foreground="{DynamicResource Hh.Muted}"/>
+                                <TextBlock Foreground="{DynamicResource Hh.Muted}"><Run Text="الإصدار "/><Run Text="{Binding Version}" FontFamily="Consolas, Courier New"/></TextBlock>
                             </StackPanel>
                         </Border>
                     </StackPanel>

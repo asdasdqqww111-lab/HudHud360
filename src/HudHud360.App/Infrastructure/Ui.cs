@@ -40,6 +40,7 @@ public class HhWindow : Window
             ResizeMode = ResizeMode.CanResizeWithGrip;
             PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { DialogResult = false; } };
         }
+        else ResizeMode = ResizeMode.CanResize; // uniform window policy: every platform window may resize
         // UI Kit motion: gentle fade-in on show, instantly skipped when the saved appearance disables motion.
         Loaded += (_, _) => { try { HudMotion.WindowShown(this); } catch (Exception) { /* motion must never block a window */ } };
     }
@@ -175,7 +176,7 @@ public static class Ui
 
     private static bool MessageDialog(string title, string message, string glyph, bool danger, string ok, string? cancel)
     {
-        var w = new HhWindow(title, 480, 240, true) { SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize };
+        var w = new HhWindow(title, 480, 240, true) { SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.CanResizeWithGrip };
         message = Core.Localization.Loc.T(message, w.UiLanguage);
         var icon = new TextBlock { Text = glyph, FontSize = 30, Margin = new Thickness(0, 0, 0, 0), VerticalAlignment = VerticalAlignment.Top };
         icon.SetResourceReference(TextBlock.ForegroundProperty, danger ? "Hh.Danger" : "Hh.PrimaryText");

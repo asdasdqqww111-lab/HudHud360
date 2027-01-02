@@ -299,22 +299,38 @@ public sealed class RecordFormPanel : DockPanel
 
         if (_id is not null) body.Children.Add(BuildRelatedTabs());
 
-        var save = Ui.Btn("💾 حفظ", () => Ui.Run(() => Save(false), "حفظ السجل"), "Hh.PrimaryButton");
-        var saveNew = Ui.Btn("حفظ وجديد", () => Ui.Run(() => Save(true), "حفظ السجل"));
+        var save = Ui.Btn("حفظ", () => Ui.Run(() => Save(false), "حفظ السجل"), "Hud.Btn.Primary");
+        var saveNew = Ui.Btn("حفظ وجديد", () => Ui.Run(() => Save(true), "حفظ السجل"), "Hud.Btn.Secondary");
         var draft = Ui.Btn("حفظ كمسودة", SaveDraft, tooltip: "حفظ مؤقت دون تحقق، يمكن استكماله لاحقاً من نفس النموذج");
         var drafts = Ui.Btn("المسودات", LoadDraft);
-        var del = Ui.Btn("🗑 حذف", () => Ui.Run(Delete, "حذف السجل"), "Hh.DangerButton");
-        var close = Ui.Btn(_embedded ? "جديد" : "إغلاق", () => { if (_embedded) { if (!_dirty || Ui.Confirm("تجاهل التغييرات غير المحفوظة؟")) LoadRecord(null); } else CloseRequested?.Invoke(); });
+        var del = Ui.Btn("حذف", () => Ui.Run(Delete, "حذف السجل"), "Hud.Btn.Danger");
+        var close = Ui.Btn(_embedded ? "جديد" : "إغلاق", () => { if (_embedded) { if (!_dirty || Ui.Confirm("تجاهل التغييرات غير المحفوظة؟")) LoadRecord(null); } else CloseRequested?.Invoke(); }, "Hud.Btn.Secondary");
         save.IsEnabled = saveNew.IsEnabled = canEdit && !_preview;
         draft.Visibility = drafts.Visibility = (_form?.AllowDrafts ?? true) && canEdit && !_preview ? Visibility.Visible : Visibility.Collapsed;
         del.Visibility = _id is not null && _s.User.Can(_t.Id, TablePermission.Delete) ? Visibility.Visible : Visibility.Collapsed;
         saveNew.Visibility = _id is null && !_embedded ? Visibility.Visible : Visibility.Collapsed;
-        var bar = new DockPanel { Margin = new Thickness(12, 6, 12, 10) };
-        var right = Ui.Row(save, saveNew, draft, drafts); var left = Ui.Row(del, close);
-        DockPanel.SetDock(left, Dock.Right); bar.Children.Add(left); bar.Children.Add(right);
-        DockPanel.SetDock(bar, Dock.Bottom);
+        // Footer grouping (Phase 4): primary actions at the start edge; draft actions on their own
+        // row (المسودات must never sit directly beside حفظ); destructive/close at the trailing edge.
+        var bar = new DockPanel();
+        var rightGroup = Ui.Row(save, saveNew);
+        var leftGroup = Ui.Row(del, close);
+        DockPanel.SetDock(leftGroup, Dock.Right);
+        bar.Children.Add(leftGroup);
+        bar.Children.Add(rightGroup);
+        var draftsRow = Ui.Row(draft, drafts);
+        draftsRow.HorizontalAlignment = HorizontalAlignment.Left;
+        var footSep = new Border { Height = 1, Margin = new Thickness(0, 4, 0, 4) };
+        footSep.SetResourceReference(Border.BackgroundProperty, "Hh.Border");
+        var barStack = new StackPanel { Margin = new Thickness(12, 6, 12, 10) };
+        barStack.Children.Add(bar);
+        if (draftsRow.Visibility == Visibility.Visible || draft.Visibility == Visibility.Visible)
+        {
+            barStack.Children.Add(footSep);
+            barStack.Children.Add(draftsRow);
+        }
+        DockPanel.SetDock(barStack, Dock.Bottom);
         var sep = new Border { Height = 1 }; sep.SetResourceReference(Border.BackgroundProperty, "Hh.Border"); DockPanel.SetDock(sep, Dock.Bottom);
-        Children.Add(bar); Children.Add(sep);
+        Children.Add(barStack); Children.Add(sep);
         Children.Add(new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
         if (template == FormLayoutTemplate.QuickEntry && !_preview)
         {

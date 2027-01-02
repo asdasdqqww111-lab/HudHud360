@@ -117,6 +117,25 @@ public sealed partial class SpreadsheetWindow
         AfterModelChange(layout: true);
     }
 
+    /// <summary>Auto-fits the selected columns to their widest cell (best-fit), bounded to a sane range.</summary>
+    private void AutoFitColumns()
+    {
+        var range = SelRange();
+        for (var c = range.Left; c <= range.Right; c++)
+        {
+            var widest = 8; // characters
+            for (var r = 0; r < _rowCount; r++)
+            {
+                var v = _wb.GetInput(_sheet, new CellRef(r, c)) ?? "";
+                if (v.Length > widest) widest = v.Length;
+            }
+            var px = Math.Clamp(widest * 7 + 14, 28, 400);
+            _sheet.ColumnWidths[c] = Math.Round(px / 7, 2);
+            if (c < _grid.Columns.Count) _grid.Columns[c].Width = px;
+        }
+        MarkDirty();
+    }
+
     private void SetColWidth()
     {
         Workbook.GuardFormatting(_sheet);
@@ -274,7 +293,7 @@ public sealed partial class SpreadsheetWindow
     private void ShowFind(bool replace)
     {
         if (_findWindow is { IsLoaded: true }) { _findWindow.Activate(); return; }
-        var w = new HhWindow(replace ? "بحث واستبدال" : "بحث", 460, 330) { Owner = this, ResizeMode = ResizeMode.NoResize };
+        var w = new HhWindow(replace ? "بحث واستبدال" : "بحث", 460, 330, true) { Owner = this };
         var find = new TextBox { MinWidth = 260 };
         var with = new TextBox { MinWidth = 260, IsEnabled = _canEdit };
         var matchCase = new CheckBox { Content = "مطابقة حالة الأحرف" };

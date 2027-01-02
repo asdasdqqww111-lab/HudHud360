@@ -161,8 +161,8 @@ public sealed partial class SpreadsheetWindow : HhWindow
         {
             AutoGenerateColumns = false, IsReadOnly = true, SelectionUnit = DataGridSelectionUnit.Cell, SelectionMode = DataGridSelectionMode.Extended,
             CanUserAddRows = false, CanUserDeleteRows = false, CanUserSortColumns = false, CanUserReorderColumns = false, CanUserResizeColumns = true,
-            CanUserResizeRows = false, HeadersVisibility = DataGridHeadersVisibility.All, RowHeaderWidth = 48, GridLinesVisibility = DataGridGridLinesVisibility.All,
-            EnableRowVirtualization = true, EnableColumnVirtualization = true, MinRowHeight = 8, FontSize = 13
+            CanUserResizeRows = false, HeadersVisibility = DataGridHeadersVisibility.All, RowHeaderWidth = 44, GridLinesVisibility = DataGridGridLinesVisibility.All,
+            EnableRowVirtualization = true, EnableColumnVirtualization = true, MinRowHeight = 8, RowHeight = 32, FontSize = 13
         };
         VirtualizingPanel.SetVirtualizationMode(g, VirtualizationMode.Recycling);
         g.LoadingRow += (_, e) =>
@@ -185,6 +185,9 @@ public sealed partial class SpreadsheetWindow : HhWindow
         main.ScrollChanged += (_, e) =>
         {
             if (e.HorizontalChange != 0 && FindChild<ScrollViewer>(_frozenGrid) is { } top) top.ScrollToHorizontalOffset(e.HorizontalOffset);
+            // Logical scroll extent: the frozen header grid follows the main grid's horizontal offset only;
+            // its vertical extent stays 0 so it can never show a phantom scrollbar or offset rows.
+            if (FindChild<ScrollViewer>(_frozenGrid) is { } fg && fg.ScrollableHeight > 0) fg.ScrollToVerticalOffset(0);
         };
     }
 
@@ -202,7 +205,13 @@ public sealed partial class SpreadsheetWindow : HhWindow
     private FrameworkElement BuildLayout()
     {
         Button B(string t, Action a, string tip, bool edit = true) { var b = Ui.Btn(t, a, tooltip: tip); b.IsEnabled = !edit || _canEdit; b.Padding = new Thickness(8, 3, 8, 3); return b; }
-        var toolbar = new WrapPanel { Margin = new Thickness(8, 6, 8, 2) };
+        // Strikethrough uses a real TextDecoration (not the S+U+0336 combining character).
+        var strike = B("S", () => StyleSel(st => st.Strike = !st.Strike), "يتوسطه خط");
+        strike.Content = new TextBlock { Text = "S", TextDecorations = TextDecorations.Strikethrough, VerticalAlignment = VerticalAlignment.Center };
+        // Two-row toolbar: row 1 = file & cell actions; row 2 = fonts & formatting combos (all with defaults).
+        var toolbar = new StackPanel { Margin = new Thickness(8, 6, 8, 2) };
+        var row1 = new WrapPanel();
+        var row2 = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
         foreach (var el in new UIElement[]
         {
             B("💾 حفظ", () => Save(), "حفظ (Ctrl+S)"),
@@ -210,26 +219,33 @@ public sealed partial class SpreadsheetWindow : HhWindow
             B("⬆ استيراد XLSX", ImportXlsx, "استيراد ملف Excel (معاينة وتقرير توافق قبل الاستبدال)"),
             B("🖨 طباعة", Print, "طباعة / PDF حسب إعداد الصفحة (Ctrl+P)", edit: false),
             Sep(),
-            B("B", () => StyleSel(st => st.Bold = !st.Bold), "عريض (Ctrl+B)"),
-            B("I", () => StyleSel(st => st.Italic = !st.Italic), "مائل (Ctrl+I)"),
-            B("U", () => StyleSel(st => st.Underline = !st.Underline), "تسطير (Ctrl+U)"),
-            B("S̶", () => StyleSel(st => st.Strike = !st.Strike), "يتوسطه خط"),
-            FontSizeCombo(),
-            B("⇤", () => StyleSel(st => st.Align = "start"), "محاذاة لبداية السطر"),
-            B("↔", () => StyleSel(st => st.Align = "center"), "توسيط"),
-            B("⇥", () => StyleSel(st => st.Align = "end"), "محاذاة لنهاية السطر"),
-            B("↵", () => StyleSel(st => st.Wrap = !st.Wrap), "التفاف النص"),
-            FormatCombo(),
-            FillCombo(),
-            ColorCombo(),
-            BorderCombo(),
             B("⊞ دمج", MergeSelection, "دمج الخلايا المحددة / إلغاء الدمج"),
-            Sep(),
             B("∑", AutoSum, "جمع تلقائي أسفل التحديد"),
             B("ƒx", InsertFunction, "إدراج دالة"),
             B("⤓ تعبئة", FillDown, "نسخ الخلية الأولى في التحديد إلى بقية الخلايا مع تعديل المراجع النسبية (Ctrl+D)"),
             B("✕ مسح", ClearSelection, "مسح محتوى التحديد (Delete)"),
-        }) toolbar.Children.Add(el);
+        }) row1.Children.Add(el);
+        foreach (var el in new UIElement[]
+        {
+            B("B", () => StyleSel(st => st.Bold = !st.Bold), "عريض (Ctrl+B)"),
+            B("I", () => StyleSel(st => st.Italic = !st.Italic), "مائل (Ctrl+I)"),
+            B("U", () => StyleSel(st => st.Underline = !st.Underline), "تسطير (Ctrl+U)"),
+            strike,
+            FontCombo(),
+            FontSizeCombo(),
+            Sep(),
+            B("⇤", () => StyleSel(st => st.Align = "start"), "محاذاة لبداية السطر"),
+            B("↔", () => StyleSel(st => st.Align = "center"), "توسيط"),
+            B("⇥", () => StyleSel(st => st.Align = "end"), "محاذاة لنهاية السطر"),
+            B("↵", () => StyleSel(st => st.Wrap = !st.Wrap), "التفاف النص"),
+            Sep(),
+            FormatCombo(),
+            FillCombo(),
+            ColorCombo(),
+            BorderCombo(),
+        }) row2.Children.Add(el);
+        toolbar.Children.Add(row1);
+        toolbar.Children.Add(row2);
 
         var menus = new WrapPanel { Margin = new Thickness(8, 0, 8, 4) };
         foreach (var el in new UIElement[]
@@ -246,6 +262,7 @@ public sealed partial class SpreadsheetWindow : HhWindow
                 ("-", () => { }, false),
                 ("ارتفاع الصف…", SetRowHeight, true),
                 ("عرض العمود…", SetColWidth, true),
+                ("ملاءمة عرض العمود تلقائيًا", AutoFitColumns, true),
                 ("＋ 200 صف", () => EnsureSize(_rowCount + 200, _colCount), false),
                 ("＋ 10 أعمدة", () => EnsureSize(_rowCount, _colCount + 10), false)),
             Menu("البيانات ▾",
@@ -329,11 +346,22 @@ public sealed partial class SpreadsheetWindow : HhWindow
         return b;
     }
 
+    private ComboBox FontCombo()
+    {
+        var cb = new ComboBox { Width = 130, ToolTip = "الخط", IsEnabled = _canEdit };
+        foreach (var f in new[] { "Tajawal", "Cairo", "Noto Naskh Arabic", "Segoe UI", "Traditional Arabic", "Arial", "Times New Roman", "Courier New" })
+            cb.Items.Add(new ComboBoxItem { Content = f, Tag = f });
+        cb.SelectedIndex = 0;
+        cb.DropDownClosed += (_, _) => { if (cb.SelectedItem is ComboBoxItem { Tag: string f }) StyleSel(st => st.Font = f == "Tajawal" ? null : f); };
+        return cb;
+    }
+
     private ComboBox FormatCombo()
     {
         var cb = new ComboBox { Width = 120, ToolTip = "تنسيق الأرقام", IsEnabled = _canEdit };
         foreach (var (f, l) in new (string?, string)[] { (null, "عام"), ("N0", "رقم 1,234"), ("N2", "رقم 1,234.56"), ("0%", "نسبة %"), ("0.00%", "نسبة 0.00%"), ("yyyy/MM/dd", "تاريخ"), ("yyyy/MM/dd HH:mm", "تاريخ ووقت"), ("HH:mm", "وقت") })
             cb.Items.Add(new ComboBoxItem { Content = l, Tag = f });
+        cb.SelectedIndex = 0; // "عام" default — never an empty-looking combo
         cb.DropDownClosed += (_, _) => { if (cb.SelectedItem is ComboBoxItem { Tag: var t }) StyleSel(st => st.Format = (string?)t); };
         return cb;
     }
@@ -350,6 +378,7 @@ public sealed partial class SpreadsheetWindow : HhWindow
             var sw = new Border { Width = 12, Height = 12, Background = SheetPrinter.Brush(hex), Margin = new Thickness(0, 0, 6, 0) };
             cb.Items.Add(new ComboBoxItem { Content = Ui.Row(sw, new TextBlock { Text = l }), Tag = hex });
         }
+        cb.SelectedIndex = 0; // ""default"" item (بلا تعبئة / تلقائي) — never blank
         cb.DropDownClosed += (_, _) => { if (cb.SelectedItem is ComboBoxItem { Tag: var t }) StyleSel(st => apply(st, (string?)t)); };
         return cb;
     }
@@ -358,25 +387,28 @@ public sealed partial class SpreadsheetWindow : HhWindow
     {
         var cb = new ComboBox { Width = 58, ToolTip = "حجم الخط", IsEnabled = _canEdit };
         foreach (var n in new[] { 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36 }) cb.Items.Add(new ComboBoxItem { Content = n.ToString(), Tag = (double)n });
-        cb.DropDownClosed += (_, _) => { if (cb.SelectedItem is ComboBoxItem { Tag: double v }) StyleSel(st => st.FontSize = Math.Abs(v - 11) < 0.01 ? null : v); };
+        cb.SelectedIndex = 2; // 11pt default size
+                cb.DropDownClosed += (_, _) => { if (cb.SelectedItem is ComboBoxItem { Tag: double v }) StyleSel(st => st.FontSize = Math.Abs(v - 11) < 0.01 ? null : v); };
         return cb;
     }
 
     private ComboBox BorderCombo()
     {
         var cb = new ComboBox { Width = 110, ToolTip = "الحدود", IsEnabled = _canEdit };
+        cb.Items.Add(new ComboBoxItem { Content = "اختر حدودًا…", Tag = "prompt" });
         foreach (var (m, l) in new[] { ("all", "▦ كل الحدود"), ("outline", "▢ حدود خارجية"), ("thick", "▣ خارجية سميكة"), ("none", "بلا حدود") })
             cb.Items.Add(new ComboBoxItem { Content = l, Tag = m });
         cb.DropDownClosed += (_, _) =>
         {
-            if (cb.SelectedItem is not ComboBoxItem { Tag: string m }) return;
+            if (cb.SelectedItem is not ComboBoxItem { Tag: string m } || m == "prompt") return;
             Ui.Run(() =>
             {
                 _wb.SetBorders(_sheet, SelRange(), m == "thick" ? "outline" : m, null, m == "thick" ? 2 : 1);
                 MarkDirty(); RefreshRows();
             }, "الحدود");
-            cb.SelectedItem = null;
+            cb.SelectedIndex = 0; // back to the "اختر حدودًا…" prompt, never blank
         };
+        cb.SelectedIndex = 0;
         return cb;
     }
 
@@ -434,7 +466,7 @@ public sealed partial class SpreadsheetWindow : HhWindow
             Wrap = st?.Wrap == false ? TextWrapping.NoWrap : TextWrapping.Wrap,
             VAlign = st?.VAlign switch { "top" => VerticalAlignment.Top, "bottom" => VerticalAlignment.Bottom, _ => VerticalAlignment.Center },
             Border = border,
-            BorderBrush = st?.BorderColor is { } bc ? SheetPrinter.Brush(bc) : Brushes.Black,
+            BorderBrush = st?.BorderColor is { } bc ? SheetPrinter.Brush(bc) : (TryFindResource("Hh.Border") as Brush ?? ThemeService.Brush("#454A55", System.Windows.Media.Colors.Gray)),
             Note = cell.Note
         };
     }
@@ -542,6 +574,7 @@ public sealed partial class SpreadsheetWindow : HhWindow
             _cur = new CellRef(row.Row, col.Index);
             _nameBox.Text = _cur.ToString();
             _formula.Text = _wb.GetInput(_sheet, _cur) ?? "";
+            HudHudFormatService.ApplyEditorDirection(_formula, _formula.Text); // direction follows the first strong character
             _formula.IsReadOnly = !_canEdit || _wb.IsLocked(_sheet, _cur);
             UpdateStatus();
         }

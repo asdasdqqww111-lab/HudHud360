@@ -19,16 +19,32 @@ public sealed partial class ComplexOperationsStudio
 
     private void HelpDialog(string? topicId)
     {
-        var dlg = new HhWindow("مركز المساعدة • استوديو العمليات المعقدة", 920, 640, true);
+        var dlg = new HhWindow("مركز المساعدة — استوديو العمليات المعقدة", 920, 640, true);
+        dlg.SetResourceReference(Control.BackgroundProperty, DesignTokens.BgCanvas);
+        dlg.MaxWidth = 1100;
         var topics = new ListBox();
         AutomationProperties.SetName(topics, "مواضيع المساعدة");
         foreach (var topic in OperationHelp.All)
             topics.Items.Add(Kit.Item(topic.Title, topic.Id, topic.ToolHint));
         var title = Ui.Text("", Sz(18), true, wrap: true);
         var body = Ui.Text("", Sz(14), wrap: true);
+        body.LineHeight = 26;
         var example = Ui.Text("", Sz(13.5), wrap: true);
+        example.LineHeight = 26;
         var mistakes = Ui.Text("", Sz(13.5), wrap: true);
+        mistakes.LineHeight = 26;
         var toolHint = Ui.Text("", Sz(13), muted: true, wrap: true);
+        // Golden example card + warning mistakes card (themed token surfaces, never literal fills).
+        Border Card(TextBlock content, string tokenBg, string tokenFg)
+        {
+            var card = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 8, 0, 0) };
+            card.SetResourceReference(Border.BackgroundProperty, tokenBg);
+            content.SetResourceReference(TextBlock.ForegroundProperty, tokenFg);
+            card.Child = content;
+            return card;
+        }
+        var exampleCard = Card(example, "Hh.Selection", "Hh.Text");
+        var mistakesCard = Card(mistakes, "Hh.Hover", "Hh.Text");
         void Show(OperationHelpTopic topic)
         {
             title.Text = topic.Title;
@@ -41,7 +57,10 @@ public sealed partial class ComplexOperationsStudio
         {
             if (topics.SelectedItem is ListBoxItem { Tag: string id } && OperationHelp.Get(id) is { } topic) Show(topic);
         };
-        var detail = Kit.Scroll(Ui.Col(title, body, example, mistakes, toolHint));
+        var detailCol = Ui.Col(title, body, exampleCard, mistakesCard, toolHint);
+        detailCol.MaxWidth = 680;
+        detailCol.Margin = new Thickness(28, 24, 28, 24);
+        var detail = Kit.Scroll(detailCol);
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(300) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -53,7 +72,7 @@ public sealed partial class ComplexOperationsStudio
         grid.Children.Add(left);
         Grid.SetColumn(detail, 1);
         grid.Children.Add(detail);
-        var lessonBtn = Ui.Btn("🎓 جرّب درسًا تفاعليًا", () => { dlg.DialogResult = false; LessonsDialog(); });
+        var lessonBtn = Ui.Btn("جرّب درسًا تفاعليًا", () => { dlg.DialogResult = false; LessonsDialog(); }, "Hud.Btn.Primary");
         var dock = new DockPanel { Margin = new Thickness(12) };
         var bottom = Kit.Tools(lessonBtn, Ui.Btn("إغلاق", () => dlg.DialogResult = false));
         DockPanel.SetDock(bottom, Dock.Bottom);
@@ -107,8 +126,8 @@ public sealed partial class ComplexOperationsStudio
                 ? "🎉 أكملت الدرس! يمكنك حفظ مسودة الدرس كعملية حقيقية لتطويرها لاحقًا، أو إعادة الدرس للتدريب أكثر."
                 : runner.CurrentStep!.Instruction + "\n\nاستخدم «نفّذ الخطوة» لتطبيقها على مسودة الدرس، ثم «تحقق وتابع». يمكنك أيضًا «تخطي» أي خطوة أو «السابق» للرجوع.";
             progress.Text = _prefs.CompletedLessons.Contains(runner.Lesson.Id)
-                ? $"أنجزت هذا الدرس سابقًا • الخطوة {Math.Min(runner.StepIndex + 1, runner.Lesson.Steps.Count)}/{runner.Lesson.Steps.Count}"
-                : $"الخطوة {Math.Min(runner.StepIndex + 1, runner.Lesson.Steps.Count)}/{runner.Lesson.Steps.Count}";
+                ? $"أنجزت هذا الدرس سابقًا | الخطوة {HudHudFormatService.Count(Math.Min(runner.StepIndex + 1, runner.Lesson.Steps.Count))}/{HudHudFormatService.Count(runner.Lesson.Steps.Count)}"
+                : $"الخطوة {HudHudFormatService.Count(Math.Min(runner.StepIndex + 1, runner.Lesson.Steps.Count))}/{HudHudFormatService.Count(runner.Lesson.Steps.Count)}";
             Persist();
         }
 

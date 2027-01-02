@@ -59,8 +59,8 @@ public sealed partial class ManagerViewModel : ObservableObject
     [ObservableProperty] private string _search = "";
     [ObservableProperty] private bool _favoritesOnly;
     [ObservableProperty] private string _status = "";
-    [ObservableProperty] private bool _darkTheme = true;
-    [ObservableProperty] private bool _highContrast;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(DisplayMode)), NotifyPropertyChangedFor(nameof(DisplayModeNote)), NotifyPropertyChangedFor(nameof(LightTheme))] private bool _darkTheme = true;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(DisplayMode)), NotifyPropertyChangedFor(nameof(DisplayModeNote))] private bool _highContrast;
     [ObservableProperty] private int _unreadCount;
     [ObservableProperty] private TemplateItem? _selectedTemplate;
     [ObservableProperty] private string _templateSearch = "";
@@ -103,7 +103,7 @@ public sealed partial class ManagerViewModel : ObservableObject
             $"{DateTime.Parse(r.StartedAt).ToLocalTime():MM/dd HH:mm} • {(r.Owner.StartsWith("agent@", StringComparison.Ordinal) ? "الخدمة" : "التطبيق")} • {r.Job} • {r.Status} • {r.DurationMs}ms{(r.Message is null ? "" : " • " + r.Message)}")), "سجل تشغيل المهام");
     }
     public string Mode => AppHost.IsPortable ? "النسخة المحمولة (البيانات بجانب البرنامج)" : "النسخة المثبتة (البيانات في مجلد المستخدم)";
-    public string Version => $"الإصدار {typeof(ManagerViewModel).Assembly.GetName().Version?.ToString(3)}";
+    public string Version => typeof(ManagerViewModel).Assembly.GetName().Version?.ToString(3) ?? "";
 
     public ManagerViewModel()
     {
@@ -141,6 +141,24 @@ public sealed partial class ManagerViewModel : ObservableObject
     partial void OnDarkThemeChanged(bool value) => ApplyAppearanceMode();
 
     partial void OnHighContrastChanged(bool value) => ApplyAppearanceMode();
+
+    /// <summary>Current platform display mode (drives the segmented mode picker and its explanation when HighContrast wins).</summary>
+    public ThemeMode DisplayMode => HighContrast ? ThemeMode.HighContrastDark : DarkTheme ? ThemeMode.Dark : ThemeMode.Light;
+
+    /// <summary>Selects a display mode; HighContrast keeps its own toggle because it is a system accessibility mode, not a colour choice.</summary>
+    public void SetDisplayMode(ThemeMode mode)
+    {
+        if (mode == ThemeMode.HighContrastDark) HighContrast = true;
+        else { HighContrast = false; DarkTheme = mode == ThemeMode.Dark; }
+    }
+
+    /// <summary>Inverse of <see cref="DarkTheme"/> for the light radio option (never both off).</summary>
+    public bool LightTheme { get => !DarkTheme; set { if (value) DarkTheme = false; } }
+
+    /// <summary>Explanation shown next to the mode picker when HighContrast overrides the dark/light choice.</summary>
+    public string DisplayModeNote => HighContrast
+        ? "التباين العالي مفعّل من إعدادات Windows: يتجاوز اختيار الداكن/الفاتح ويُبقي وضوح النصوص أولوية قصوى."
+        : "";
 
     /// <summary>
     /// The dark/light and high-contrast toggles change ONLY the display mode. AppearancePrefs.SwitchMode
@@ -931,4 +949,19 @@ public sealed partial class ManagerViewModel : ObservableObject
         var r = await Ui.Busy(work, context);
         if (r is not null && ReferenceEquals(AppHost.Session, session)) Ui.Run(() => then(r), context);
     }
+}
+
+/// <summary>Platform display mode (Phase 2): the four first-class modes; Custom is reserved for saved appearance profiles.</summary>
+public enum ThemeMode
+{
+    /// <summary>Dark charcoal/gold platform identity.</summary>
+    Dark,
+    /// <summary>Light platform identity.</summary>
+    Light,
+    /// <summary>Windows-style high-contrast dark palette.</summary>
+    HighContrastDark,
+    /// <summary>Warm low-blue palette derived from the light identity.</summary>
+    EyeComfort,
+    /// <summary>A user appearance profile (see AppearanceWindow) — not a platform toggle.</summary>
+    Custom
 }

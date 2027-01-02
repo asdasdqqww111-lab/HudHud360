@@ -33,8 +33,11 @@ public static class RelationValidator
                 issues.Add(new(rel, IssueLevel.Error, $"العلاقة «{rel.DisplayName}»: الجدول الهدف «{rel.ToTableId}» غير موجود."));
                 continue;
             }
-            if (from.Id == to.Id && rel.Type != RelationType.OneToOne)
-                issues.Add(new(rel, IssueLevel.Error, $"العلاقة «{rel.DisplayName}» تربط الجدول بنفسه ({from}) ونوعها ليس واحد-إلى-واحد."));
+            // Self-referencing relations are legitimate: hierarchical 1:N (parent category -> children)
+            // and 1:1 profile-style links both work. Only a self many-to-many needs a junction check
+            // (handled below) — and a junction that IS the same table can never hold pairs.
+            if (from.Id == to.Id && rel.Type == RelationType.ManyToMany && rel.JunctionTableId == from.Id)
+                issues.Add(new(rel, IssueLevel.Error, $"العلاقة «{rel.DisplayName}» تربط الجدول بنفسه عبر جدول الربط نفسه."));
 
             switch (rel.Type)
             {

@@ -54,7 +54,7 @@ public sealed class ChartControl : FrameworkElement
     };
 
     private static Brush Fill(int i) => ThemeService.Brush(Palette[i % Palette.Length], Colors.Goldenrod);
-    private Brush TextBrush => TryFindResource("Hh.Text") as Brush ?? Brushes.Black;
+    private Brush TextBrush => TryFindResource("Hh.Text") as Brush ?? ThemeService.Brush("#1B1D21", System.Windows.Media.Colors.Black);
     private Brush MutedBrush => TryFindResource("Hh.Muted") as Brush ?? Brushes.Gray;
     private Brush GridBrush => TryFindResource("Hh.Border") as Brush ?? Brushes.LightGray;
 
@@ -163,12 +163,12 @@ public sealed class ChartControl : FrameworkElement
         {
             var sweep = 360 * Math.Max(0, _points[i].Value) / total;
             if (sweep <= 0) continue;
-            dc.DrawGeometry(Fill(i), new Pen(TryFindResource("Hh.Surface") as Brush ?? Brushes.White, 1.5), Slice(c, r, angle, Math.Min(sweep, 359.99)));
+            dc.DrawGeometry(Fill(i), new Pen(TryFindResource("Hh.Surface") as Brush ?? ThemeService.Brush("#FFFFFF", System.Windows.Media.Colors.White), 1.5), Slice(c, r, angle, Math.Min(sweep, 359.99)));
             angle += sweep;
         }
         if (donut)
         {
-            dc.DrawEllipse(TryFindResource("Hh.Surface") as Brush ?? Brushes.White, null, c, r * 0.58, r * 0.58);
+            dc.DrawEllipse(TryFindResource("Hh.Surface") as Brush ?? ThemeService.Brush("#FFFFFF", System.Windows.Media.Colors.White), null, c, r * 0.58, r * 0.58);
             var t = Txt(Num(total), 15, TextBrush, true); dc.DrawText(t, new Point(c.X - t.Width / 2, c.Y - t.Height / 2));
         }
         var ly = a.Top + 4;
@@ -207,7 +207,7 @@ public sealed class ChartControl : FrameworkElement
             var t = Txt($"{_points[i].Label}: {Num(_points[i].Value)}", 12, ThemeService.OnColor(Fill(i)));
             if (t.Width + 8 > rect.Width)
             {
-                dc.DrawRoundedRectangle(TryFindResource("Hh.Surface") as Brush ?? Brushes.White, null,
+                dc.DrawRoundedRectangle(TryFindResource("Hh.Surface") as Brush ?? ThemeService.Brush("#FFFFFF", System.Windows.Media.Colors.White), null,
                     new Rect(a.Left + (a.Width-t.Width)/2-3, rect.Top+(rect.Height-t.Height)/2, t.Width+6, t.Height),2,2);
                 t.SetForegroundBrush(TextBrush);
             }

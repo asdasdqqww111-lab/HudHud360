@@ -54,7 +54,7 @@ public sealed class ModelRegistry
         var heuristic = new ModelManifest
         {
             Id = "heuristic-builtin",
-            DisplayName = "محرك هدهد الهيوريסטי (مدمج)",
+            DisplayName = "محرك هدهد الهيوريستي (مدمج)",
             Path = null,
             Backend = "heuristic",
             Architecture = "Rule-based Arabic NL parser",

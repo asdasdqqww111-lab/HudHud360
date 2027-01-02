@@ -43,6 +43,27 @@
     <SolidColorBrush x:Key="Hh.Warning" Color="#FFC14D"/>
     <SolidColorBrush x:Key="Hh.Info" Color="#6CB4FF"/>
     <SolidColorBrush x:Key="Hh.DropPreview" Color="#55F5A623"/>
+    <SolidColorBrush x:Key="Hh.ScrollTrack" Color="#20242B"/>
+    <SolidColorBrush x:Key="Hh.ScrollThumb" Color="#767B83"/>
+    <SolidColorBrush x:Key="Hh.ScrollHover" Color="#8E939C"/>
+    <SolidColorBrush x:Key="Hud.Txt.BgCanvas" Color="#0C0E12"/>
+    <SolidColorBrush x:Key="Hud.Txt.BgSurface" Color="#16181D"/>
+    <SolidColorBrush x:Key="Hud.Txt.BgElevated" Color="#20242B"/>
+    <SolidColorBrush x:Key="Hud.Txt.BorderSubtle" Color="#454A55"/>
+    <SolidColorBrush x:Key="Hud.Txt.TextPrimary" Color="#F5F5F5"/>
+    <SolidColorBrush x:Key="Hud.Txt.TextSecondary" Color="#A7A9AD"/>
+    <SolidColorBrush x:Key="Hud.Txt.TextMuted" Color="#B0B3B8"/>
+    <SolidColorBrush x:Key="Hud.Txt.BrandPrimary" Color="#F5A623"/>
+    <SolidColorBrush x:Key="Hud.Txt.BrandHover" Color="#FFB83D"/>
+    <SolidColorBrush x:Key="Hud.Txt.OnBrandText" Color="#0C0E12"/>
+    <SolidColorBrush x:Key="Hud.Txt.BrandText" Color="#F5A623"/>
+    <SolidColorBrush x:Key="Hud.Txt.Success" Color="#4CC38A"/>
+    <SolidColorBrush x:Key="Hud.Txt.Warning" Color="#FFC14D"/>
+    <SolidColorBrush x:Key="Hud.Txt.Danger" Color="#FF6B6B"/>
+    <SolidColorBrush x:Key="Hud.Txt.Info" Color="#6CB4FF"/>
+    <SolidColorBrush x:Key="Hud.Txt.ScrollTrack" Color="#20242B"/>
+    <SolidColorBrush x:Key="Hud.Txt.ScrollThumb" Color="#767B83"/>
+    <SolidColorBrush x:Key="Hud.Txt.ScrollHover" Color="#8E939C"/>
     <Color x:Key="Hh.ShadowColor">#66000000</Color>
     <FontFamily x:Key="Hh.Font">./Symbols/#HudHud Symbols, Segoe UI, Noto Sans Arabic, Tahoma, Arial</FontFamily>
     <CornerRadius x:Key="Hh.Radius">8</CornerRadius>
@@ -292,6 +313,47 @@
             </Trigger>
         </Style.Triggers>
     </Style>
+    <!-- Semantic button family (single DesignTokens button layer: Primary/Secondary/Ghost/Danger(+Ghost)). The
+         Hh.* aliases above remain the implementation; these keys are the public contract for new and migrated UI. -->
+    <Style x:Key="Hud.Btn.Primary" TargetType="Button" BasedOn="{StaticResource Hh.PrimaryButton}"/>
+    <Style x:Key="Hud.Btn.Secondary" TargetType="Button" BasedOn="{StaticResource Hh.SecondaryButton}"/>
+    <Style x:Key="Hud.Btn.Ghost" TargetType="Button" BasedOn="{StaticResource Hh.GhostButton}"/>
+    <Style x:Key="Hud.Btn.Danger" TargetType="Button" BasedOn="{StaticResource Hh.DangerButton}"/>
+    <Style x:Key="Hud.Btn.DangerGhost" TargetType="Button" BasedOn="{StaticResource Hh.GhostButton}">
+        <Setter Property="Foreground" Value="{DynamicResource Hud.Txt.Danger}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Hh.Hover}"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Foreground" Value="{DynamicResource Hh.DisabledText}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <!-- Toggle chip: pill check-button used for mode toggles (AI "تصميم نظام", filters...). Selected = brand fill. -->
+    <Style x:Key="Hh.ToggleChip" TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
+        <Setter Property="Background" Value="{DynamicResource Hh.Surface2}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Hh.InputBorder}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Hh.Text}"/>
+        <Setter Property="Padding" Value="12,5"/>
+        <Setter Property="MinHeight" Value="30"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Hh.Hover}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Hud.Txt.BrandPrimary}"/>
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Hud.Txt.BrandPrimary}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Hud.Txt.BrandPrimary}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Hud.Txt.OnBrandText}"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Background" Value="{DynamicResource Hh.DisabledBg}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Hh.DisabledText}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Hh.Border}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
     <!-- small square buttons of panel title bars (move/minimise/maximise/pin/hide/close...) -->
     <Style x:Key="Hh.IconButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Width" Value="Auto"/>
@@ -531,6 +593,7 @@
 
     <!-- ===================================================================== check / radio -->
     <Style TargetType="CheckBox">
+        <Setter Property="HorizontalAlignment" Value="Left"/>
         <Setter Property="MinHeight" Value="{DynamicResource Hh.CompactMin}"/>
         <Setter Property="Foreground" Value="{DynamicResource Hh.Text}"/>
         <Setter Property="Margin" Value="2,4"/>
@@ -617,6 +680,7 @@
         </Setter>
     </Style>
     <Style TargetType="RadioButton">
+        <Setter Property="HorizontalAlignment" Value="Left"/>
         <Setter Property="MinHeight" Value="{DynamicResource Hh.CompactMin}"/>
         <Setter Property="Foreground" Value="{DynamicResource Hh.Text}"/>
         <Setter Property="Margin" Value="2,4"/>
@@ -1637,13 +1701,13 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border x:Name="t" Background="{DynamicResource Hh.InputBorder}" CornerRadius="4" Margin="2"/>
+                    <Border x:Name="t" Background="{DynamicResource Hud.Txt.ScrollThumb}" CornerRadius="4" Margin="1.5,2"/>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="t" Property="Background" Value="{DynamicResource Hh.Muted}"/>
+                            <Setter TargetName="t" Property="Background" Value="{DynamicResource Hud.Txt.ScrollHover}"/><Setter TargetName="t" Property="Margin" Value="0.5,2"/>
                         </Trigger>
                         <Trigger Property="IsDragging" Value="True">
-                            <Setter TargetName="t" Property="Background" Value="{DynamicResource Hh.Primary}"/>
+                            <Setter TargetName="t" Property="Background" Value="{DynamicResource Hud.Txt.BrandPrimary}"/><Setter TargetName="t" Property="Margin" Value="0.5,2"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -1651,7 +1715,7 @@
         </Setter>
     </Style>
     <ControlTemplate x:Key="Hh.VScrollBar" TargetType="ScrollBar">
-        <Border Background="{TemplateBinding Background}" Width="14">
+        <Border Background="{DynamicResource Hud.Txt.ScrollTrack}" Width="8">
             <Track x:Name="PART_Track" IsDirectionReversed="True">
                 <Track.DecreaseRepeatButton>
                     <RepeatButton Style="{StaticResource Hh.ScrollPage}" Command="ScrollBar.PageUpCommand"/>
@@ -1666,7 +1730,7 @@
         </Border>
     </ControlTemplate>
     <ControlTemplate x:Key="Hh.HScrollBar" TargetType="ScrollBar">
-        <Border Background="{TemplateBinding Background}" Height="14">
+        <Border Background="{DynamicResource Hud.Txt.ScrollTrack}" Height="8">
             <Track x:Name="PART_Track" IsDirectionReversed="False">
                 <Track.DecreaseRepeatButton>
                     <RepeatButton Style="{StaticResource Hh.ScrollPage}" Command="ScrollBar.PageLeftCommand"/>
@@ -1683,15 +1747,15 @@
     <Style TargetType="ScrollBar">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Template" Value="{StaticResource Hh.VScrollBar}"/>
-        <Setter Property="Width" Value="14"/>
-        <Setter Property="MinWidth" Value="14"/>
+        <Setter Property="Width" Value="8"/>
+        <Setter Property="MinWidth" Value="8"/>
         <Style.Triggers>
             <Trigger Property="Orientation" Value="Horizontal">
                 <Setter Property="Template" Value="{StaticResource Hh.HScrollBar}"/>
                 <Setter Property="Width" Value="Auto"/>
                 <Setter Property="MinWidth" Value="0"/>
-                <Setter Property="Height" Value="14"/>
-                <Setter Property="MinHeight" Value="14"/>
+                <Setter Property="Height" Value="8"/>
+                <Setter Property="MinHeight" Value="8"/>
             </Trigger>
         </Style.Triggers>
     </Style>

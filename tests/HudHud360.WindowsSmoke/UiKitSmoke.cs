@@ -28,13 +28,14 @@ internal static class UiKitSmoke
         [
             "Hh.SecondaryButton", "Hh.TextButton", "Hh.SuccessButton", "Hh.WarningButton", "Hh.ToolbarButton",
             "Hh.DropdownButton", "Hh.SplitButton", "Hh.FabButton", "Hh.SegmentButton",
+            "Hud.Btn.Primary", "Hud.Btn.Secondary", "Hud.Btn.Ghost", "Hud.Btn.Danger", "Hud.Btn.DangerGhost", "Hh.ToggleChip",
             "Hh.CardElevated", "Hh.CardAccent", "Hh.CardHover", "Hh.StatCard", "Hh.Chip", "Hh.Badge", "Hh.SliderThumb"
         ];
         foreach (var key in styleKeys)
             Require(Application.Current.TryFindResource(key) is Style, $"UI Kit style '{key}' is missing.");
 
         // --- icons --------------------------------------------------------
-        Require(UiKit.IconNames.Length == 47, $"Expected 47 Tabler icons, found {UiKit.IconNames.Length}.");
+        Require(UiKit.IconNames.Length == 54, $"Expected 54 Tabler icons, found {UiKit.IconNames.Length}.");
         foreach (var name in UiKit.IconNames)
         {
             var icon = UiKit.Icon(name, 20);
@@ -44,7 +45,7 @@ internal static class UiKitSmoke
         // --- buttons ------------------------------------------------------
         var clicked = 0;
         var primary = UiKit.CreateButton("أساسي", UiButtonVariant.Primary, () => clicked++, icon: "check");
-        Require(ReferenceEquals(primary.Style, Application.Current.FindResource("Hh.PrimaryButton")), "Primary variant style mismatch.");
+        Require(ReferenceEquals(primary.Style, Application.Current.FindResource("Hud.Btn.Primary")), "Primary variant style mismatch.");
         var fab = UiKit.CreateButton("+", UiButtonVariant.Fab, () => clicked++);
         Pump();
         Require(fab.Width == 48 && fab.Height == 48, "FAB must be 48x48 from its style.");

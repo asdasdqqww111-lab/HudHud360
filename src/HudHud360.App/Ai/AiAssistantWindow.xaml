@@ -49,13 +49,15 @@
             <DockPanel>
                 <Image Source="{DynamicResource Hh.BrandMark}" Width="64" Height="40" FlowDirection="LeftToRight" Margin="0,0,10,0" Stretch="Uniform"
                        RenderOptions.BitmapScalingMode="HighQuality" SnapsToDevicePixels="True"/>
-                <Button DockPanel.Dock="Right" Content="مسح" Click="Clear_Click" Style="{StaticResource Hh.GhostButton}"
-                        VerticalAlignment="Center" AutomationProperties.Name="مسح المحادثة" ToolTip="مسح المحادثة"/>
+                <Button DockPanel.Dock="Right" Click="Clear_Click" Style="{StaticResource Hud.Btn.DangerGhost}"
+                        MinWidth="32" MinHeight="32" Padding="6" VerticalAlignment="Center" AutomationProperties.Name="مسح المحادثة" ToolTip="مسح المحادثة">
+                    <Path Data="{DynamicResource Hh.Icon.trash}" Width="18" Height="18" Stretch="Uniform" Fill="Transparent" Stroke="{DynamicResource Hud.Txt.Danger}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeLineJoin="Round"/>
+                </Button>
                 <StackPanel>
                     <TextBlock Text="ذكاء هدهد ٣٦٠" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Hh.PrimaryText}"/>
                     <TextBlock Text="{Binding ModelName}" ToolTip="{Binding ModelName}" TextWrapping="Wrap" FontSize="{DynamicResource Hh.SmallSize}"/>
                     <WrapPanel>
-                        <TextBlock Text="محلي • بلا تتبّع" Style="{StaticResource Meta}"/>
+                        <TextBlock Text="محلي | بلا تتبّع" Style="{StaticResource Meta}"/>
                         <TextBlock Text="{Binding ToolCount, StringFormat='الأدوات: {0}'}" Style="{StaticResource Meta}"/>
                         <TextBlock Text="{Binding KnowledgeCount, StringFormat='مصادر المعرفة: {0}'}" Style="{StaticResource Meta}"/>
                     </WrapPanel>
@@ -85,18 +87,38 @@
                 <ProgressBar Height="3" Margin="3,0,3,5" IsIndeterminate="{Binding Busy}" Foreground="{DynamicResource Hh.Primary}"
                              Background="{DynamicResource Hh.Surface2}" AutomationProperties.Name="جارٍ تنفيذ الطلب"
                              Visibility="{Binding Busy, Converter={x:Static local:AiConverters.BoolVis}}"/>
-                <TextBlock Text="{Binding Status}" Style="{StaticResource Hh.MutedText}" FontSize="13" Margin="4,0,4,5"
-                           AutomationProperties.LiveSetting="Polite"/>
+                <DockPanel Margin="4,0,4,5">
+                    <Ellipse DockPanel.Dock="Right" Width="9" Height="9" Margin="0,3,0,0" VerticalAlignment="Center" ToolTip="حالة المحرك">
+                        <Ellipse.Fill>
+                            <DynamicResourceExtension ResourceKey="Hud.Txt.Success"/>
+                        </Ellipse.Fill>
+                    </Ellipse>
+                    <TextBlock Text="{Binding Status}" Style="{StaticResource Hh.MutedText}" FontSize="13"
+                               AutomationProperties.LiveSetting="Polite"/>
+                </DockPanel>
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="إرسال" Click="Send_Click" Style="{StaticResource Hh.PrimaryButton}"
-                            IsDefault="True" MinWidth="80" VerticalAlignment="Bottom" ToolTip="إرسال الرسالة (Enter)"
-                            IsEnabled="{Binding Busy, Converter={x:Static local:AiConverters.InverseBool}}"/>
-                    <TextBox x:Name="InputBox" Text="{Binding Input, UpdateSourceTrigger=PropertyChanged}" Padding="10,7"
+                    <Button DockPanel.Dock="Right" Click="Send_Click" Style="{StaticResource Hud.Btn.Primary}"
+                            IsDefault="True" MinWidth="88" VerticalAlignment="Bottom" ToolTip="إرسال الرسالة (Enter)"
+                            AutomationProperties.Name="إرسال الرسالة"
+                            IsEnabled="{Binding Busy, Converter={x:Static local:AiConverters.InverseBool}}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{DynamicResource Hh.Icon.send-alt}" Width="16" Height="16" Stretch="Uniform" Fill="Transparent" Stroke="{DynamicResource Hud.Txt.OnBrandText}" StrokeThickness="2" StrokeLineCap="Round" StrokeLineJoin="Round"/>
+                            <TextBlock Text="إرسال" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <TextBox x:Name="InputBox" Text="{Binding Input, UpdateSourceTrigger=PropertyChanged}" Padding="12,10"
                              AcceptsReturn="False" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MinHeight="38" MaxHeight="82"
                              infra:Hint.Text="اكتب سؤالك أو صف النظام المطلوب…" AutomationProperties.Name="رسالتك إلى ذكاء هدهد ٣٦٠"/>
                 </DockPanel>
+                <WrapPanel Margin="0,2,0,4" x:Name="Suggestions">
+                    <Button Content="أنشئ نظام مخزون بمخازن وتصنيفات وفواتير" Click="Suggest_Click" Style="{StaticResource Hud.Btn.Secondary}" Padding="10,4" Margin="0,0,6,4" ToolTip="املأ خانة الرسالة بهذا الاقتراح"/>
+                    <Button Content="اشرح صلاحيات المستخدمين" Click="Suggest_Click" Style="{StaticResource Hud.Btn.Secondary}" Padding="10,4" Margin="0,0,6,4" ToolTip="املأ خانة الرسالة بهذا الاقتراح"/>
+                    <Button Content="كيف أُضيف علاقة بين جدولين؟" Click="Suggest_Click" Style="{StaticResource Hud.Btn.Secondary}" Padding="10,4" Margin="0,0,6,4" ToolTip="املأ خانة الرسالة بهذا الاقتراح"/>
+                    <Button Content="لخّص نشاط النظام اليوم" Click="Suggest_Click" Style="{StaticResource Hud.Btn.Secondary}" Padding="10,4" Margin="0,0,6,4" ToolTip="املأ خانة الرسالة بهذا الاقتراح"/>
+                </WrapPanel>
                 <DockPanel Margin="0,3,0,0">
-                    <Button Content="تصميم نظام" Click="GenerateSystem_Click" Style="{StaticResource Hh.GhostButton}" Padding="8,4"
+                    <ToggleButton Content="تصميم نظام" Click="GenerateSystem_Click" Style="{StaticResource Hh.ToggleChip}" Padding="12,5" Margin="0,0,8,0"
+                            ToolTip="وضع مقترح تصميم نظام كامل من وصفك قبل التنفيذ" AutomationProperties.Name="وضع تصميم نظام"
                             IsEnabled="{Binding Busy, Converter={x:Static local:AiConverters.InverseBool}}"/>
                     <TextBlock Text="اكتب وصف النظام لعرض مقترح قبل التنفيذ." VerticalAlignment="Center" Style="{StaticResource Meta}"/>
                 </DockPanel>

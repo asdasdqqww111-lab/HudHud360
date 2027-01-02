@@ -24,6 +24,7 @@ public sealed partial class ScreenDesigner : IStudioSection
     private readonly Grid _stage = new();
     private readonly ScaleTransform _zoom = new(1, 1);
     private readonly TextBlock _info = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0), FontSize = 12 };
+    private ScrollViewer? _scroller;
     private readonly HashSet<string> _sel = [];
     private readonly Dictionary<string, FrameworkElement> _visuals = [];
     private string? _screenId;
@@ -76,15 +77,18 @@ public sealed partial class ScreenDesigner : IStudioSection
         left.Children.Add(screensPanel); left.Children.Add(leftTabs);
 
         // ---- center: canvas toolbar + stage
-        var tb = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
-        void T(string text, Action a, string tip) { var b = Ui.Btn(text, a, tooltip: tip); b.Margin = new Thickness(0, 0, 3, 3); b.Padding = new Thickness(8, 2, 8, 2); tb.Children.Add(b); }
+        var tb = new StackPanel { Margin = new Thickness(0, 0, 0, 6) };
+        var _row1 = new WrapPanel();
+        var _row2 = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
+        tb.Children.Add(_row1); tb.Children.Add(_row2);
+        void T(string text, Action a, string tip) { var b = Ui.Btn(text, a, tooltip: tip); b.Margin = new Thickness(0, 0, 3, 3); b.Padding = new Thickness(8, 2, 8, 2); _row2.Children.Add(b); }
         var snap = new CheckBox { Content = "محاذاة للشبكة", IsChecked = true, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 8, 0) };
         snap.Click += (_, _) => { _snap = snap.IsChecked == true; RenderAll(); };
         var gridSize = new ComboBox { ItemsSource = new[] { 4, 8, 10, 16, 20 }, SelectedItem = 8, Width = 56, ToolTip = "حجم الشبكة" };
         gridSize.SelectionChanged += (_, _) => { _grid = (int)gridSize.SelectedItem; RenderAll(); };
         var smart = new CheckBox { Content = "محاذاة ذكية", IsChecked = true, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 8, 0) };
         smart.Click += (_, _) => { _smart = smart.IsChecked == true; RenderAll(); };
-        tb.Children.Add(snap); tb.Children.Add(gridSize); tb.Children.Add(smart);
+        _row1.Children.Add(snap); _row1.Children.Add(gridSize); _row1.Children.Add(smart);
         T("⇤", () => Align("right"), "محاذاة لبداية السطر (يمين)"); T("⇥", () => Align("left"), "محاذاة لنهاية السطر (يسار)");
         T("⤒", () => Align("top"), "محاذاة للأعلى"); T("⤓", () => Align("bottom"), "محاذاة للأسفل");
         T("↔", () => Align("hcenter"), "توسيط أفقي"); T("↕", () => Align("vcenter"), "توسيط عمودي");
@@ -93,13 +97,13 @@ public sealed partial class ScreenDesigner : IStudioSection
         T("⬆ للأمام", BringFront, "إحضار للأمام"); T("⬇ للخلف", SendBack, "إرسال للخلف");
         T("▣ تجميع", Group, "تجميع العناصر المحددة (Ctrl+G)"); T("▢ فك", Ungroup, "فك التجميع");
         T("⧉", Duplicate, "تكرار (Ctrl+D)"); T("✂ قص", Cut, "قص (Ctrl+X)"); T("📋", Copy, "نسخ (Ctrl+C)"); T("📥", Paste, "لصق (Ctrl+V)"); T("🗑", DeleteSelected, "حذف (Delete)");
-        T("−", () => Zoom(-0.1), "تصغير"); T("100%", () => Zoom(0), "الحجم الطبيعي"); T("＋", () => Zoom(0.1), "تكبير");
+        T("−", () => Zoom(-0.1), "تصغير"); T(HudHudFormatService.Zoom(1), () => Zoom(0), "الحجم الطبيعي"); T("＋", () => Zoom(0.1), "تكبير"); T("ملاءمة العرض", FitToView, "ملاءمة الشاشة كاملة داخل مساحة العرض");
         T("الأشكال",()=>{leftTabs.SelectedIndex=0;_showGroup("الأشكال");},"معرض الأشكال المتجهية");
         T("مكتبة البطاقات",InsertCard,"إنشاء بطاقة بعناصر قابلة للتحرير ومصدر بيانات فعلي");
         T("نسخ النمط",CopyStyle,"نسخ التنسيق دون القيم والارتباطات"); T("لصق النمط",PasteStyle,"تطبيق النمط على التحديد غير المقفل");
         T("▶ معاينة", Preview, "معاينة الشاشة كما ستظهر في التشغيل");
         T("⌨ اختصارات", ShowShortcuts, "عرض اختصارات لوحة المفاتيح");
-        tb.Children.Add(_info);
+        _row2.Children.Add(_info);
 
         _stage.Children.Add(_surface);
         _stage.Children.Add(_overlay);
@@ -109,6 +113,7 @@ public sealed partial class ScreenDesigner : IStudioSection
         var stageBorder = new Border { Child = _stage, BorderThickness = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 12, ShadowDepth = 1, Opacity = 0.25 } };
         stageBorder.SetResourceReference(Border.BorderBrushProperty, "Hh.Border");
         var scroller = new ScrollViewer { Content = stageBorder, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        _scroller = scroller;
         scroller.SetResourceReference(Control.BackgroundProperty, "Hh.Surface2");
         scroller.PreviewMouseWheel += (_, e) => { if (Keyboard.Modifiers == ModifierKeys.Control) { Zoom(e.Delta > 0 ? 0.1 : -0.1); e.Handled = true; } };
         var center = new DockPanel();
@@ -518,7 +523,19 @@ public sealed partial class ScreenDesigner : IStudioSection
     {
         var z = delta == 0 ? 1 : Math.Clamp(_zoom.ScaleX + delta, 0.3, 2.5);
         _zoom.ScaleX = _zoom.ScaleY = z;
-        _info.Text = $"تكبير {z:P0}";
+        _info.Text = $"تكبير {HudHudFormatService.Zoom(z)}";
+    }
+
+    /// <summary>Fits the whole screen design into the visible canvas area (Fit-to-View).</summary>
+    private void FitToView()
+    {
+        if (Screen is not { } sc) return;
+        var viewport = _scroller?.ViewportWidth ?? 0;
+        var vheight = _scroller?.ViewportHeight ?? 0;
+        if (viewport <= 0 || vheight <= 0) { _zoom.ScaleX = _zoom.ScaleY = 1; return; }
+        var fit = Math.Min((viewport - 48) / Math.Max(sc.Width, 1), (vheight - 48) / Math.Max(sc.Height, 1));
+        _zoom.ScaleX = _zoom.ScaleY = Math.Clamp(fit, 0.1, 2.5);
+        _info.Text = $"ملاءمة العرض {HudHudFormatService.Zoom(_zoom.ScaleX)}";
     }
 
     private void Preview()

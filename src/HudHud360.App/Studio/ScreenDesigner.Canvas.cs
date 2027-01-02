@@ -16,6 +16,9 @@ public sealed partial class ScreenDesigner
     private (Point Start, string Snapshot, Dictionary<string, Point> Origins, bool Moved)? _drag;
 
     // ================================================================== render
+    /// <summary>Arabic KPI aggregate label (Count -> العدد, Sum -> المجموع...) — never the raw enum name.</summary>
+    private static string AggregateArabic(string? agg) => agg switch { "Count" => "العدد", "Sum" => "المجموع", "Average" => "المتوسط", "Min" => "الأدنى", "Max" => "الأعلى", "CountDistinct" => "عدد مميز", _ => "العدد" };
+
     private void RenderAll()
     {
         _surface.Children.Clear(); _overlay.Children.Clear(); _visuals.Clear();
@@ -40,7 +43,7 @@ public sealed partial class ScreenDesigner
         else { level.Width = s.Width; level.Height = s.Height; _surface.Children.Add(level); }
         BuildLayers();
         _surface.Dispatcher.BeginInvoke(UpdateSelection, System.Windows.Threading.DispatcherPriority.Loaded);
-        _info.Text = $"{s}  •  {s.Width:0}×{s.Height:0}  •  {s.AllComponents().Count()} عنصر  •  تخطيط: {LayoutName(s.Layout)}";
+        _info.Text = HudHudFormatService.JoinCounts($"{s}", $"{HudHudFormatService.Dimension(s.Width, s.Height)}", $"{HudHudFormatService.Count(s.AllComponents().Count())} عنصر", $"تخطيط: {LayoutName(s.Layout)}");
     }
 
     private readonly Dictionary<double, DrawingBrush> _grids = [];
@@ -186,7 +189,7 @@ public sealed partial class ScreenDesigner
                 example.SetData([new("أ",4),new("ب",7),new("ج",3),new("د",5)]);
                 content=example;break;
             case ComponentType.Kpi:
-                content = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { Txt(c.Text ?? "مؤشر", 12), Txt($"{c.Prop(PropKeys.Icon) ?? "🔢"} 0", 24, true), Txt($"{c.Prop(PropKeys.Aggregate) ?? "Count"} • {tableName}", 10.5) } };
+                content = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { Txt(c.Text ?? "مؤشر", 12), Txt($"{c.Prop(PropKeys.Icon) ?? "🔢"} 0", 24, true), Txt($"{AggregateArabic(c.Prop(PropKeys.Aggregate))} | {tableName}", 12) } };
                 break;
             case ComponentType.Image:
                 var src = c.Prop(PropKeys.ImagePath) is { } ip ? Ui.LoadFile(System.IO.Path.IsPathRooted(ip) ? ip : System.IO.Path.Combine(_w.S.Sys.Context.Paths.Root, ip)) : null;

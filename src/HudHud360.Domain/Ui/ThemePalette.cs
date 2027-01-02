@@ -91,7 +91,7 @@ public static class Contrast
 public sealed class ThemePalette
 {
     public Rgb Bg, Surface, Surface2, Input, Focus, Hover, Text, Muted, Border, InputBorder, Primary, PrimaryText, OnPrimary, Accent,
-        SelectionBg, SelectionText, DisabledBg, DisabledText, Danger, Success, Warning, Info, Shadow;
+        SelectionBg, SelectionText, DisabledBg, DisabledText, Danger, Success, Warning, Info, Shadow, ScrollTrack, ScrollThumb, ScrollHover;
     public Rgb OnAccent;
     public bool IsDark;
     /// <summary>Colours that were changed to reach the contrast minimums (empty for the built-in themes).</summary>
@@ -186,6 +186,10 @@ public sealed class ThemePalette
         p.Warning = p.Fix("لون التحذير", dark ? new Rgb(0xFF, 0xC1, 0x4D) : new Rgb(0x8A, 0x5A, 0x00), Contrast.Text, textBgs);
         p.Info = p.Fix("لون المعلومة", dark ? new Rgb(0x6C, 0xB4, 0xFF) : new Rgb(0x1B, 0x5F, 0xA8), Contrast.Text, textBgs);
         p.Shadow = Rgb.Black;
+        // Scrollbar tokens: track sits just off the surface; thumb must stay findable (3:1 vs adjacent surfaces).
+        p.ScrollTrack = p.Polar("مسار التمرير", p.Surface2, darkPolarity);
+        p.ScrollThumb = p.Fix("مقبض التمرير", p.Surface2.Mix(p.Text, dark ? 0.38 : 0.40), Contrast.Large, p.Surface, p.Bg, p.ScrollTrack);
+        p.ScrollHover = p.Fix("مقبض التمرير عند المرور", p.ScrollThumb.Mix(p.Text, 0.18), Contrast.Large, p.Surface, p.Bg, p.ScrollTrack);
         return p;
     }
 
@@ -246,5 +250,13 @@ public sealed class ThemePalette
         ["Hh.SelectionText"] = SelectionText, ["Hh.DisabledBg"] = DisabledBg, ["Hh.DisabledText"] = DisabledText, ["Hh.Danger"] = Danger,
         ["Hh.OnAccent"] = OnAccent,
         ["Hh.Success"] = Success, ["Hh.Warning"] = Warning, ["Hh.Info"] = Info,
+        ["Hh.ScrollTrack"] = ScrollTrack, ["Hh.ScrollThumb"] = ScrollThumb, ["Hh.ScrollHover"] = ScrollHover,
+        // Semantic design-token aliases (one DesignTokens layer resolved through DynamicResource).
+        ["Hud.Txt.BgCanvas"] = Bg, ["Hud.Txt.BgSurface"] = Surface, ["Hud.Txt.BgElevated"] = Surface2,
+        ["Hud.Txt.BorderSubtle"] = Border, ["Hud.Txt.TextPrimary"] = Text, ["Hud.Txt.TextSecondary"] = Muted,
+        ["Hud.Txt.TextMuted"] = DisabledText, ["Hud.Txt.BrandPrimary"] = Primary, ["Hud.Txt.BrandHover"] = Accent,
+        ["Hud.Txt.OnBrandText"] = OnPrimary, ["Hud.Txt.BrandText"] = PrimaryText,
+        ["Hud.Txt.Success"] = Success, ["Hud.Txt.Warning"] = Warning, ["Hud.Txt.Danger"] = Danger, ["Hud.Txt.Info"] = Info,
+        ["Hud.Txt.ScrollTrack"] = ScrollTrack, ["Hud.Txt.ScrollThumb"] = ScrollThumb, ["Hud.Txt.ScrollHover"] = ScrollHover,
     };
 }

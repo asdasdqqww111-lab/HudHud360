@@ -68,7 +68,9 @@ public static class UiKit
         "shield", "clock", "palette", "menu-2", "x", "check", "plus", "trash", "pencil", "copy", "download",
         "upload", "search", "bell", "star", "folder", "table", "list", "eye", "lock", "logout", "refresh",
         "chevron-down", "arrow-left", "arrow-right", "device-floppy", "printer", "filter", "forms", "layout-grid",
-        "arrow-up", "arrow-down", "minus", "dots-vertical", "external-link", "info-circle", "alert-triangle", "heart"
+        "arrow-up", "arrow-down", "minus", "dots-vertical", "external-link", "info-circle", "alert-triangle", "heart",
+        // Phase 3 command icons (windows/back/send/approve-engines/eye-off...)
+        "window", "back", "send", "send-alt", "wand", "eye-off", "activity"
     ];
 
     /// <summary>A stroke icon from the Tabler pack, tinted from the theme (pass a palette key to recolor).</summary>
@@ -97,10 +99,10 @@ public static class UiKit
 
     public static string StyleKey(UiButtonVariant variant) => variant switch
     {
-        UiButtonVariant.Primary => "Hh.PrimaryButton",
-        UiButtonVariant.Secondary => "Hh.SecondaryButton",
-        UiButtonVariant.Ghost => "Hh.GhostButton",
-        UiButtonVariant.Danger => "Hh.DangerButton",
+        UiButtonVariant.Primary => "Hud.Btn.Primary",
+        UiButtonVariant.Secondary => "Hud.Btn.Secondary",
+        UiButtonVariant.Ghost => "Hud.Btn.Ghost",
+        UiButtonVariant.Danger => "Hud.Btn.Danger",
         UiButtonVariant.Success => "Hh.SuccessButton",
         UiButtonVariant.Warning => "Hh.WarningButton",
         UiButtonVariant.Text => "Hh.TextButton",

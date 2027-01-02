@@ -14,7 +14,7 @@ namespace HudHud360.App.Studio;
 public sealed partial class ComplexOperationsStudio : IStudioSection
 {
     public const string Id = "ComplexOperationsStudio";
-    public const string Caption = "استديو العمليات المعقدة | Complex Operations Studio";
+    public const string Caption = "استوديو العمليات المعقدة";
     public const string Glyph = "🔀";
     public string Title => Caption;
     public string Icon => Glyph;

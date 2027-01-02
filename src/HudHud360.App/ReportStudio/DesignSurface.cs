@@ -124,7 +124,7 @@ public sealed class DesignSurface : FrameworkElement
     protected override void OnRender(DrawingContext dc)
     {
         dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x5A, 0x5C, 0x60)), null, new Rect(RenderSize));
-        if (Page is not { } p) { Text(dc, "جارٍ رسم التصميم…", new Point(30, 30), 14, Brushes.White); return; }
+        if (Page is not { } p) { Text(dc, "جارٍ رسم التصميم…", new Point(30, 30), 14, TryFindResource("Hh.Text") as Brush ?? Brushes.Gray); return; }
         var pageRect = new Rect(Ruler, Ruler, p.WidthPt * K, p.HeightPt * K);
         DrawRulers(dc, p);
         dc.PushTransform(new TranslateTransform(Ruler, Ruler));

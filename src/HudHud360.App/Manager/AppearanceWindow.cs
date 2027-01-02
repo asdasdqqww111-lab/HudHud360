@@ -36,7 +36,7 @@ public sealed class AppearanceWindow : HhWindow
     private readonly ListBox _sections = new();
     private readonly ContentControl _host = new();
     private readonly ColumnDefinition _sidebarColumn = new() { Width = new GridLength(244) };
-    private readonly ColumnDefinition _previewColumn = new() { Width = new GridLength(340) };
+    private readonly ColumnDefinition _previewColumn = new() { Width = new GridLength(340) }; // live preview scales a 640x520 design box into this column (never clipped)
     private readonly Grid _previewGrid = new();
     private readonly ContentControl _previewHost = new();
     private readonly TextBlock _status = new() { Margin = new Thickness(8, 2, 8, 2) };
@@ -177,15 +177,25 @@ public sealed class AppearanceWindow : HhWindow
         _undoButton = Add("↶ تراجع", Undo, null, "التراجع عن آخر تعديل (Ctrl+Z)");
         _redoButton = Add("↷ إعادة", Redo, null, "إعادة التعديل الذي تم التراجع عنه (Ctrl+Y)");
         bar.Children.Add(Sep());
-        // themes & files
-        Add("💾 حفظ كسمة", SaveAsTheme, null, "حفظ التخصيص الحالي كسمة مخصصة مستقلة");
-        Add("📤 تصدير", ExportCurrent, null, "تصدير إعدادات المظهر إلى ملف");
-        Add("📥 استيراد", ImportIntoDraft, null, "استيراد إعدادات مظهر من ملف متوافق");
-        bar.Children.Add(Sep());
-        // reset & leave
-        Add("⟲ استعادة الافتراضيات", ResetDraft, null, "إعادة التخصيص الحالي إلى قيم المنصة الأصلية (دون حفظ)");
-        Add("✖ إلغاء التغييرات", CancelAndClose, "Hh.DangerButton", "إلغاء التغييرات غير المحفوظة وإغلاق الشاشة");
-        Add("← رجوع إلى الإعدادات", CancelAndClose, null, "العودة إلى شاشة الإعدادات");
+        // Overflow: secondary actions live under one "المزيد" menu so the toolbar never wraps chaotically.
+        var moreItems = new List<(string Text, Action Click, string Tip)>();
+        void More(string text, Action click, string tip) => moreItems.Add((text, click, tip));
+        More("حفظ كسمة", SaveAsTheme, "حفظ التخصيص الحالي كسمة مخصصة مستقلة");
+        More("تصدير", ExportCurrent, "تصدير إعدادات المظهر إلى ملف");
+        More("استيراد", ImportIntoDraft, "استيراد إعدادات مظهر من ملف متوافق");
+        More("استعادة الافتراضيات", ResetDraft, "إعادة التخصيص الحالي إلى قيم المنصة الأصلية (دون حفظ)");
+        More("رجوع إلى الإعدادات", CancelAndClose, "العودة إلى شاشة الإعدادات");
+        var moreMenu = new ContextMenu();
+        foreach (var (text, click, tip) in moreItems)
+        {
+            var mi = new MenuItem { Header = text, ToolTip = tip };
+            mi.Click += (_, _) => click();
+            moreMenu.Items.Add(mi);
+        }
+        var moreBtn = new Button { Content = "المزيد ▾", ToolTip = "إجراءات إضافية" };
+        moreBtn.Click += (_, _) => { moreMenu.PlacementTarget = moreBtn; moreMenu.Placement = PlacementMode.Bottom; moreMenu.IsOpen = true; };
+        bar.Children.Add(moreBtn);
+        Add("✖ إلغاء التغييرات", CancelAndClose, "Hud.Btn.Danger", "إلغاء التغييرات غير المحفوظة وإغلاق الشاشة");
 
         var dock = new DockPanel();
         DockPanel.SetDock(headRow, Dock.Top);
@@ -548,7 +558,10 @@ public sealed class AppearanceWindow : HhWindow
     private static TextBlock RowLabel(string label)
     {
         var t = Ui.Text(label + ":", 13, true);
-        t.MinWidth = 170;
+        // Shared column for every colour row (spec: all colour-row labels share one size, MinWidth 230).
+        Grid.SetColumn(t, 0);
+        t.Width = 230;
+        t.MinWidth = 230;
         return t;
     }
 
@@ -1370,6 +1383,9 @@ public sealed class AppearanceWindow : HhWindow
                 Margin = new Thickness(8),
                 Child = root
             };
+            // Fixed 640x520 design box scaled by the zoom factor — the ScrollViewer around it grows instead
+            // of clipping text when the preview rectangle is smaller than the content.
+            outer.Width = 640; outer.Height = 520;
             if (Math.Abs(_previewZoom - 1) > 0.001)
                 outer.LayoutTransform = new ScaleTransform(_previewZoom, _previewZoom);
             _previewHost.Content = outer;

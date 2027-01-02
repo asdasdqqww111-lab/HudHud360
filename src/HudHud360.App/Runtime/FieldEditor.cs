@@ -125,7 +125,7 @@ public sealed class FieldEditor
             }
             case FieldType.Date:
             {
-                var dp = new DatePicker { SelectedDateFormat = DatePickerFormat.Short };
+                var dp = new DatePicker { SelectedDateFormat = DatePickerFormat.Short, MaxWidth = 240, HorizontalAlignment = HorizontalAlignment.Left };
                 dp.SelectedDateChanged += (_, _) => Raise();
                 Element = dp; _get = () => dp.SelectedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 _set = v => dp.SelectedDate = Values.TryDate(v, out var d) ? d : null; _readOnly = r => dp.IsEnabled = !r;
@@ -133,7 +133,8 @@ public sealed class FieldEditor
             }
             case FieldType.DateTime:
             {
-                var dp = new DatePicker { Width = 150 }; var tm = new TextBox { Width = 70, FlowDirection = FlowDirection.LeftToRight, ToolTip = "الوقت HH:mm" };
+                var dp = new DatePicker { Width = 150, MaxWidth = 240, HorizontalAlignment = HorizontalAlignment.Left };
+                var tm = new TextBox { Width = 70, FlowDirection = FlowDirection.LeftToRight, ToolTip = "الوقت HH:mm" };
                 dp.SelectedDateChanged += (_, _) => Raise(); tm.TextChanged += (_, _) => Raise();
                 Element = new StackPanel { Orientation = Orientation.Horizontal, Children = { dp, tm } };
                 _get = () =>
@@ -302,8 +303,9 @@ public sealed class FieldEditor
     {
         var target = Field.Settings.RelationTableId is { } tid ? _s.Sys.Context.Design.Table(tid) : null;
         var combo = new ComboBox { IsEditable = false, MinWidth = 160 };
-        var pick = new Button { Content = "🔍", ToolTip = "بحث واختيار", Padding = new Thickness(8, 0, 8, 0) };
-        var open = new Button { Content = "↗", ToolTip = "فتح السجل المرتبط", Padding = new Thickness(8, 0, 8, 0) };
+        // LookupComboBox component (Phase 4): combo + fixed 32x32 search/open icon buttons.
+        var pick = new Button { ToolTip = "بحث واختيار", Width = 32, Height = 32, MinWidth = 32, MinHeight = 32, Padding = new Thickness(6), Content = UiKit.Icon("search", 16) };
+        var open = new Button { ToolTip = "فتح السجل المرتبط", Width = 32, Height = 32, MinWidth = 32, MinHeight = 32, Padding = new Thickness(6), Content = UiKit.Icon("external-link", 16) };
         long? current = null;
         void Load()
         {

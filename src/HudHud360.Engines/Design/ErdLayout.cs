@@ -58,4 +58,30 @@ public static class ErdLayout
             return ((from.X + from.Width/2, from.Y + (dy > 0 ? from.Height : 0)), (to.X + to.Width/2, to.Y + (dy > 0 ? 0 : to.Height)));
         return ((from.X + (dx > 0 ? from.Width : 0), from.Y + from.Height / 2), (to.X + (dx > 0 ? 0 : to.Width), to.Y + to.Height / 2));
     }
+
+    /// <summary>
+    /// The orthogonal (elbow) route for a relation edge: exit the from-card, run horizontally to a mid
+    /// channel halfway to the target, then turn once vertically/horizontally into the target card.
+    /// Self-relations loop out of the card's right edge and back into the same card — always readable.
+    /// </summary>
+    public static List<(double X, double Y)> Route(RelationDef rel, IReadOnlyDictionary<string, TablePosition> pos)
+    {
+        if (!pos.TryGetValue(rel.FromTableId, out var from) || !pos.TryGetValue(rel.ToTableId, out var to)) return [];
+        if (rel.FromTableId == rel.ToTableId)
+        {
+            var rx = from.X + from.Width + 26;
+            var ry = from.Y + from.Height / 2;
+            return [(from.X + from.Width, ry), (rx, ry), (rx, from.Y + from.Height * 0.75), (from.X + from.Width, from.Y + from.Height * 0.75)];
+        }
+        var exitRight = to.X >= from.X + from.Width;
+        var exitX = exitRight ? from.X + from.Width : from.X;
+        var exitY = from.Y + from.Height / 2;
+        var entryX = exitRight ? to.X : to.X + to.Width;
+        var entryY = to.Y + to.Height / 2;
+        var midX = (exitX + entryX) / 2;
+        var sameRow = Math.Abs(exitY - entryY) < 0.5;
+        return sameRow
+            ? [(exitX, exitY), (entryX, entryY)]
+            : [(exitX, exitY), (midX, exitY), (midX, entryY), (entryX, entryY)];
+    }
 }

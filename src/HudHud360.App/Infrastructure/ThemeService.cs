@@ -53,6 +53,8 @@ public sealed class ThemeService
         var p = ThemePalette.From(t);
         if (target is null) { Current = t; Palette = p; }
         foreach (var (key, c) in p.Named()) r[key] = B(c);
+        // Design-token layer refresh: the Hud.Txt.* brushes come from Named() above; notify window frames now too.
+        if (target is null) WindowChromeHelper.SyncAll();
         r["Hh.BrandFull"] = (p.IsDark ? FullDark : FullLight).Value;
         r["Hh.BrandMark"] = (p.IsDark ? MarkDark : MarkLight).Value;
         DesignMetrics.Apply(r, t);

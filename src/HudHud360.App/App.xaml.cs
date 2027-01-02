@@ -47,6 +47,7 @@ public partial class App : Application
                 "1" => true, "0" => false, _ => SystemParameters.HighContrast
             });
             ThemeService.RegisterPopupThemeInheritance();
+            WindowChromeHelper.Register();
             AppHost.Log("App").LogInformation("بدء تشغيل هدهد ٣٦٠ {Version} (محمول: {Portable}) في {Root}", typeof(App).Assembly.GetName().Version, AppHost.IsPortable, AppHost.Paths.Root);
         }
         catch (Exception ex)

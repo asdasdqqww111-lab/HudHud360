@@ -125,8 +125,19 @@ public sealed class IdleLockWindow : HhWindow
 
     private void TryUnlock()
     {
-        bool ok;
-        try { ok = _session.Sys.Users.VerifyPassword(_session.User, _password.Password); }
+        bool ok = false;
+        var pwd = _password.Password;
+        try
+        {
+            // App sessions are platform-issued profiles whose system-side hash is a sentinel by design;
+            // the real credential is the platform account password (Reauthenticate also enforces lockout).
+            if (AppHost.Session is { } platformSession)
+            {
+                try { AppHost.Platform.Security.Reauthenticate(platformSession, pwd); ok = true; }
+                catch (HudHudException) { ok = false; }
+            }
+            if (!ok) ok = _session.Sys.Users.VerifyPassword(_session.User, pwd);
+        }
         catch (Exception) { ok = false; }
         if (ok)
         {

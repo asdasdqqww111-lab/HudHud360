@@ -277,9 +277,12 @@ public class Phase4EnterpriseTests : IDisposable
     [Fact]
     public void IdleLock_VerifyPassword_AcceptsCorrect_RejectsWrong()
     {
-        var (_, sys, admin) = _env.NewSystem();
-        Assert.True(sys.Users.VerifyPassword(admin, TestEnv.AdminPassword));
-        Assert.False(sys.Users.VerifyPassword(admin, "Wrong#Pass99"));
+        var (_, sys, _) = _env.NewSystem();
+        // VerifyPassword checks a system-native credential (platform-profile sessions carry a sentinel
+        // hash by design; the app unlock path re-authenticates at platform level for those).
+        var nativeAdmin = sys.Users.Login("admin", TestEnv.AdminPassword);
+        Assert.True(sys.Users.VerifyPassword(nativeAdmin, TestEnv.AdminPassword));
+        Assert.False(sys.Users.VerifyPassword(nativeAdmin, "Wrong#Pass99"));
     }
 
     // ---------- Optimistic concurrency: conflict never writes silently ----------

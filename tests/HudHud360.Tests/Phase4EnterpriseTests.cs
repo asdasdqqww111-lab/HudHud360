@@ -6,6 +6,7 @@ using HudHud360.Engines.Inventory;
 using HudHud360.Engines.Platform;
 using HudHud360.Engines.System;
 using HudHud360.Reporting.Import;
+using HudHud360.Reporting;
 using HudHud360.Security;
 
 namespace HudHud360.Tests;
@@ -327,5 +328,36 @@ public class Phase4EnterpriseTests : IDisposable
         var legacy = Json.Deserialize<SystemSettings>("{\"idleLogoutMinutes\":30}");
         Assert.Equal(0, legacy.IdleLockMinutes);
         Assert.False(legacy.DeveloperMode);
+    }
+
+    // ---------- Item labels 50×25 (§6.2) ----------
+
+    [Fact]
+    public void ItemLabels_A4Layout_TilesThirtyLabelsRtl()
+    {
+        var (cols, rows, _, _) = ItemLabelProfiles.A4Layout();
+        Assert.Equal(3, cols);   // (210-20+3)/53 = 3.64 -> 3
+        Assert.Equal(10, rows);  // (297-20+3)/28 = 10.0 -> 10
+        Assert.Equal(30, ItemLabelProfiles.LabelsPerSheet);
+        var first = ItemLabelProfiles.Slot(0);
+        Assert.Equal(10, first.RightMm); Assert.Equal(10, first.TopMm);
+        var second = ItemLabelProfiles.Slot(1);      // next label sits to the LEFT (RTL), same row
+        Assert.Equal(first.TopMm, second.TopMm);
+        Assert.True(second.RightMm > first.RightMm);
+        var wrap = ItemLabelProfiles.Slot(3);        // wraps to next row, back at the right edge
+        Assert.Equal(10, wrap.RightMm);
+        Assert.True(wrap.TopMm > first.TopMm);
+        Assert.Equal(1, ItemLabelProfiles.SheetOf(30));
+        Assert.NotNull(PrintTemplateProfiles.Find(ItemLabelProfiles.ProfileId));
+    }
+
+    [Fact]
+    public void ItemLabels_Profile_IsRtlAndMonochromeSafe()
+    {
+        var profile = PrintTemplateProfiles.Find("label-50x25");
+        Assert.NotNull(profile);
+        Assert.True(profile!.RightToLeft);
+        Assert.True(profile.MonochromeSafe);
+        Assert.Contains("50×25", profile.TitleAr);
     }
 }

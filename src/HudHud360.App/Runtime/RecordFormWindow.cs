@@ -478,6 +478,7 @@ public sealed class RecordFormPanel : DockPanel, IDraftableForm
 
     private void LoadValues()
     {
+        var perfSw = System.Diagnostics.Stopwatch.StartNew();
         _loading = true;
         try
         {
@@ -502,6 +503,11 @@ public sealed class RecordFormPanel : DockPanel, IDraftableForm
         _dirty = false;
         SyncStepper();
         CheckDraftRestore();
+        // Phase 4 §8: local perf diagnostics (log-only) against the form-open budget (150ms).
+        perfSw.Stop();
+        var formBudget = HudHud360.Core.Common.PerfTelemetry.Budgets["form-open"];
+        if (perfSw.Elapsed.TotalMilliseconds > formBudget)
+            AppHost.Log("Perf").LogWarning("فتح نموذج {Table} استغرق {Ms:F0} م.ث — يتجاوز ميزانية {Budget} م.ث", _t.DisplayName, perfSw.Elapsed.TotalMilliseconds, formBudget);
     }
 
     private void OnFieldChanged(FieldDef f)

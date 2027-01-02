@@ -523,5 +523,6 @@
   "كل قسم تبويب مستقل بتنقل حر بين الأقسام.": "Each section is its own tab with free navigation between sections.",
   "عمود قراءة متمركز بعرض 800 وعناوين بخط ذهبي للسجلات والخطابات.": "Centered 800-wide reading column with gold-ruled headings for records and letters.",
   "أقسام كلاسيكية مع شريط ملخص مالي حي يجمع المبالغ المدخلة فورًا.": "Classic sections with a live financial summary strip totaling entered amounts instantly.",
-  "أعمدة كثيرة بتسميات جانبية inline لجداول البيانات الكبيرة.": "Many columns with inline side labels for large data tables."
+  "أعمدة كثيرة بتسميات جانبية inline لجداول البيانات الكبيرة.": "Many columns with inline side labels for large data tables.",
+  "القسم": "Section"
 }

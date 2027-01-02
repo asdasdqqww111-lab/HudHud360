@@ -54,6 +54,12 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
         internal string Key { get; } = Kit.SearchKey(Title);
     }
     private readonly List<Section> _sections = [];
+    // Phase 4 grouped sidebar state (StudioNavModel): gold active bars + group headers + items by section.
+    private Button _aiBtn = null!;
+    private readonly Dictionary<ListBoxItem, Border> _navBars = [];
+    private readonly Dictionary<Section, ListBoxItem> _navItems = [];
+    private readonly Dictionary<Section, ListBoxItem> _navHeaderOf = [];
+    private readonly Dictionary<string, ListBoxItem> _navHeaders = [];
     /// <summary>Raised after undo/redo/save replaced the design; sections reload.</summary>
     public event Action? DesignReplaced;
 
@@ -94,34 +100,54 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
         barBorder.SetResourceReference(Border.BackgroundProperty, "Hh.Surface");
         barBorder.SetResourceReference(Border.BorderBrushProperty, "Hh.Border");
 
+        // Phase 4: sections registered in StudioNavModel order; Icon is now a vector icon key (HudIcon).
         _sections.AddRange([
-            new Section("البيانات", "🗄", typeof(DataDesigner), () => new DataDesigner(this)),
-            new Section("الشاشات", "🖥", typeof(ScreenDesigner), () => new ScreenDesigner(this)),
-            new Section("النماذج", "🧾", typeof(FormsDesigner), () => new FormsDesigner(this)),
-            new Section("التنقل", "☰", typeof(NavigationDesigner), () => new NavigationDesigner(this)),
-            new Section("الثيم والهوية", "🎨", typeof(ThemeDesigner), () => new ThemeDesigner(this)),
-            new Section("القواعد", "⚖", typeof(RulesDesigner), () => new RulesDesigner(this)),
-            new Section("سير العمل", "🔀", typeof(WorkflowsDesigner), () => new WorkflowsDesigner(this)),
-            new Section("استوديو الكتل", "🧩", typeof(BlockStudio), () => new BlockStudio(this)),
-            new Section("التقارير", "📄", typeof(ReportsDesigner), () => new ReportsDesigner(this)),
-            new Section("الاستعلامات", "🔗", typeof(QueriesDesigner), () => new QueriesDesigner(this)),
-            new Section("لوحات المعلومات", "📊", typeof(DashboardsDesigner), () => new DashboardsDesigner(this)),
-            new Section("المستخدمون والصلاحيات", "🔐", typeof(SecurityDesigner), () => new SecurityDesigner(this)),
-            new Section("الإصدارات", "🕘", typeof(VersionsDesigner), () => new VersionsDesigner(this)),
-            new Section("إعدادات النظام", "⚙", typeof(SettingsDesigner), () => new SettingsDesigner(this)),
-            new Section("المساعد الذكي", "✨", typeof(SmartBuilder), () => new SmartBuilder(this)),
-            new Section("استوديو العلاقات", "⇄", typeof(RelationshipStudio), () => new RelationshipStudio(this)),
-            new Section("تصحيح الكتل", "🐛", typeof(BlockDebugger), () => new BlockDebugger(this)),
-            new Section("البيئة الموحدة", "🧭", typeof(UnifiedDesignEnvironment), () => new UnifiedDesignEnvironment(this)),
-            new Section(ComplexOperationsStudio.Caption, ComplexOperationsStudio.Glyph, typeof(ComplexOperationsStudio), () => new ComplexOperationsStudio(this))
+            new Section("البيانات", "database", typeof(DataDesigner), () => new DataDesigner(this)),
+            new Section("استوديو العلاقات", "layout-grid", typeof(RelationshipStudio), () => new RelationshipStudio(this)),
+            new Section("الاستعلامات", "search", typeof(QueriesDesigner), () => new QueriesDesigner(this)),
+            new Section("الشاشات", "layout-dashboard", typeof(ScreenDesigner), () => new ScreenDesigner(this)),
+            new Section("لوحات المعلومات", "chart-bar", typeof(DashboardsDesigner), () => new DashboardsDesigner(this)),
+            new Section("النماذج", "forms", typeof(FormsDesigner), () => new FormsDesigner(this)),
+            new Section("التقارير", "file-text", typeof(ReportsDesigner), () => new ReportsDesigner(this)),
+            new Section("التنقل", "menu-2", typeof(NavigationDesigner), () => new NavigationDesigner(this)),
+            new Section("الثيم والهوية", "palette", typeof(ThemeDesigner), () => new ThemeDesigner(this)),
+            new Section("القواعد", "pencil", typeof(RulesDesigner), () => new RulesDesigner(this)),
+            new Section("سير العمل", "activity", typeof(WorkflowsDesigner), () => new WorkflowsDesigner(this)),
+            new Section("استوديو الكتل", "puzzle", typeof(BlockStudio), () => new BlockStudio(this)),
+            new Section(ComplexOperationsStudio.Caption, "external-link", typeof(ComplexOperationsStudio), () => new ComplexOperationsStudio(this)),
+            new Section("المستخدمون والصلاحيات", "users", typeof(SecurityDesigner), () => new SecurityDesigner(this)),
+            new Section("الإصدارات", "clock", typeof(VersionsDesigner), () => new VersionsDesigner(this)),
+            new Section(StudioNavModel.AuditRouteId, "list", typeof(AuditViewerSection), () => new AuditViewerSection(this)),
+            new Section("إعدادات النظام", "settings", typeof(SettingsDesigner), () => new SettingsDesigner(this)),
+            new Section("تصحيح الكتل", "alert-triangle", typeof(BlockDebugger), () => new BlockDebugger(this)),
+            new Section("البيئة الموحدة", "eye", typeof(UnifiedDesignEnvironment), () => new UnifiedDesignEnvironment(this)),
+            new Section(StudioNavModel.AiRouteId, "wand", typeof(SmartBuilder), () => new SmartBuilder(this))
         ]);
         AutomationProperties.SetName(_nav, "أقسام الاستوديو");
-        foreach (var s in _sections)
+        foreach (var group in StudioNavModel.Groups)
         {
-            var item = new ListBoxItem { Content = new TextBlock { Text = $"{s.Icon}  {s.Title}", TextWrapping = TextWrapping.Wrap }, Tag = s, Padding = new Thickness(10, 7, 10, 7) };
-            AutomationProperties.SetName(item, s.Title);
-            _nav.Items.Add(item);
+            var header = new ListBoxItem { IsEnabled = false, Tag = "__group__" + group.Id, Padding = new Thickness(10, 9, 10, 3), Content = Ui.Text(group.TitleAr, 12.5, bold: true, muted: true) };
+            AutomationProperties.SetName(header, group.TitleAr);
+            _nav.Items.Add(header);
+            _navHeaders[group.Id] = header;
+            foreach (var route in group.Routes)
+            {
+                var sec = _sections.First(x => x.Designer.Name == route.DesignerName);
+                var item = BuildNavItem(sec, route);
+                _nav.Items.Add(item);
+                _navItems[sec] = item;
+                _navHeaderOf[sec] = header;
+            }
         }
+        // AI assistant pinned as a distinct gold button above the groups (Phase 4).
+        var aiIcon = new HudIcon { IconKey = "wand", IconSize = 18, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+        aiIcon.SetResourceReference(Control.ForegroundProperty, "Hh.OnPrimary");
+        var aiText = new TextBlock { Text = "ذكاء هدهد ٣٦٠", FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        aiText.SetResourceReference(TextBlock.ForegroundProperty, "Hh.OnPrimary");
+        _aiBtn = Ui.Btn("ذكاء هدهد ٣٦٠", () => ShowSection(StudioNavModel.AiRouteId), "Hh.PrimaryButton", "المساعد الذكي المحلي — بناء الأنظمة بالوصف النصي دون اتصال خارجي");
+        _aiBtn.Content = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Children = { aiIcon, aiText } };
+        _aiBtn.Margin = new Thickness(10, 4, 10, 8);
+        _aiBtn.Padding = new Thickness(10, 8, 10, 8);
         var current = Ui.Text("", 16, true, wrap: true);
         current.Margin = new Thickness(14, 6, 14, 6);
         current.SetResourceReference(TextBlock.ForegroundProperty, "Hh.PrimaryText");
@@ -134,7 +160,8 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
                 if(history.Count>80)history.RemoveAt(0);cursor=history.Count-1;
             }
             back.IsEnabled=cursor>0;forward.IsEnabled=cursor+1<history.Count;
-            current.Text = $"{sec.Icon}  {sec.Title}   /   {S.Sys.Context.Info.Name}";
+            foreach (var (navItem, bar) in _navBars) bar.Visibility = ReferenceEquals(navItem, _nav.SelectedItem) ? Visibility.Visible : Visibility.Collapsed;
+            current.Text = $"{sec.Title}   /   {S.Sys.Context.Info.Name}";
             _host.Content = Ui.Text("تعذر عرض القسم. اختر قسماً آخر ثم أعد المحاولة.", muted: true, wrap: true);
             Ui.Run(() => { S.Sys.LoadStudio(S.User,sec.Value.Reload); _host.Content = sec.Value.View; }, "تحميل القسم");
             _activeScope = sec.Title;
@@ -151,30 +178,24 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
         _filter.TextChanged += (_, _) =>
         {
             var key = Kit.SearchKey(_filter.Text);
-            int count = 0;
-            foreach (ListBoxItem item in _nav.Items)
-            {
-                var section = (Section)item.Tag;
-                var show = section.Key.Contains(key, StringComparison.OrdinalIgnoreCase) || section.Designer.Name.Contains(key, StringComparison.OrdinalIgnoreCase);
-                item.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-                if (show) count++;
-            }
+            ApplyNavVisibility();
+            int count = _navItems.Values.Count(i => i.Visibility == Visibility.Visible);
             matches.Visibility = key.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             matches.Text = count == 0 ? "لا توجد أقسام مطابقة" : $"الأقسام المطابقة: {count}";
-            if (count > 0) _nav.ScrollIntoView(_nav.Items.OfType<ListBoxItem>().First(i => i.Visibility == Visibility.Visible));
+            if (count > 0) _nav.ScrollIntoView(_nav.Items.OfType<ListBoxItem>().First(i => i.Visibility == Visibility.Visible && i.Tag is Section));
         };
         _filter.PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape) { _filter.Clear(); e.Handled = true; }
-            else if (e.Key is Key.Enter or Key.Down && _nav.Items.OfType<ListBoxItem>().FirstOrDefault(i => i.Visibility == Visibility.Visible) is { } first)
+            else if (e.Key is Key.Enter or Key.Down && _nav.Items.OfType<ListBoxItem>().FirstOrDefault(i => i.Visibility == Visibility.Visible && i.Tag is Section) is { } first)
             {
                 _nav.SelectedItem = first;
                 _nav.ScrollIntoView(first);
                 first.Focus(); e.Handled = true;
             }
         };
-        DockPanel.SetDock(_filter, Dock.Top); DockPanel.SetDock(matches, Dock.Top);
-        sidebar.Children.Add(_filter); sidebar.Children.Add(matches); sidebar.Children.Add(_nav);
+        DockPanel.SetDock(_filter, Dock.Top); DockPanel.SetDock(matches, Dock.Top); DockPanel.SetDock(_aiBtn, Dock.Top);
+        sidebar.Children.Add(_filter); sidebar.Children.Add(matches); sidebar.Children.Add(_aiBtn); sidebar.Children.Add(_nav);
         var navBorder = new Border { Child = sidebar, BorderThickness = new Thickness(1, 0, 1, 0) };
         navBorder.SetResourceReference(Border.BackgroundProperty, "Hh.Surface");
         navBorder.SetResourceReference(Border.BorderBrushProperty, "Hh.Border");
@@ -206,8 +227,10 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
         root.Children.Add(barBorder); root.Children.Add(statusBarBorder); root.Children.Add(body);
         Content = root;
         _workspace.CloseRequested += OnStudioDocumentCloseRequested;
+        DesignReplaced += ApplyNavVisibility;
         _workspace.TabsChanged += RefreshTabStrip;
-        _nav.SelectedIndex = 0;
+        ApplyNavVisibility();
+        if (_nav.Items.OfType<ListBoxItem>().FirstOrDefault(i => i.Tag is Section) is { } firstNav) _nav.SelectedItem = firstNav;
         UpdateState();
 
         PreviewKeyDown += (_, e) =>
@@ -267,8 +290,66 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
     public bool ShowSection(string title)
     {
         foreach (ListBoxItem item in _nav.Items)
-            if (item.Tag is Section sec && sec.Title == title) { _nav.SelectedItem = item; return true; }
+            if (item.Tag is Section sec && sec.Title == title)
+            {
+                if (item.Visibility == Visibility.Collapsed)
+                {
+                    item.Visibility = Visibility.Visible;
+                    if (_navHeaderOf.TryGetValue(sec, out var header)) header.Visibility = Visibility.Visible;
+                }
+                _nav.SelectedItem = item;
+                return true;
+            }
         return false;
+    }
+
+    private static StudioNavRoute? StudioNavRouteOf(Section sec) => StudioNavModel.AllRoutes.FirstOrDefault(r => r.DesignerName == sec.Designer.Name);
+
+    private ListBoxItem BuildNavItem(Section sec, StudioNavRoute route)
+    {
+        var gold = new Border { Width = 3, Visibility = Visibility.Collapsed };
+        gold.SetResourceReference(Border.BackgroundProperty, "Hh.Primary");
+        var icon = new HudIcon { IconKey = sec.Icon, IconSize = 18, Margin = new Thickness(8, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+        icon.SetResourceReference(Control.ForegroundProperty, "Hh.Muted");
+        var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        texts.Children.Add(Ui.Text(sec.Title, 13.5));
+        if (!string.IsNullOrWhiteSpace(route.SubtitleAr)) texts.Children.Add(Ui.Text(route.SubtitleAr, 11.5, muted: true));
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        Grid.SetColumn(gold, 0); Grid.SetColumn(icon, 1); Grid.SetColumn(texts, 2);
+        grid.Children.Add(gold); grid.Children.Add(icon); grid.Children.Add(texts);
+        var item = new ListBoxItem { Content = grid, Tag = sec, Padding = new Thickness(0, 6, 8, 6) };
+        AutomationProperties.SetName(item, sec.Title);
+        _navBars[item] = gold;
+        return item;
+    }
+
+    /// <summary>Phase 4: applies the search text and Developer-Mode gating to the grouped sidebar.
+    /// Developer-only sections stay hidden (and their header too) unless Developer Mode is on;
+    /// because route ids are untouched, Ctrl+K / ShowSection still reach every section.</summary>
+    private void ApplyNavVisibility()
+    {
+        var key = Kit.SearchKey(_filter.Text);
+        var devMode = Design.Settings.DeveloperMode;
+        var selectedSec = (_nav.SelectedItem as ListBoxItem)?.Tag as Section;
+        var visibleGroups = new HashSet<string>();
+        foreach (var (sec, item) in _navItems)
+        {
+            var route = StudioNavRouteOf(sec);
+            var group = route is null ? null : StudioNavModel.GroupOf(route.RouteId);
+            var searchOk = key.Length == 0
+                || sec.Key.Contains(key, StringComparison.OrdinalIgnoreCase)
+                || sec.Designer.Name.Contains(key, StringComparison.OrdinalIgnoreCase)
+                || (route?.SubtitleAr is { } sub && Kit.SearchKey(sub).Contains(key, StringComparison.OrdinalIgnoreCase));
+            var devOk = group is not { DeveloperOnly: true } || devMode || ReferenceEquals(sec, selectedSec);
+            var show = searchOk && devOk;
+            item.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            if (show && group is not null) visibleGroups.Add(group.Id);
+        }
+        foreach (var (gid, header) in _navHeaders)
+            header.Visibility = visibleGroups.Contains(gid) ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>Records the current state as an undo point before an interactive edit (drag/resize/typing); call <see cref="Commit"/> afterwards.</summary>
@@ -582,7 +663,10 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
             var sec = sd.SectionRef;
             var active = ReferenceEquals(_workspace.ActiveTab, doc);
             var panel = new StackPanel { Orientation = Orientation.Horizontal };
-            panel.Children.Add(new TextBlock { Text = $"{sec.Icon} {sec.Title}", FontSize = 12, Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center });
+            var tabIcon = new HudIcon { IconKey = sec.Icon, IconSize = 14, Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
+            tabIcon.SetResourceReference(Control.ForegroundProperty, "Hh.Muted");
+            panel.Children.Add(tabIcon);
+            panel.Children.Add(new TextBlock { Text = sec.Title, FontSize = 12, Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center });
             if (doc.IsDirty)
             {
                 var dot = new TextBlock { Text = "●", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) };
@@ -591,7 +675,9 @@ public sealed class StudioWindow : HhWindow, ISystemWindow, Infrastructure.Layou
                 panel.Children.Add(dot);
             }
             if (_workspace.IsPinned(doc))
-                panel.Children.Add(new TextBlock { Text = "📌", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 2, 0) });
+                var pinIcon = new HudIcon { IconKey = "star", IconSize = 12, Margin = new Thickness(0, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center };
+                pinIcon.SetResourceReference(Control.ForegroundProperty, "Hh.Primary");
+                panel.Children.Add(pinIcon);
             var close = Ui.Btn("✕", () => TryCloseStudioDocument(doc), tooltip: "إغلاق التبويب (Ctrl+W)");
             close.Padding = new Thickness(4, 0, 4, 0);
             panel.Children.Add(close);

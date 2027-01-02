@@ -235,29 +235,52 @@ public static class ImportWizard
         s.User.Demand(t.Id, TablePermission.Import, t.DisplayName);
         var path = Ui.OpenFile("ملفات البيانات|*.xlsx;*.csv;*.txt|Excel|*.xlsx|CSV|*.csv;*.txt", "اختيار ملف للاستيراد");
         if (path is null) return false;
+        // Phase 4 wizard step 1: pick the worksheet when the workbook has several (CSV has one sheet).
+        string? sheet = null;
+        if (path.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            List<string> sheets = [];
+            Ui.Run(() => sheets = TabularReader.ListSheets(path), "قراءة أوراق Excel");
+            if (sheets.Count > 1)
+            {
+                sheet = Ui.Choose("اختيار ورقة Excel", "الملف يحتوي على عدة أوراق — اختر الورقة المراد استيرادها:", sheets, x => x);
+                if (sheet is null) return false;
+            }
+            else if (sheets.Count == 1) sheet = sheets[0];
+        }
         TabularFile? file = null;
-        Ui.Run(() => file = TabularReader.Read(path), "قراءة الملف");
+        Ui.Run(() => file = TabularReader.Read(path, sheet), "قراءة الملف");
         if (file is null) return false;
         if (file.Rows.Count == 0) { Ui.Info("الملف لا يحتوي على صفوف بيانات."); return false; }
         var svc = new ImportService(s.Sys);
-        var map = ImportService.AutoMap(t, file);
         var targets = new List<KeyValuePair<string, string>> { new("", "— تجاهل —") };
         targets.AddRange(t.OrderedFields.Where(ImportService.Importable).Select(f => new KeyValuePair<string, string>(f.Id, f.DisplayName + (f.Required ? " *" : ""))));
 
         var w = new HhWindow($"استيراد إلى {t.DisplayName} — {System.IO.Path.GetFileName(path)}", 900, 640, true);
         var mapPanel = new StackPanel();
-        var combos = new Dictionary<int, ComboBox>();
-        for (var i = 0; i < file.Headers.Count; i++)
-        {
-            var sample = string.Join(" | ", file.Rows.Take(3).Select(r => i < r.Length ? r[i] ?? "" : "")).Trim();
-            var cb = new ComboBox { Width = 240, ItemsSource = targets, DisplayMemberPath = "Value", SelectedValuePath = "Key", SelectedValue = map.TryGetValue(i, out var fid) ? fid : "" };
-            combos[i] = cb;
-            var head = Ui.Text(file.Headers[i], 13, bold: true); head.Width = 200;
-            var smp = Ui.Text(sample, 13, muted: true, wrap: true);
-            smp.MaxWidth = 320;
-            mapPanel.Children.Add(Ui.Row(head, Ui.Text("←"), cb, smp));
-        }
         var preview = new TextBox { IsReadOnly = true, Height = 160, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        Dictionary<int, ComboBox> combos = [];
+        // (Re)builds the mapping rows from the current file content (auto-map + samples). Reused when the
+        // header row changes in step 1 (Excel files with title rows above the real header).
+        void RebuildMap()
+        {
+            mapPanel.Children.Clear();
+            combos = [];
+            var f = file ?? throw new InvalidOperationException("لم تُقرأ بيانات الملف بعد.");
+            var mapNow = ImportService.AutoMap(t, f);
+            for (var i = 0; i < f.Headers.Count; i++)
+            {
+                var sample = string.Join(" | ", f.Rows.Take(3).Select(r => i < r.Length ? r[i] ?? "" : "")).Trim();
+                var cb = new ComboBox { Width = 240, ItemsSource = targets, DisplayMemberPath = "Value", SelectedValuePath = "Key", SelectedValue = mapNow.TryGetValue(i, out var fid) ? fid : "" };
+                combos[i] = cb;
+                var head = Ui.Text(f.Headers[i], 13, bold: true); head.Width = 200;
+                var smp = Ui.Text(sample, 13, muted: true, wrap: true);
+                smp.MaxWidth = 320;
+                mapPanel.Children.Add(Ui.Row(head, Ui.Text("←"), cb, smp));
+            }
+            preview.Clear();
+        }
+        RebuildMap();
         var skip = new CheckBox { Content = "تخطي الصفوف غير الصالحة واستيراد الصالح فقط", IsChecked = true };
         Dictionary<int, string> Mapping() => combos.Where(c => c.Value.SelectedValue is string { Length: > 0 }).ToDictionary(c => c.Key, c => (string)c.Value.SelectedValue);
         var imported = false;
@@ -289,9 +312,37 @@ public static class ImportWizard
             imported = true;
             Ui.Info($"تم حذف {deleted} سجل." + (kept.Count > 0 ? $"\nبقي {kept.Count}:\n" + string.Join("\n", kept.Take(15)) : ""));
         }));
+        var errBtn = Ui.Btn("تصدير تقرير الأخطاء", () => Ui.Run(() =>
+        {
+            var p = svc.Preview(s.User, t, file!, Mapping());
+            if (p.InvalidCount == 0) { Ui.Info("لا توجد صفوف بها أخطاء في المعاينة الحالية."); return; }
+            var savePath = Ui.SaveFile("تقارير نصية|*.txt", "import-errors.txt", "حفظ تقرير أخطاء الاستيراد");
+            if (savePath is null) return;
+            System.IO.File.WriteAllText(savePath, ImportService.BuildErrorReport(p, System.IO.Path.GetFileName(path)), new System.Text.UTF8Encoding(true));
+            Ui.Info($"تم حفظ تقرير أخطاء الاستيراد ({p.InvalidCount} صف بها أخطاء).", "تصدير تقرير الأخطاء");
+        }, "تصدير تقرير الأخطاء"));
         var body = new DockPanel { Margin = new Thickness(14) };
-        var head2 = Ui.Text($"تم العثور على {file.Rows.Count} صف و{file.Headers.Count} عمود. اربط كل عمود بالحقل المناسب:", 13);
-        var bottom = new StackPanel { Children = { Ui.Text("نتيجة الفحص:", 12, bold: true), preview, skip, Ui.Row(go, check, undo, Ui.Btn("إلغاء", () => w.DialogResult = false)) } };
+        var headText = Ui.Text($"تم العثور على {file!.Rows.Count} صف و{file.Headers.Count} عمود. اربط كل عمود بالحقل المناسب (الربط التلقائي مقترح وقابل للتعديل يدوياً):", 13);
+        // Phase 4 wizard step 1 (Excel): choose the header row when title rows precede it; re-reads + re-maps.
+        var headerRowBox = new ComboBox { Width = 180, Margin = new Thickness(8, 0, 0, 0), ToolTip = "صف العناوين في الورقة: «تلقائي» يكشف أغنى صف. اختر رقم الصف عند وجود صفوف عنوان إضافية في الأعلى" };
+        headerRowBox.Items.Add("صف العناوين: تلقائي");
+        for (var hr = 1; hr <= 10; hr++) headerRowBox.Items.Add($"صف العناوين: {hr}");
+        headerRowBox.SelectedIndex = 0;
+        headerRowBox.SelectionChanged += (_, _) =>
+        {
+            if (headerRowBox.SelectedIndex <= 0) return;
+            var hr = headerRowBox.SelectedIndex;
+            Ui.Run(() =>
+            {
+                var re = TabularReader.Read(path, sheet, headerRow: hr);
+                if (re.Rows.Count == 0) { Ui.Info("الصف المختار لا يترك صفوف بيانات بعد العناوين — اختر صف عناوين أبكر."); return; }
+                file = re;
+                headText.Text = $"تم العثور على {re.Rows.Count} صف و{re.Headers.Count} عمود. اربط كل عمود بالحقل المناسب (الربط التلقائي مقترح وقابل للتعديل يدوياً):";
+                RebuildMap();
+            }, "إعادة قراءة الملف بصف عناوين مختلف");
+        };
+        var head2 = Ui.Row(headText, headerRowBox);
+        var bottom = new StackPanel { Children = { Ui.Text("نتيجة الفحص:", 12, bold: true), preview, skip, Ui.Row(go, check, errBtn, undo, Ui.Btn("إلغاء", () => w.DialogResult = false)) } };
         DockPanel.SetDock(head2, Dock.Top); DockPanel.SetDock(bottom, Dock.Bottom);
         body.Children.Add(head2); body.Children.Add(bottom);
         body.Children.Add(new ScrollViewer { Content = mapPanel, Margin = new Thickness(0, 8, 0, 8) });

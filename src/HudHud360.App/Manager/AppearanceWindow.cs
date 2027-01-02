@@ -1269,6 +1269,14 @@ public sealed class AppearanceWindow : HhWindow
             }
             else { RefreshAllControls(); SetStatus($"صيغة RGB لـ«{label}» غير صحيحة — استخدم الشكل 245,166,35."); }
         };
+        // Phase 4: live WCAG 2.1 contrast badge + one-click fix (best ratio vs theme Surface/Text poles).
+        var badge = new TextBlock { FontSize = 12, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, MinWidth = 66 };
+        AutomationProperties.SetName(badge, "تباين WCAG للون " + label);
+        var fixBtn = Ui.Btn("إصلاح التباين", () => { }, null, "ضبط اللون تلقائياً ليحقق تباين WCAG AA كحد أدنى (4.5:1) مقابل الخلفية المناسبة");
+        fixBtn.Padding = new Thickness(6, 2, 6, 2);
+        fixBtn.Visibility = Visibility.Collapsed;
+        AutomationProperties.SetName(fixBtn, "إصلاح تباين اللون " + label);
+        fixBtn.Click += (_, _) => { if (fixBtn.Tag is string f) ChangedColor(() => set(_draft, f)); };
         var copy = Ui.Btn("نسخ", () => { Clipboard.SetText(get(_draft)); Toasts.Success($"نُسخ لون «{label}»: {get(_draft)}"); SetStatus($"نُسخ لون «{label}»: {get(_draft)}"); }, null, "نسخ قيمة اللون الحالية");
         copy.Padding = new Thickness(6, 2, 6, 2);
         var reset = Ui.Btn("افتراضي", () =>
@@ -1279,7 +1287,7 @@ public sealed class AppearanceWindow : HhWindow
         reset.Padding = new Thickness(6, 2, 6, 2);
         AutomationProperties.SetName(copy, "نسخ لون " + label);
         AutomationProperties.SetName(reset, "إعادة لون " + label + " للافتراضي");
-        var row = Ui.Row(RowLabel(label), swatchButton, hex, rgb, copy, reset);
+        var row = Ui.Row(RowLabel(label), swatchButton, hex, rgb, badge, fixBtn, copy, reset);
         row.Margin = new Thickness(0, 4, 0, 4);
         _refreshers.Add(p =>
         {
@@ -1288,6 +1296,22 @@ public sealed class AppearanceWindow : HhWindow
             swatch.Background = ThemeService.TryBrush(string.IsNullOrWhiteSpace(value) ? null : value) ?? System.Windows.Media.Brushes.Gray;
             if (Rgb.TryParse(value, out var c)) rgb.Text = $"{c.R},{c.G},{c.B}";
             else rgb.Text = "";
+            var hexOf = new Func<System.Windows.Media.Color, string>(col => $"#{col.R:X2}{col.G:X2}{col.B:X2}");
+            var surf = (Application.Current?.TryFindResource("Hh.Surface") as SolidColorBrush)?.Color;
+            var pole = (Application.Current?.TryFindResource("Hh.Text") as SolidColorBrush)?.Color;
+            if (surf is { } sc && pole is { } tc && WcagContrast.Parse(value) is not null)
+            {
+                var rSurf = WcagContrast.Ratio(value, hexOf(sc));
+                var rPole = WcagContrast.Ratio(value, hexOf(tc));
+                var best = Math.Max(rSurf, rPole);
+                var grade = WcagContrast.Grade(best);
+                badge.Text = grade switch { WcagGrade.Aaa => $"AAA {best:0.0} ✓", WcagGrade.Aa => $"AA {best:0.0} ✓", _ => $"ضعيف {best:0.0} ✗" };
+                badge.SetResourceReference(TextBlock.ForegroundProperty, grade == WcagGrade.Fail ? "Hh.Danger" : "Hh.Success");
+                badge.ToolTip = $"تباين WCAG 2.1: {WcagContrast.GradeLabelAr(best)} — النسبة {best:0.00}:1 مقابل {(rSurf >= rPole ? hexOf(sc) : hexOf(tc))}";
+                fixBtn.Visibility = grade == WcagGrade.Fail ? Visibility.Visible : Visibility.Collapsed;
+                if (grade == WcagGrade.Fail) fixBtn.Tag = WcagContrast.SuggestFix(value, hexOf(rSurf >= rPole ? sc : tc));
+            }
+            else { badge.Text = ""; fixBtn.Visibility = Visibility.Collapsed; }
         });
         return row;
     }

@@ -392,6 +392,8 @@ public sealed class VersionsDesigner : IStudioSection
     private readonly StudioWindow _w;
     private readonly ListBox _list = new() { SelectionMode = SelectionMode.Extended };
     private readonly StackPanel _detail = new();
+    private readonly Border _sandboxBanner;
+    private Engines.Platform.SandboxRun? _sandboxRun;
     public string Title => "الإصدارات"; public string Icon => "🕘";
     public FrameworkElement View { get; }
 
@@ -405,12 +407,26 @@ public sealed class VersionsDesigner : IStudioSection
             Ui.Btn("⇄ مقارنة بالحالي", CompareWithCurrent, tooltip: "الفروق بين الإصدار المحدد والتصميم المحفوظ"),
             Ui.Btn("⇄ مقارنة إصدارين", CompareTwo, tooltip: "حدد إصدارين (Ctrl+نقر)"),
             Ui.Btn("↺ استعادة", Restore, tooltip: "معاينة ثم استعادة التصميم (لا تُحذف أي بيانات)"),
+            Ui.Btn("تجربة في بيئة معزولة", StartSandbox, tooltip: "ينشئ نسخة معزولة محلية من التصميم الحالي وقاعدة البيانات (للقراءة) للتجربة دون أي كتابة في النظام الحقيقي"),
             Ui.Btn("🗑 حذف", Delete) }) { b.Margin = new Thickness(0, 0, 4, 4); tools.Children.Add(b); }
         System.Windows.Automation.AutomationProperties.SetName(_list, "إصدارات تصميم النظام");
         _list.SelectionChanged += (_, _) => ShowDetail();
         var left = new DockPanel(); DockPanel.SetDock(tools, Dock.Top);
         left.Children.Add(tools); left.Children.Add(_list);
-        View = Kit.ThreePane("versions", null, "تفاصيل الإصدار", null, Kit.Panel(left), Kit.Panel(Kit.Scroll(_detail)), 0, 420);
+        _sandboxBanner = new Border { CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 8), Visibility = Visibility.Collapsed };
+        _sandboxBanner.SetResourceReference(Border.BackgroundProperty, "Hh.Surface2");
+        _sandboxBanner.SetResourceReference(Border.BorderBrushProperty, "Hh.Warning");
+        var bannerRow = new DockPanel();
+        var closeSandbox = Ui.Btn("إغلاق التجربة", CloseSandbox, tooltip: "حذف مجلد التجربة المعزولة والعودة للوضع الطبيعي");
+        DockPanel.SetDock(closeSandbox, Dock.Left);
+        bannerRow.Children.Add(closeSandbox);
+        bannerRow.Children.Add(Ui.Text("بيئة تجربة معزولة — أي تعديل هنا لا يُحفظ في النظام الحقيقي.", 13, bold: true, wrap: true));
+        _sandboxBanner.Child = bannerRow;
+        var rightPane = new DockPanel();
+        DockPanel.SetDock(_sandboxBanner, Dock.Top);
+        rightPane.Children.Add(_sandboxBanner);
+        rightPane.Children.Add(Kit.Panel(Kit.Scroll(_detail)));
+        View = Kit.ThreePane("versions", null, "تفاصيل الإصدار", null, Kit.Panel(left), rightPane, 0, 420);
     }
 
     private Engines.Versioning.VersionService V => _w.S.Sys.Versions;
@@ -435,6 +451,34 @@ public sealed class VersionsDesigner : IStudioSection
         if (!string.IsNullOrWhiteSpace(v.Notes)) _detail.Children.Add(Ui.Text(v.Notes, 12.5, muted: true, wrap: true));
         var d = V.Load(v.Id);
         _detail.Children.Add(Ui.Text($"{d.Tables.Count} جدول • {d.Tables.Sum(t => t.Fields.Count)} حقل • {d.Screens.Count} شاشة • {d.Forms.Count} نموذج • {d.Reports.Count} تقرير • {d.Rules.Count} قاعدة • {d.Workflows.Count} سير عمل", 12, muted: true, wrap: true));
+    }
+
+    /// <summary>Phase 4: isolated trial run — draft design + read-only copy of the production database
+    /// under %LocalAppData%\HudHud360\Sandbox; zero writes to the real system. The warning banner stays
+    /// visible until the trial is closed (cleanup refuses any folder outside the sandbox root).</summary>
+    private void StartSandbox()
+    {
+        Ui.Run(() =>
+        {
+            var svc = new Engines.Platform.SandboxService();
+            var draftJson = Json.Serialize(_w.Design, false);
+            var run = svc.Create(_w.SystemId, _w.S.Sys.Context.Info.Name, draftJson, _w.S.Sys.Context.Database, 0);
+            _sandboxRun = run;
+            _sandboxBanner.Visibility = Visibility.Visible;
+            Ui.Info($"تم إنشاء بيئة تجربة معزولة في:\n{run.Folder}\n\nالتصميم الحالي وقاعدة بيانات للقراءة فقط جاهزان للتجربة. لا يُكتب أي شيء في النظام الحقيقي.", "تجربة في بيئة معزولة");
+        }, "إنشاء بيئة تجربة معزولة");
+    }
+
+    private void CloseSandbox()
+    {
+        if (_sandboxRun is null) { _sandboxBanner.Visibility = Visibility.Collapsed; return; }
+        Ui.Run(() =>
+        {
+            new Engines.Platform.SandboxService().Cleanup(_sandboxRun.Folder);
+            _sandboxRun = null;
+            _sandboxBanner.Visibility = Visibility.Collapsed;
+            Ui.Info("تم إغلاق بيئة التجربة وحذف مجلدها المعزول.", "إغلاق التجربة");
+        }, "إغلاق بيئة التجربة");
     }
 
     private void Create()
@@ -562,6 +606,8 @@ public sealed class SettingsDesigner(StudioWindow w) : IStudioSection
         _body.Children.Add(Kit.Row("قفل الحساب بعد محاولات فاشلة", Kit.Number(w, "عدد المحاولات", () => s.LockoutThreshold, v => s.LockoutThreshold = (int)Math.Clamp(v ?? 5, 0, 100)), "0 = بدون قفل."));
         _body.Children.Add(Kit.Row("مدة القفل (دقائق)", Kit.Number(w, "مدة القفل", () => s.LockoutMinutes, v => s.LockoutMinutes = (int)Math.Clamp(v ?? 15, 1, 24 * 60))));
         _body.Children.Add(Kit.Row("الخروج التلقائي بعد عدم النشاط (دقائق، 0 = معطّل)", Kit.Number(w, "الخروج التلقائي", () => s.IdleLogoutMinutes, v => s.IdleLogoutMinutes = (int)Math.Clamp(v ?? 30, 0, 24 * 60))));
+        _body.Children.Add(Kit.Row("قفل الشاشة التلقائي عند الخمول (دقائق، 0 = معطّل)", Kit.Number(w, "قفل الخمول", () => s.IdleLockMinutes, v => s.IdleLockMinutes = (int)Math.Clamp(v ?? 0, 0, 24 * 60)), "القيم المقترحة 5 / 15 / 30. القفل يُبقي النوافذ والمسودات مفتوحة ويطلب كلمة المرور للعودة — دون تسجيل خروج."));
+        _body.Children.Add(Kit.Check(w, "وضع المطور (إظهار تصحيح الكتل والبيئة الموحدة في القائمة الجانبية)", () => s.DeveloperMode, v => s.DeveloperMode = v));
 
         _body.Children.Add(Ui.Text("🗂 السجلات", 15, bold: true));
         _body.Children.Add(Kit.Check(w, "طلب سبب عند حذف أي سجل (يُحفظ في سجل التدقيق)", () => s.RequireDeleteReason, v => s.RequireDeleteReason = v));

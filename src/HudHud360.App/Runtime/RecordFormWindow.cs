@@ -33,6 +33,9 @@ public sealed class RecordFormPanel : DockPanel, IDraftableForm
     private readonly bool _embedded;
     private readonly bool _preview;
     private long? _id;
+    /// <summary>Optimistic-concurrency token captured at load (Phase 4): save fails with a visible
+    /// conflict dialog when another user changed the record meanwhile — never a silent overwrite.</summary>
+    private long? _loadedVersion;
     private readonly Dictionary<string, FieldEditor> _editors = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, FrameworkElement> _rows = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, TextBlock> _labels = new(StringComparer.OrdinalIgnoreCase);
@@ -79,7 +82,28 @@ public sealed class RecordFormPanel : DockPanel, IDraftableForm
         };
         Build();
         LoadValues();
+        // Phase 4: barcode-scanner wedge — a fast burst ending in Enter fills the code field
+        // (or the first editable text field) instead of being typed character by character.
+        BarcodeWedgeInput.Attach(this, code =>
+        {
+            var target = _editors.Values.FirstOrDefault(ed => !ed.Computed && IsCodeField(ed.Field))
+                ?? _editors.Values.FirstOrDefault(ed => !ed.Computed && !ed.ReadOnly);
+            if (target is null) return false;
+            target.Value = code;
+            try { target.Element.Focus(); } catch (Exception) { }
+            Toasts.Success($"تم مسح الرمز: {code}");
+            return true;
+        });
     }
+
+    /// <summary>Heuristic: a field that semantically holds an item/product code for scanner input.</summary>
+    private static bool IsCodeField(HudHud360.Domain.Data.FieldDef f) =>
+        f.Name.Contains("code", StringComparison.OrdinalIgnoreCase)
+        || f.Name.Contains("barcode", StringComparison.OrdinalIgnoreCase)
+        || f.Name.Contains("sku", StringComparison.OrdinalIgnoreCase)
+        || f.DisplayName.Contains("كود", StringComparison.Ordinal)
+        || f.DisplayName.Contains("باركود", StringComparison.Ordinal)
+        || f.DisplayName.Contains("رمز", StringComparison.Ordinal);
 
     public string Caption => (_form?.ToString() is { Length: > 0 } ft ? ft : _t.DisplayName) + (_id is null ? " — إضافة" : $" — سجل رقم {_id}");
 
@@ -460,9 +484,11 @@ public sealed class RecordFormPanel : DockPanel, IDraftableForm
             Dictionary<string, object?> values;
             if (_id is { } id)
                 values = _s.Sys.Records.Get(_s.User, _t, id) ?? throw new Core.Common.HudHudException(Core.Common.ErrorCategory.NotFound, "السجل غير موجود أو لا تملك صلاحية عرضه.");
+                _loadedVersion = values.TryGetValue(SystemColumns.Version, out var ver) && ver is not null ? Convert.ToInt64(ver) : null;
             else
             {
                 values = _s.Sys.Records.Defaults(_s.User, _t);
+                _loadedVersion = null;
                 if (_form is not null)
                     foreach (var ff in _form.AllFields.Where(x => x.DefaultValue is not null))
                         if (_t.Field(ff.FieldId) is { } f) values[f.Name] = ff.DefaultValue!.StartsWith('=') ? ExpressionEvaluator.Evaluate(ff.DefaultValue[1..], new DictionaryScope(values, userName: _s.User.UserName, roles: _s.User.RoleNames)) : ff.DefaultValue;
@@ -635,7 +661,21 @@ public sealed class RecordFormPanel : DockPanel, IDraftableForm
                 throw new Core.Common.HudHudException(Core.Common.ErrorCategory.Validation,
                     "حقول إلزامية شرطياً فارغة: " + string.Join("، ", missing));
         }
-        var r = _s.Sys.Records.Save(_s.User, _t, _id, values, new SaveOptions { Source = "نموذج" + (_form is null ? "" : $": {_form}") });
+        SaveResult r;
+        try
+        {
+            r = _s.Sys.Records.Save(_s.User, _t, _id, values, new SaveOptions { Source = "نموذج" + (_form is null ? "" : $": {_form}"), ExpectedVersion = _id is null ? null : _loadedVersion });
+        }
+        catch (Core.Common.HudHudException ex) when (ex.Category == Core.Common.ErrorCategory.Conflict && _id is not null)
+        {
+            r = ResolveSaveConflict(values, ex);
+        }
+        try
+        {
+            if (_id is not null && _s.Sys.Records.Get(_s.User, _t, _id.Value) is { } savedNow)
+                _loadedVersion = savedNow.TryGetValue(SystemColumns.Version, out var nv) && nv is not null ? Convert.ToInt64(nv) : _loadedVersion;
+        }
+        catch (Exception) { /* version refresh is best-effort; the next load recaptures it */ }
         var pending = _editors.Values.SelectMany(e => e.PendingAttachments).ToList();
         if (pending.Count > 0) _s.Sys.Attachments.LinkToRecord(_s.User, pending, _t.Id, r.Id);
         foreach (var e in _editors.Values) e.PendingAttachments.Clear();
@@ -661,6 +701,52 @@ public sealed class RecordFormPanel : DockPanel, IDraftableForm
         if (_embedded && r.Created) LoadRecord(r.Id);
         Saved?.Invoke(r.Id, !_embedded);
         return r.Id;
+    }
+
+    /// <summary>Phase 4 conflict dialog: shows field-level differences between the stored record and the
+    /// values being saved, then lets the user reload the newest values, force-overwrite explicitly, or
+    /// keep editing. The user's edits are never silently discarded or overwritten.</summary>
+    private SaveResult ResolveSaveConflict(Dictionary<string, object?> attempted, Core.Common.HudHudException conflict)
+    {
+        Dictionary<string, object?>? fresh = null;
+        try { fresh = _id is { } id ? _s.Sys.Records.Get(_s.User, _t, id) : null; } catch (Exception) { }
+        var win = new HhWindow("تعارض حفظ — تغيّر السجل أثناء التحرير", 680, 540, true);
+        var root = new DockPanel { Margin = new Thickness(14) };
+        var intro = Ui.Text("عدّل مستخدم آخر هذا السجل منذ أن فتحته. فروق القيم المخزّنة الآن مقابل قيمك:", 13, wrap: true);
+        DockPanel.SetDock(intro, Dock.Top);
+        root.Children.Add(intro);
+        var list = new ListBox { Margin = new Thickness(0, 8, 0, 8), FontSize = 12.5 };
+        try
+        {
+            var oldMap = fresh is null ? new Dictionary<string, object?>() : fresh.Where(kv => !SystemColumns.All.Contains(kv.Key, StringComparer.OrdinalIgnoreCase)).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase);
+            var newMap = attempted.Where(kv => !SystemColumns.All.Contains(kv.Key, StringComparer.OrdinalIgnoreCase)).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase);
+            foreach (var line in AuditDiff.Describe(HudHud360.Core.Common.Json.Serialize(oldMap, false), HudHud360.Core.Common.Json.Serialize(newMap, false))) list.Items.Add(line);
+        }
+        catch (Exception) { list.Items.Add("تعذر عرض فروق القيم تلقائياً — راجع الحقول قبل المتابعة."); }
+        DockPanel.SetDock(list, Dock.Top);
+        root.Children.Add(list);
+        var choice = 0;
+        var buttons = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
+        foreach (var b in new[]
+        {
+            Ui.Btn("عرض القيم الأحدث وتحديث النموذج", () => { choice = 1; win.DialogResult = true; }, "Hud.Btn.Primary"),
+            Ui.Btn("الكتابة فوق القيم الحالية", () => { choice = 2; win.DialogResult = true; }),
+            Ui.Btn("متابعة التحرير دون حفظ", () => { choice = 0; win.DialogResult = true; })
+        }) { b.Margin = new Thickness(0, 0, 8, 4); buttons.Children.Add(b); }
+        var bottom = new Border { Child = buttons, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 8, 0, 0) };
+        bottom.SetResourceReference(Border.BorderBrushProperty, "Hh.Border");
+        DockPanel.SetDock(bottom, Dock.Bottom);
+        root.Children.Add(bottom);
+        win.Content = root;
+        win.ShowDialog();
+        if (choice == 2)
+            return _s.Sys.Records.Save(_s.User, _t, _id, attempted, new SaveOptions { Source = "نموذج (كتابة فوق بعد تعارض)", ExpectedVersion = null });
+        if (choice == 1)
+        {
+            LoadValues();
+            throw new Core.Common.HudHudException(Core.Common.ErrorCategory.Validation, "تم تحديث النموذج بأحدث القيم المخزّنة — راجعها ثم احفظ مرة أخرى.");
+        }
+        throw conflict;
     }
 
     private async Task RunAfterSave(List<ActionStep> steps, ActionContext ctx)

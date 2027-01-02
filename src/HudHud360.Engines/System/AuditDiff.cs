@@ -28,10 +28,10 @@ public static class AuditDiff
         if (string.IsNullOrWhiteSpace(json)) return result;
         try
         {
-            var root = Json.Deserialize<System.Text.Json.JsonElement>(json);
-            if (root.ValueKind == System.Text.Json.JsonValueKind.Object)
+            var root = Json.Deserialize<global::System.Text.Json.JsonElement>(json);
+            if (root.ValueKind == global::System.Text.Json.JsonValueKind.Object)
                 foreach (var prop in root.EnumerateObject())
-                    result[prop.Name] = prop.Value.ValueKind == System.Text.Json.JsonValueKind.String
+                    result[prop.Name] = prop.Value.ValueKind == global::System.Text.Json.JsonValueKind.String
                         ? prop.Value.GetString() ?? ""
                         : prop.Value.GetRawText();
         }

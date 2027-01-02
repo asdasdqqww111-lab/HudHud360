@@ -489,7 +489,7 @@ public sealed partial class PlatformService : IDisposable
         if (!File.Exists(file)) throw new HudHudException(ErrorCategory.NotFound, "الملف غير موجود.");
         var head = new byte[9];
         using (var fs = File.OpenRead(file)) _ = fs.Read(head, 0, 9);
-        if (!head.AsSpan().SequenceEqual("HH360ENC1"u8)) return (file, false);
+        if (!Aead.IsPasswordEncryptedMagic(head)) return (file, false);
         if (string.IsNullOrEmpty(password)) throw new HudHudException(ErrorCategory.Validation, "هذا الملف مشفر؛ أدخل كلمة المرور.");
         byte[] plain;
         try { plain = Aead.DecryptWithPassword(password, File.ReadAllBytes(file)); }

@@ -137,6 +137,18 @@ public sealed class ImportService(SystemServices sys)
         return null;
     }
 
+    /// <summary>Plain-text error report for the wizard's «تصدير تقرير الأخطاء» (row numbers match the sheet).</summary>
+    public static string BuildErrorReport(ImportPreview preview, string fileName)
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine($"تقرير أخطاء الاستيراد — {fileName}");
+        sb.AppendLine($"صفوف سليمة: {preview.ValidCount} | صفوف بها أخطاء: {preview.InvalidCount}");
+        foreach (var w in preview.Warnings) sb.AppendLine($"تحذير: {w}");
+        foreach (var row in preview.Rows.Where(r => !r.Valid))
+            sb.AppendLine($"الصف {row.RowNumber}: {string.Join("؛ ", row.Errors)}");
+        return sb.ToString();
+    }
+
     public ImportResult Import(UserSession s, TableDef t, TabularFile file, IReadOnlyDictionary<int, string> mapping, bool skipInvalid = true)
     {
         var preview = Preview(s, t, file, mapping);

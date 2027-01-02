@@ -373,6 +373,20 @@ public sealed class UserService(SystemContext ctx, AuditService audit)
         RoleChanged?.Invoke(roleId, $"حُذف الدور «{role.Name}».");
     }
 
+    /// <summary>
+    /// Verifies the current session user's password (Phase 4 idle-lock unlock). Does NOT create a new session
+    /// and does not depend on the login path restrictions (platform-profile users unlock with the same password
+    /// they entered the platform with, verified against their system profile hash). Attempts are audited.
+    /// </summary>
+    public bool VerifyPassword(UserSession session, string password)
+    {
+        var u = FindUser(session.User.Id) ?? FindUser(session.UserName);
+        if (u is null || string.IsNullOrEmpty(password)) return false;
+        var ok = PasswordHasher.Verify(password, u.PasswordHash);
+        audit.Write(session, ok ? "فتح قفل الجلسة" : "محاولة فتح قفل فاشلة", result: ok ? "نجاح" : "فشل", source: "قفل الخمول");
+        return ok;
+    }
+
     /// <summary>Authenticates with lockout policy. Every attempt is logged.</summary>
     public UserSession Login(string userName, string password)
     {

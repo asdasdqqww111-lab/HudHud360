@@ -78,6 +78,8 @@ public sealed class PluginManifest
     public string? Author { get; set; }
     public string? Description { get; set; }
     public string MinAppVersion { get; set; } = "0.1.0";
+    /// <summary>Optional upper bound (inclusive); empty = any newer host. Additive (Phase 4).</summary>
+    public string MaxAppVersion { get; set; } = "";
     public List<Domain.Logic.BlockDefinition> Blocks { get; set; } = [];
     public List<Domain.Ui.ThemeDef> Themes { get; set; } = [];
     public List<PluginTemplate> Templates { get; set; } = [];

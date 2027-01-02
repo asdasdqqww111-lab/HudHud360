@@ -19,13 +19,13 @@ public static class TabularReader
 
     static TabularReader() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
-    public static TabularFile Read(string path, string? sheet = null, int maxRows = MaxRows)
+    public static TabularFile Read(string path, string? sheet = null, int maxRows = MaxRows, int? headerRow = null)
     {
         if (!File.Exists(path)) throw new HudHudException(ErrorCategory.NotFound, "الملف غير موجود.");
         return Path.GetExtension(path).ToLowerInvariant() switch
         {
             ".csv" or ".txt" => ReadCsv(path, maxRows),
-            ".xlsx" or ".xlsm" => ReadXlsx(path, sheet, maxRows),
+            ".xlsx" or ".xlsm" => ReadXlsx(path, sheet, maxRows, headerRow),
             _ => throw new HudHudException(ErrorCategory.Validation, "صيغة الملف غير مدعومة. الصيغ المدعومة: CSV و XLSX.")
         };
     }
@@ -85,7 +85,16 @@ public static class TabularReader
         return result;
     }
 
-    public static TabularFile ReadXlsx(string path, string? sheet, int maxRows = MaxRows)
+    /// <summary>Lists worksheet names without reading data (wizard step 1). CSV files yield an empty list.</summary>
+    public static List<string> ListSheets(string path)
+    {
+        if (!File.Exists(path)) throw new HudHudException(ErrorCategory.NotFound, "الملف غير موجود.");
+        if (Path.GetExtension(path).ToLowerInvariant() is not (".xlsx" or ".xlsm")) return [];
+        using var wb = new XLWorkbook(path);
+        return wb.Worksheets.Select(w => w.Name).ToList();
+    }
+
+    public static TabularFile ReadXlsx(string path, string? sheet, int maxRows = MaxRows, int? headerRow = null)
     {
         using var wb = new XLWorkbook(path);
         var names = wb.Worksheets.Select(w => w.Name).ToList();
@@ -99,7 +108,7 @@ public static class TabularReader
         if (range is null) throw new HudHudException(ErrorCategory.Validation, "ورقة العمل فارغة.");
         var first = range.FirstRow().RowNumber(); var last = range.LastRow().RowNumber();
         var c1 = range.FirstColumn().ColumnNumber(); var c2 = range.LastColumn().ColumnNumber();
-        first = DetectHeaderRow(ws, first, last, c1, c2);
+        first = headerRow is { } hr && hr >= first && hr <= last ? hr : DetectHeaderRow(ws, first, last, c1, c2);
         var headers = Headers(Enumerable.Range(c1, c2 - c1 + 1).Select(c => ws.Cell(first, c).GetFormattedString()).ToArray());
         var rows = new List<string?[]>();
         for (var r = first + 1; r <= last && rows.Count < maxRows; r++)

@@ -81,4 +81,10 @@ public sealed class SystemSettings
     public int IdleLogoutMinutes { get; set; } = 30;
     /// <summary>When true, the runtime asks for a reason before deleting a record (stored in the audit log).</summary>
     public bool RequireDeleteReason { get; set; }
+    /// <summary>Minutes without keyboard/mouse input before the open windows are covered by a password lock
+    /// overlay (windows and drafts stay alive underneath). 0 = disabled. Additive (Phase 4); unset designs default off.</summary>
+    public int IdleLockMinutes { get; set; }
+    /// <summary>Developer mode: reveals technical studio tools (block debugger, unified environment) and internal
+    /// names/GUIDs in designer lists. Off by default so day-to-day navigation stays clean (Phase 4).</summary>
+    public bool DeveloperMode { get; set; }
 }

@@ -80,20 +80,87 @@ public static class Aead
     public static byte[] DeriveKey(string password, byte[] salt, int iterations = 200_000) =>
         Rfc2898DeriveBytes.Pbkdf2(Encoding.UTF8.GetBytes(password), salt, iterations, HashAlgorithmName.SHA256, 32);
 
-    /// <summary>Password-based file encryption. Layout: "HH360ENC1"[16 salt][aead blob].</summary>
+    /// <summary>Current password-file format version (Phase 4). Layout: "HH360ENC2" | version u8 | iterations i32 LE |
+    /// salt[16] | nonce[12] | tag[16] | ciphertext | SHA-256(plaintext)[32]. AES-256-GCM + PBKDF2-SHA256 (&gt;=200k).</summary>
+    public const int PasswordFormatVersion = 2;
+    public const int MinPbkdf2Iterations = 200_000;
+
+    private static readonly byte[] MagicV1 = "HH360ENC1"u8.ToArray();
+    private static readonly byte[] MagicV2 = "HH360ENC2"u8.ToArray();
+
+    /// <summary>Legacy v1 layout: "HH360ENC1"[16 salt][aead blob] with fixed 200k iterations. Kept readable forever;
+    /// new encryptions use <see cref="EncryptWithPassword"/> (v2).</summary>
+    public static byte[] EncryptWithPasswordV1(string password, byte[] plain)
+    {
+        var salt = RandomNumberGenerator.GetBytes(16);
+        return [.. MagicV1, .. salt, .. Encrypt(DeriveKey(password, salt), plain)];
+    }
+
+    /// <summary>Encrypts with the current v2 format (explicit header: version, iterations, salt, nonce, tag,
+    /// ciphertext, and a SHA-256 trailer of the plaintext for offline integrity reporting).</summary>
     public static byte[] EncryptWithPassword(string password, byte[] plain)
     {
         var salt = RandomNumberGenerator.GetBytes(16);
-        return [.. "HH360ENC1"u8.ToArray(), .. salt, .. Encrypt(DeriveKey(password, salt), plain)];
+        var nonce = RandomNumberGenerator.GetBytes(12);
+        var tag = new byte[16];
+        var cipher = new byte[plain.Length];
+        var key = DeriveKey(password, salt, MinPbkdf2Iterations);
+        using (var aes = new AesGcm(key, 16)) aes.Encrypt(nonce, plain, cipher, tag);
+        var trailer = System.Security.Cryptography.SHA256.HashData(plain);
+        var header = new byte[9 + 1 + 4];
+        MagicV2.CopyTo(header, 0);
+        header[9] = PasswordFormatVersion;
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(10, 4), MinPbkdf2Iterations);
+        return [.. header, .. salt, .. nonce, .. tag, .. cipher, .. trailer];
     }
 
-    public static bool IsPasswordEncrypted(byte[] data) => data.Length > 25 && data.AsSpan(0, 9).SequenceEqual("HH360ENC1"u8);
+    /// <summary>True when the leading bytes carry a recognized password-format magic (v1 or v2).</summary>
+    public static bool IsPasswordEncryptedMagic(ReadOnlySpan<byte> head) =>
+        head.Length >= 9 && (head[..9].SequenceEqual(MagicV1) || head[..9].SequenceEqual(MagicV2));
 
+    public static bool IsPasswordEncrypted(byte[] data) => data.Length > 25 && IsPasswordEncryptedMagic(data);
+
+    /// <summary>1 or 2 for a recognized blob, 0 otherwise (staller inspection without decrypting).</summary>
+    public static int PasswordFormatVersionOf(byte[] data)
+    {
+        if (data.Length < 10 || !IsPasswordEncryptedMagic(data)) return 0;
+        return data.AsSpan(0, 9).SequenceEqual(MagicV1) ? 1 : data[9];
+    }
+
+    /// <summary>Decrypts either format version. Wrong password or any tampering (header, tag, ciphertext, trailer)
+    /// surfaces as <see cref="HudHudException"/> (Security) — never partial plaintext.</summary>
     public static byte[] DecryptWithPassword(string password, byte[] data)
     {
         if (!IsPasswordEncrypted(data)) throw new HudHudException(ErrorCategory.Security, "الملف غير مشفر بكلمة مرور.");
-        var salt = data[9..25];
-        return Decrypt(DeriveKey(password, salt), data[25..]);
+        if (data.AsSpan(0, 9).SequenceEqual(MagicV1))
+        {
+            var salt = data[9..25];
+            return Decrypt(DeriveKey(password, salt), data[25..]);
+        }
+        // v2: magic[9] version[1] iterations[4] salt[16] nonce[12] tag[16] cipher.. sha256-trailer[32]
+        const int headerLen = 9 + 1 + 4 + 16 + 12 + 16;
+        if (data[9] != PasswordFormatVersion || data.Length < headerLen + 32)
+            throw new HudHudException(ErrorCategory.Security, "نسخة مشفرة بإصدار تنسيق غير معروف أو تالفة.");
+        var iterations = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(10, 4));
+        if (iterations < 1000 || iterations > 10_000_000)
+            throw new HudHudException(ErrorCategory.Security, "ترويسة التشفير تالفة (عدد تكرارات غير معقول).");
+        var key = DeriveKey(password, data.AsSpan(14, 16).ToArray(), iterations);
+        var cipherLen = data.Length - headerLen - 32;
+        var plain = new byte[cipherLen];
+        try
+        {
+            using var aes = new AesGcm(key, 16);
+            aes.Decrypt(data.AsSpan(30, 12), data.AsSpan(headerLen, cipherLen), data.AsSpan(42, 16), plain);
+        }
+        catch (AuthenticationTagMismatchException ex)
+        {
+            throw new HudHudException(ErrorCategory.Security, "تعذر فك التشفير: كلمة المرور غير صحيحة، أو أن الملف تم العبث به.", ex);
+        }
+        var expectedTrailer = data.AsSpan(data.Length - 32, 32);
+        if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                System.Security.Cryptography.SHA256.HashData(plain), expectedTrailer))
+            throw new HudHudException(ErrorCategory.Security, "بصمة سلامة النسخة المفكوكة لا تطابق ذيل التحقق؛ الملف تالف.");
+        return plain;
     }
 }
 

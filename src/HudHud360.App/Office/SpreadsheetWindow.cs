@@ -162,7 +162,7 @@ public sealed partial class SpreadsheetWindow : HhWindow
             AutoGenerateColumns = false, IsReadOnly = true, SelectionUnit = DataGridSelectionUnit.Cell, SelectionMode = DataGridSelectionMode.Extended,
             CanUserAddRows = false, CanUserDeleteRows = false, CanUserSortColumns = false, CanUserReorderColumns = false, CanUserResizeColumns = true,
             CanUserResizeRows = false, HeadersVisibility = DataGridHeadersVisibility.All, RowHeaderWidth = 44, GridLinesVisibility = DataGridGridLinesVisibility.All,
-            EnableRowVirtualization = true, EnableColumnVirtualization = true, MinRowHeight = 8, RowHeight = 32, FontSize = 13
+            EnableRowVirtualization = true, EnableColumnVirtualization = true, MinRowHeight = 32, FontSize = 13
         };
         VirtualizingPanel.SetVirtualizationMode(g, VirtualizationMode.Recycling);
         g.LoadingRow += (_, e) =>

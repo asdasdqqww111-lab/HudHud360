@@ -43,12 +43,12 @@
     <SolidColorBrush x:Key="Hh.Warning" Color="#FFC14D"/>
     <SolidColorBrush x:Key="Hh.Info" Color="#6CB4FF"/>
     <SolidColorBrush x:Key="Hh.DropPreview" Color="#55F5A623"/>
-    <SolidColorBrush x:Key="Hh.ScrollTrack" Color="#20242B"/>
-    <SolidColorBrush x:Key="Hh.ScrollThumb" Color="#767B83"/>
-    <SolidColorBrush x:Key="Hh.ScrollHover" Color="#8E939C"/>
+    <SolidColorBrush x:Key="Hh.ScrollTrack" Color="#23252A"/>
+    <SolidColorBrush x:Key="Hh.ScrollThumb" Color="#737477"/>
+    <SolidColorBrush x:Key="Hh.ScrollHover" Color="#8A8B8E"/>
     <SolidColorBrush x:Key="Hud.Txt.BgCanvas" Color="#0C0E12"/>
     <SolidColorBrush x:Key="Hud.Txt.BgSurface" Color="#16181D"/>
-    <SolidColorBrush x:Key="Hud.Txt.BgElevated" Color="#20242B"/>
+    <SolidColorBrush x:Key="Hud.Txt.BgElevated" Color="#23252A"/>
     <SolidColorBrush x:Key="Hud.Txt.BorderSubtle" Color="#454A55"/>
     <SolidColorBrush x:Key="Hud.Txt.TextPrimary" Color="#F5F5F5"/>
     <SolidColorBrush x:Key="Hud.Txt.TextSecondary" Color="#A7A9AD"/>
@@ -61,9 +61,9 @@
     <SolidColorBrush x:Key="Hud.Txt.Warning" Color="#FFC14D"/>
     <SolidColorBrush x:Key="Hud.Txt.Danger" Color="#FF6B6B"/>
     <SolidColorBrush x:Key="Hud.Txt.Info" Color="#6CB4FF"/>
-    <SolidColorBrush x:Key="Hud.Txt.ScrollTrack" Color="#20242B"/>
-    <SolidColorBrush x:Key="Hud.Txt.ScrollThumb" Color="#767B83"/>
-    <SolidColorBrush x:Key="Hud.Txt.ScrollHover" Color="#8E939C"/>
+    <SolidColorBrush x:Key="Hud.Txt.ScrollTrack" Color="#23252A"/>
+    <SolidColorBrush x:Key="Hud.Txt.ScrollThumb" Color="#737477"/>
+    <SolidColorBrush x:Key="Hud.Txt.ScrollHover" Color="#8A8B8E"/>
     <Color x:Key="Hh.ShadowColor">#66000000</Color>
     <FontFamily x:Key="Hh.Font">./Symbols/#HudHud Symbols, Segoe UI, Noto Sans Arabic, Tahoma, Arial</FontFamily>
     <CornerRadius x:Key="Hh.Radius">8</CornerRadius>
@@ -1697,7 +1697,7 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <Style x:Key="Hh.ScrollThumb" TargetType="Thumb">
+    <Style x:Key="Hh.ScrollBarThumb" TargetType="Thumb">
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
@@ -1721,7 +1721,7 @@
                     <RepeatButton Style="{StaticResource Hh.ScrollPage}" Command="ScrollBar.PageUpCommand"/>
                 </Track.DecreaseRepeatButton>
                 <Track.Thumb>
-                    <Thumb Style="{StaticResource Hh.ScrollThumb}" MinHeight="36"/>
+                    <Thumb Style="{StaticResource Hh.ScrollBarThumb}" MinHeight="36"/>
                 </Track.Thumb>
                 <Track.IncreaseRepeatButton>
                     <RepeatButton Style="{StaticResource Hh.ScrollPage}" Command="ScrollBar.PageDownCommand"/>
@@ -1736,7 +1736,7 @@
                     <RepeatButton Style="{StaticResource Hh.ScrollPage}" Command="ScrollBar.PageLeftCommand"/>
                 </Track.DecreaseRepeatButton>
                 <Track.Thumb>
-                    <Thumb Style="{StaticResource Hh.ScrollThumb}" MinWidth="36"/>
+                    <Thumb Style="{StaticResource Hh.ScrollBarThumb}" MinWidth="36"/>
                 </Track.Thumb>
                 <Track.IncreaseRepeatButton>
                     <RepeatButton Style="{StaticResource Hh.ScrollPage}" Command="ScrollBar.PageRightCommand"/>

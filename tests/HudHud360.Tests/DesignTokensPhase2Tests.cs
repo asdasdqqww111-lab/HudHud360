@@ -113,7 +113,10 @@ public sealed class DesignTokensPhase2Tests
             Assert.True(route[i].X == route[i - 1].X || route[i].Y == route[i - 1].Y, "route segments must be axis-aligned");
         var loop = ErdLayout.Route(self, pos);
         Assert.True(loop.Count >= 4);
-        Assert.Equal(loop[0].Y, loop[1].Y);
-        Assert.Equal(loop[2].X, loop[3].X);
+        Assert.Equal(loop[0].Y, loop[1].Y); // horizontal exit from the card's right edge
+        Assert.Equal(loop[1].X, loop[2].X); // vertical leg of the loop
+        Assert.Equal(loop[2].Y, loop[3].Y); // horizontal re-entry into the same card
+        for (var i = 1; i < loop.Count; i++)
+            Assert.True(loop[i].X == loop[i - 1].X || loop[i].Y == loop[i - 1].Y, "self-loop segments must be axis-aligned");
     }
 }
